@@ -27,6 +27,7 @@
       "headline": "LÃI BANK TĂNG, SAO CHỨNG ĐỎ?",
       "bullets": ["Giải thích kiểu quán trà đá", "Hiểu trong chưa tới 1 phút"],
       "accent": "#ffd400",
+      "art_prompt": "Warm Vietnamese sidewalk iced-tea stall with worried retail investor checking red stock chart on phone beside a golden bank building",
       "cam": [[0.2, 1.38, 3.0], [0.14, 1.12, -0.45], 38]
     },
     {
@@ -39,6 +40,7 @@
       "headline": "TIỀN = NƯỚC • 2 CÁI XÔ",
       "bullets": ["Xô 1: Gửi tiết kiệm ngân hàng", "Xô 2: Cổ phiếu VN-Index"],
       "accent": "#4dc3ff",
+      "art_prompt": "Editorial metaphor illustration of glowing golden water pouring from a faucet into two large buckets labeled visually with a bank vault icon and a candlestick chart icon",
       "cam": [[-0.5, 1.32, 2.75], [0.22, 1.15, -0.5], 36]
     },
     {
@@ -51,6 +53,7 @@
       "headline": "LÃI TIẾT KIỆM HẤP DẪN HƠN",
       "bullets": ["Tiền ngại rủi ro chảy về bank", "Chứng khoán dễ hụt thanh khoản"],
       "accent": "#7cf29c",
+      "art_prompt": "Bright sunlit bank safe overflowing with glowing golden water stream while an adjacent stock ticker screen looks dimmed",
       "cam": [[0.52, 1.28, 2.55], [0.18, 1.14, -0.55], 34]
     },
     {
@@ -63,6 +66,7 @@
       "headline": "VỐN ĐẦU VÀO ĐẮT → LÃI VAY KHÓ RẺ",
       "bullets": ["Biên lợi nhuận chịu áp lực", "Định giá cổ phiếu khắt khe hơn"],
       "accent": "#ff5b4d",
+      "art_prompt": "Vietnamese factory and modern office building carrying a heavy brass interest-rate weight on a balance scale, warm dramatic lighting",
       "cam": [[-0.38, 1.4, 2.68], [0.24, 1.18, -0.55], 35]
     },
     {
@@ -75,6 +79,7 @@
       "headline": "KHÔNG PHẢI LÚC NÀO CŨNG GIẢM HẾT",
       "bullets": ["Phụ thuộc tăng trưởng & khối ngoại", "Quan trọng là đọc hướng dòng tiền"],
       "accent": "#ffd400",
+      "art_prompt": "Vibrant Ho Chi Minh City financial district at sunrise with green upward arrow light rays reflecting on river water",
       "cam": [[0.34, 1.24, 2.5], [0.15, 1.12, -0.5], 33]
     },
     {
@@ -87,6 +92,7 @@
       "headline": "CHỖ BẠN ĐƯỢC CHÀO LÃI BAO NHIÊU?",
       "bullets": ["Thông tin tham khảo, không phím mã", "Follow xem thêm series Dịch Bình Dân"],
       "accent": "#ffd400",
+      "art_prompt": "Cozy Vietnamese sidewalk cafe table with iced tea glasses, warm golden morning light and friendly neighborhood atmosphere",
       "cam": [[0.08, 1.36, 3.2], [0.12, 1.12, -0.45], 38]
     }
   ]

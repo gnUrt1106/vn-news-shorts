@@ -193,10 +193,26 @@ def main():
             sc2["end"] = duration if i == len(ep["scenes"]) - 1 else s["end"]
         new_scenes.append(sc2)
     ep_synced["scenes"] = new_scenes
+
+    # Compute 30 Hz normalized RMS lip-sync envelope directly from voice.wav (0 extra GPU cost)
+    audio_data, sr = sf.read(str(norm_wav), dtype="float32")
+    if audio_data.ndim > 1:
+        audio_data = audio_data.mean(axis=1)
+    hop = max(1, int(sr / 30))
+    n_frames = max(1, int(np.ceil(len(audio_data) / hop)))
+    rms = np.zeros(n_frames, dtype=np.float32)
+    for i in range(n_frames):
+        seg = audio_data[i * hop: (i + 1) * hop]
+        rms[i] = float(np.sqrt(np.mean(seg * seg))) if len(seg) else 0.0
+    p95 = float(np.percentile(rms, 95)) if len(rms) else 1.0
+    norm_rms = np.clip(rms / max(p95, 1e-4), 0.0, 1.0)
+    ep_synced["lip_hz"] = 30
+    ep_synced["lip"] = [round(float(x), 3) for x in norm_rms]
+
     (out_dir / "episode_synced.json").write_text(
         json.dumps(ep_synced, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(f"OK: {norm_wav} ({duration:.1f}s) | {timing_path}")
+    print(f"OK: {norm_wav} ({duration:.1f}s) | {timing_path} | lip frames: {len(ep_synced['lip'])}")
 
 
 if __name__ == "__main__":

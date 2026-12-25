@@ -1,0 +1,124 @@
+"""Generate stylized editorial board illustrations on L4 GPU (24GB VRAM) for 3D news scenes.
+
+Supports:
+  - black-forest-labs/FLUX.1-schnell (Apache 2.0, ungated, 4 steps, CPU offload for safe 24GB L4 VRAM)
+  - Tongyi-MAI/Z-Image-Turbo         (Apache 2.0, ungated, 8 steps, fast 6B DiT)
+  - none                             (skip AI generation; uses clean typographic board or custom images)
+
+If a custom image already exists at content/images/<episode_id>/<scene_id>.{jpg,png}, it is
+automatically used instead of generating a new image!
+
+Usage:
+  python3 tools/gen_board_art.py --episode-json outputs/2026-12-26/episode_synced.json \
+      --art-dir content/_art --model black-forest-labs/FLUX.1-schnell
+"""
+import argparse
+import gc
+import json
+import os
+from pathlib import Path
+
+# Guard against Drive FUSE cache corruption
+if os.environ.get("HF_HOME", "").startswith("/content/drive"):
+    os.environ["HF_HOME"] = "/content/hf_cache"
+    os.environ["HUGGINGFACE_HUB_CACHE"] = "/content/hf_cache/hub"
+    os.makedirs("/content/hf_cache/hub", exist_ok=True)
+
+
+STYLE_SUFFIX = (
+    ", warm editorial gouache illustration style, clean bold composition, "
+    "cinematic sunlit warm amber and deep teal palette, high contrast, no text, no watermark, no letters"
+)
+
+
+def default_prompt_for(scene: dict) -> str:
+    if scene.get("art_prompt"):
+        return scene["art_prompt"] + STYLE_SUFFIX
+    title = scene.get("headline", "")
+    badge = scene.get("badge", "")
+    return f"Vietnamese economic news editorial illustration representing {badge} {title}" + STYLE_SUFFIX
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--episode-json", required=True, help="Path to episode_synced.json")
+    ap.add_argument("--art-dir", default="content/_art", help="Directory under repo to store generated JPGs")
+    ap.add_argument("--custom-dir", default="content/images", help="Optional user-supplied images root")
+    ap.add_argument("--model", default="black-forest-labs/FLUX.1-schnell", help="Diffusers model ID or 'none'")
+    args = ap.parse_args()
+
+    ep_path = Path(args.episode_json)
+    ep = json.loads(ep_path.read_text(encoding="utf-8"))
+    ep_id = ep.get("id", "ep")
+    art_dir = Path(args.art_dir)
+    art_dir.mkdir(parents=True, exist_ok=True)
+    custom_root = Path(args.custom_dir) / ep_id
+
+    scenes = ep.get("scenes", [])
+    to_generate = []
+    for idx, sc in enumerate(scenes):
+        sid = sc.get("id") or f"s{idx}"
+        # 1. Check user-supplied real chart/photo first
+        found_custom = None
+        for ext in (".jpg", ".jpeg", ".png", ".webp"):
+            p = custom_root / f"{sid}{ext}"
+            if p.exists():
+                found_custom = p
+                break
+        if found_custom:
+            sc["art"] = f"../content/images/{ep_id}/{found_custom.name}"
+            print(f"[{sid}] Using custom image: {found_custom}")
+            continue
+
+        out_jpg = art_dir / f"{ep_id}_{sid}.jpg"
+        if out_jpg.exists():
+            sc["art"] = f"../content/_art/{out_jpg.name}"
+            print(f"[{sid}] Reusing cached art: {out_jpg}")
+            continue
+
+        if args.model.lower() != "none":
+            to_generate.append((sc, sid, out_jpg))
+
+    if to_generate:
+        import torch
+        from diffusers import DiffusionPipeline
+
+        if not torch.cuda.is_available():
+            print("CUDA not available; skipping AI board art generation.")
+        else:
+            print(f"Loading {args.model} on GPU ({torch.cuda.get_device_name(0)})...")
+            pipe = DiffusionPipeline.from_pretrained(args.model, torch_dtype=torch.bfloat16)
+            # Safe on 24GB L4 even for 12B FLUX.1-schnell
+            if "flux" in args.model.lower() and hasattr(pipe, "enable_model_cpu_offload"):
+                pipe.enable_model_cpu_offload()
+            else:
+                pipe.to("cuda")
+
+            steps = 8 if "z-image" in args.model.lower() else 4
+            for i, (sc, sid, out_jpg) in enumerate(to_generate):
+                prompt = default_prompt_for(sc)
+                print(f"[{sid}] Generating ({steps} steps): {prompt[:90]}...")
+                gen = torch.Generator(device="cuda").manual_seed(1000 + i)
+                img = pipe(
+                    prompt=prompt,
+                    width=768,
+                    height=512,
+                    num_inference_steps=steps,
+                    guidance_scale=0.0,
+                    generator=gen,
+                ).images[0]
+                img.convert("RGB").save(out_jpg, quality=92)
+                sc["art"] = f"../content/_art/{out_jpg.name}"
+                print(f"[{sid}] Saved -> {out_jpg}")
+
+            del pipe
+            gc.collect()
+            torch.cuda.empty_cache()
+
+    ep["scenes"] = scenes
+    ep_path.write_text(json.dumps(ep, ensure_ascii=False, indent=2), encoding="utf-8")
+    print("OK: updated scene art references in", ep_path)
+
+
+if __name__ == "__main__":
+    main()

@@ -90,16 +90,30 @@ const FACES_FN = {
     g.strokeStyle = IK; g.lineWidth = LW;
     g.beginPath(); g.moveTo(-42, 185); g.quadraticCurveTo(0, 165, 42, 190); g.stroke();
   },
+  deadpan_talk: (g) => {
+    lidEyes(g);
+    mOpen(g, 42, 46, 188);
+  },
   smug: (g) => {
     lidEyes(g);
     brows(g, -0.22, -118);
     g.strokeStyle = IK; g.lineWidth = LW;
     g.beginPath(); g.moveTo(-55, 195); g.quadraticCurveTo(18, 228, 78, 162); g.stroke();
   },
+  smug_talk: (g) => {
+    lidEyes(g);
+    brows(g, -0.22, -118);
+    mOpen(g, 52, 54, 190);
+  },
   talk: (g) => {
     lidEyes(g);
     brows(g, 0.08, -124);
     mOpen(g, 48, 52, 188);
+  },
+  talk_talk: (g) => {
+    lidEyes(g);
+    brows(g, 0.08, -124);
+    mOpen(g, 58, 66, 184);
   },
   grin: (g) => {
     g.strokeStyle = IK; g.lineWidth = 22;
@@ -110,10 +124,24 @@ const FACES_FN = {
     g.strokeStyle = IK; g.lineWidth = 18;
     g.beginPath(); g.moveTo(-78, 152); g.quadraticCurveTo(0, 240, 78, 152); g.stroke();
   },
+  grin_talk: (g) => {
+    g.strokeStyle = IK; g.lineWidth = 22;
+    for (const sd of [-1, 1]) {
+      g.beginPath(); g.moveTo(sd * EX - 44, -22); g.quadraticCurveTo(sd * EX, -78, sd * EX + 44, -22); g.stroke();
+    }
+    brows(g, -0.15, -126);
+    mOpen(g, 62, 60, 182);
+  },
   shock: (g) => {
     ringEyes(g, 16);
     brows(g, -0.55, -148, 38);
     mOpen(g, 36, 56, 195);
+    sweat(g);
+  },
+  shock_talk: (g) => {
+    ringEyes(g, 16);
+    brows(g, -0.55, -148, 38);
+    mOpen(g, 54, 72, 192);
     sweat(g);
   },
   sigh: (g) => {
@@ -126,6 +154,15 @@ const FACES_FN = {
     g.beginPath(); g.moveTo(-58, 198); g.quadraticCurveTo(-22, 174, 0, 198); g.quadraticCurveTo(22, 220, 58, 192); g.stroke();
     sweat(g);
   },
+  sigh_talk: (g) => {
+    g.strokeStyle = IK; g.lineWidth = 20;
+    for (const sd of [-1, 1]) {
+      g.beginPath(); g.moveTo(sd * EX - 46, -42); g.lineTo(sd * EX + 46, -34); g.stroke();
+    }
+    brows(g, -0.35, -110);
+    mOpen(g, 44, 48, 196);
+    sweat(g);
+  },
   suspicious: (g) => {
     lidEyes(g, 6);
     g.strokeStyle = IK; g.lineWidth = 16;
@@ -133,48 +170,78 @@ const FACES_FN = {
     g.beginPath(); g.moveTo(EX - 44, -145); g.lineTo(EX + 44, -120); g.stroke();
     g.beginPath(); g.moveTo(-40, 192); g.lineTo(44, 184); g.stroke();
   },
+  suspicious_talk: (g) => {
+    lidEyes(g, 6);
+    g.strokeStyle = IK; g.lineWidth = 16;
+    g.beginPath(); g.moveTo(-EX - 44, -108); g.lineTo(-EX + 44, -128); g.stroke();
+    g.beginPath(); g.moveTo(EX - 44, -145); g.lineTo(EX + 44, -120); g.stroke();
+    mOpen(g, 42, 46, 192);
+  },
 };
 
-function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG', accent = '#ffd400') {
+function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG', accent = '#ffd400', artImg = null) {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 640;
   const g = c.getContext('2d');
-  // Clean warm editorial dark board so it reads clearly in 3D space
+
+  // Backdrop: rich editorial illustration if provided, else dark slate
   g.fillStyle = '#181c24';
   g.fillRect(0, 0, c.width, c.height);
+  if (artImg) {
+    // Cover-fit image into inner board frame
+    const scale = Math.max(c.width / artImg.width, c.height / artImg.height);
+    const dw = artImg.width * scale;
+    const dh = artImg.height * scale;
+    g.drawImage(artImg, (c.width - dw) / 2, (c.height - dh) / 2, dw, dh);
+    // Smooth dark lower scrim so headline + bullets stay ultra-legible
+    const scrim = g.createLinearGradient(0, 140, 0, c.height);
+    scrim.addColorStop(0.0, 'rgba(14,17,24,0.12)');
+    scrim.addColorStop(0.42, 'rgba(14,17,24,0.72)');
+    scrim.addColorStop(1.0, 'rgba(14,17,24,0.95)');
+    g.fillStyle = scrim;
+    g.fillRect(0, 0, c.width, c.height);
+  }
+
   g.strokeStyle = accent;
   g.lineWidth = 14;
   g.strokeRect(20, 20, c.width - 40, c.height - 40);
 
   // Badge pill
   g.fillStyle = accent;
-  g.fillRect(58, 54, 340, 62);
-  g.fillStyle = '#14151a';
   g.font = 'bold 34px system-ui, sans-serif';
-  g.fillText(badge, 78, 97);
+  const badgeW = Math.max(300, g.measureText(badge).width + 52);
+  g.fillRect(54, 48, Math.min(badgeW, 880), 62);
+  g.fillStyle = '#14151a';
+  g.fillText(badge, 78, 91);
 
-  // Headline
+  // Headline (positioned lower when art illustration is visible so top art shines!)
   g.fillStyle = '#ffffff';
-  g.font = 'bold 54px system-ui, sans-serif';
+  g.font = 'bold 52px system-ui, sans-serif';
   const words = headline.split(' ');
-  let line = '', y = 200;
+  const lines = [];
+  let line = '';
   for (const w of words) {
     const test = line ? `${line} ${w}` : w;
     if (g.measureText(test).width > 900) {
-      g.fillText(line, 60, y);
+      lines.push(line);
       line = w;
-      y += 66;
     } else line = test;
   }
-  if (line) g.fillText(line, 60, y);
+  if (line) lines.push(line);
+
+  let y = artImg ? 355 : 210;
+  for (const ln of lines.slice(0, 2)) {
+    g.fillText(ln, 58, y);
+    y += 62;
+  }
 
   // Stats / bullets
-  y += 72;
+  y += 22;
   bullets.slice(0, 3).forEach((b, i) => {
-    g.fillStyle = i === 0 ? accent : '#dce3ef';
-    g.font = 'bold 42px system-ui, sans-serif';
-    g.fillText(`• ${b}`, 64, y + i * 68);
+    g.fillStyle = i === 0 ? accent : '#eef2fa';
+    g.font = 'bold 38px system-ui, sans-serif';
+    g.fillText(`• ${b}`, 62, y + i * 56);
   });
 
   const t = new THREE.CanvasTexture(c);
@@ -425,21 +492,48 @@ function buildVNSet(scene) {
     },
   ];
   const TOTAL_DUR = epData?.duration || scenes[scenes.length - 1].end;
+  const LIP = Array.isArray(epData?.lip) ? epData.lip : null;
+  const LIP_HZ = Number(epData?.lip_hz || 30);
+
+  // Preload all scene editorial illustrations (if generated by gen_board_art.py or supplied in content/images/)
+  const artCache = {};
+  await Promise.all(
+    scenes.filter((s) => s.art).map((s) => new Promise((resolve) => {
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => { artCache[s.art] = img; resolve(); };
+      img.onerror = () => { console.warn('Could not load board art:', s.art); resolve(); };
+      img.src = s.art;
+    }))
+  );
 
   function renderAt(t) {
     const sc = scenes.find((s) => t >= s.start && t < s.end) || scenes[scenes.length - 1];
     const u = Math.min(1, Math.max(0, (t - sc.start) / Math.max(0.01, sc.end - sc.start)));
 
-    // Swap mood + board texture deterministically
-    if (sc.mood && sc.mood !== currentMood) setMood(sc.mood);
-    if (stage.boardMesh.userData.lastTitle !== sc.headline) {
-      stage.boardMesh.userData.lastTitle = sc.headline;
+    // Audio-driven lip-sync: alternates between base mood and <mood>_talk when voice energy is active
+    const baseMood = sc.mood || 'deadpan';
+    let targetFace = baseMood;
+    if (LIP && LIP.length) {
+      const idx = Math.min(LIP.length - 1, Math.max(0, Math.floor(t * LIP_HZ)));
+      const energy = LIP[idx];
+      const syllablePulse = Math.sin(t * 24.0) > -0.25;
+      if (energy > 0.14 && syllablePulse && faceTexMap[`${baseMood}_talk`]) {
+        targetFace = `${baseMood}_talk`;
+      }
+    }
+    if (targetFace !== currentMood) setMood(targetFace);
+
+    const boardKey = `${sc.headline}|${sc.art || ''}`;
+    if (stage.boardMesh.userData.lastTitle !== boardKey) {
+      stage.boardMesh.userData.lastTitle = boardKey;
       stage.boardMesh.material.map?.dispose();
       stage.boardMesh.material.map = makeNewsBoardTexture(
         sc.headline,
         sc.bullets || [],
         sc.badge || 'BẢN TIN SÁNG',
-        sc.accent || '#ffd400'
+        sc.accent || '#ffd400',
+        sc.art ? artCache[sc.art] || null : null
       );
       stage.boardMesh.material.needsUpdate = true;
     }
@@ -489,7 +583,7 @@ function buildVNSet(scene) {
     topicSel.onchange = () => spawnMC(topicSel.value);
     hud.appendChild(topicSel);
 
-    Object.keys(FACES_FN).forEach((m) => {
+    Object.keys(FACES_FN).filter((m) => !m.endsWith('_talk')).forEach((m) => {
       const b = document.createElement('button');
       b.textContent = m;
       b.onclick = () => setMood(m);

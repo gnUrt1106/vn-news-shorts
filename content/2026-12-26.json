@@ -26,6 +26,7 @@
       "headline": "KINH TẾ VIỆT NAM CÓ GÌ NÓNG?",
       "bullets": ["VN-Index • Bank • Tỷ giá", "Thuế quan VN–Mỹ • XNK"],
       "accent": "#ffd400",
+      "art_prompt": "Morning sunlit Hanoi sidewalk iced-tea stall with golden sunlight, plastic stools, newspaper and Vietnamese skyline in soft background",
       "cam": [[0.22, 1.38, 3.05], [0.14, 1.12, -0.45], 38]
     },
     {
@@ -38,6 +39,7 @@
       "headline": "THỦNG 1.600 → ~1.571 ĐIỂM",
       "bullets": ["Áp lực bán BĐS, CK, Bank", "Chốt phiên 24/12/2026"],
       "accent": "#ff5b4d",
+      "art_prompt": "Dramatic stock trading floor in Ho Chi Minh City with glowing red candlestick chart trending downward on a big digital wall",
       "cam": [[-0.48, 1.28, 2.65], [0.24, 1.18, -0.55], 35]
     },
     {
@@ -50,6 +52,7 @@
       "headline": "LÃI SUẤT ĐUA NÓNG • USD ~25.700",
       "bullets": ["Tái cấp vốn NHNN: 4.5%", "Ưu đãi huy động: 7.5%–9.1%/năm"],
       "accent": "#4dc3ff",
+      "art_prompt": "Modern Vietnamese bank lobby with glowing warm vault light, stacks of green US dollar bills balanced against Vietnamese currency notes",
       "cam": [[0.56, 1.32, 2.55], [0.18, 1.16, -0.55], 34]
     },
     {
@@ -62,6 +65,7 @@
       "headline": "CHỐT ĐÀM PHÁN THỎA THUẬN ART",
       "bullets": ["Né rủi ro thuế trừng phạt 35%", "Lấy ý kiến dự kiến tháng 1/2027"],
       "accent": "#ffd400",
+      "art_prompt": "Diplomatic trade conference table with brass scales, shipping documents, and warm sunlit flags silhouette symbolizing Vietnam and United States trade deal",
       "cam": [[-0.36, 1.42, 2.8], [0.26, 1.22, -0.6], 36]
     },
     {
@@ -74,6 +78,7 @@
       "headline": "XUẤT KHẨU 11T GẦN $565 TỶ",
       "bullets": ["Cả năm nhắm mốc ~$623–625 tỷ", "Mỹ–Trung đình chiến tới 07/2027"],
       "accent": "#7cf29c",
+      "art_prompt": "Busy Vietnamese seaport at golden hour with colorful cargo containers, giant cranes and massive freight ship sailing smoothly",
       "cam": [[0.35, 1.22, 2.48], [0.15, 1.14, -0.5], 33]
     },
     {
@@ -86,6 +91,7 @@
       "headline": "GỬI BANK HAY BẮT ĐÁY?",
       "bullets": ["Bình luận bên dưới nhé!", "Follow nghe điểm tin VN mỗi sáng"],
       "accent": "#ffd400",
+      "art_prompt": "Cozy Vietnamese street cafe wooden table with iced tea glass, golden morning sunbeams and warm bokeh street lights",
       "cam": [[0.08, 1.36, 3.2], [0.12, 1.12, -0.45], 38]
     }
   ]

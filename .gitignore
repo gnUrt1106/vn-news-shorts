@@ -10,6 +10,7 @@ __pycache__/
 .DS_Store
 cap/
 content/_synced.json
+content/_art/
 *.wav
 *.mp3
 *.mp4
