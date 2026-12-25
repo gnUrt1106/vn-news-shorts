@@ -296,41 +296,41 @@ function buildVNSet(scene) {
     new THREE.PlaneGeometry(2.6, 2.0),
     new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 0.86, 0.62) })
   );
-  sky.position.set(-2.35, 2.2, -3.05);
+  sky.position.set(-2.85, 2.2, -3.05);
   G.add(sky);
-  box(2.75, 0.12, 0.16, std('#5c3d24'), -2.35, 3.22, -3.04);
-  box(2.75, 0.12, 0.16, std('#5c3d24'), -2.35, 1.18, -3.04);
-  box(0.12, 2.1, 0.16, std('#5c3d24'), -3.68, 2.2, -3.04);
-  box(0.12, 2.1, 0.16, std('#5c3d24'), -1.02, 2.2, -3.04);
-  box(0.08, 2.0, 0.12, std('#5c3d24'), -2.35, 2.2, -3.03);
+  box(2.75, 0.12, 0.16, std('#5c3d24'), -2.85, 3.22, -3.04);
+  box(2.75, 0.12, 0.16, std('#5c3d24'), -2.85, 1.18, -3.04);
+  box(0.12, 2.1, 0.16, std('#5c3d24'), -4.18, 2.2, -3.04);
+  box(0.12, 2.1, 0.16, std('#5c3d24'), -1.52, 2.2, -3.04);
+  box(0.08, 2.0, 0.12, std('#5c3d24'), -2.85, 2.2, -3.03);
 
-  // Side sidewalk low stool / table ("bàn trà đá") with iced tea + optional resting điếu cày
-  const tableTop = box(0.68, 0.05, 0.52, std('#7a5330', 0.65), -0.62, 0.56, -0.35, true);
-  for (const [lx, lz] of [[-0.28, -0.2], [0.28, -0.2], [-0.28, 0.2], [0.28, 0.2]]) {
-    box(0.05, 0.56, 0.05, std('#5a3b20', 0.72), -0.62 + lx, 0.28, -0.35 + lz, true);
+  // Side sidewalk low stool / table ("bàn trà đá") with iced tea
+  const tableTop = box(0.62, 0.05, 0.48, std('#7a5330', 0.65), -0.58, 0.56, -0.05, true);
+  for (const [lx, lz] of [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]]) {
+    box(0.05, 0.56, 0.05, std('#5a3b20', 0.72), -0.58 + lx, 0.28, -0.05 + lz, true);
   }
   const tea = buildTraDa();
-  tea.position.set(-0.56, 0.585, -0.32);
+  tea.position.set(-0.54, 0.585, -0.02);
   G.add(tea);
 
-  // In-world news board on right side (updated per beat)
+  // In-world news board centered ABOVE the MC's head for clean 9:16 framing
   const boardMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.35, 1.47),
+    new THREE.PlaneGeometry(2.12, 1.32),
     new THREE.MeshBasicMaterial({ map: makeNewsBoardTexture('Đang tải bản tin...') })
   );
-  boardMesh.position.set(1.02, 1.72, -1.95);
-  boardMesh.rotation.y = -0.24;
+  boardMesh.position.set(0.0, 2.48, -1.78);
+  boardMesh.rotation.y = 0;
   G.add(boardMesh);
-  const frame = box(2.47, 1.59, 0.06, std('#2a1612', 0.6), 1.02, 1.72, -1.99, true);
-  frame.rotation.y = -0.24;
+  const frame = box(2.24, 1.44, 0.06, std('#2a1612', 0.6), 0.0, 2.48, -1.82, true);
+  frame.rotation.y = 0;
 
   // Standing lamp prop behind left for warm depth
-  const pole = box(0.04, 1.8, 0.04, std('#3a2a1e', 0.6), -1.55, 0.9, -1.8, true);
+  const pole = box(0.04, 1.8, 0.04, std('#3a2a1e', 0.6), -1.75, 0.9, -1.8, true);
   const shade = new THREE.Mesh(
     new THREE.CylinderGeometry(0.16, 0.28, 0.26, 20),
     new THREE.MeshStandardMaterial({ color: '#f2c86b', emissive: '#e09d38', emissiveIntensity: 0.45 })
   );
-  shade.position.set(-1.55, 1.85, -1.8);
+  shade.position.set(-1.75, 1.85, -1.8);
   G.add(shade);
   void tableTop; void pole;
 
@@ -356,8 +356,8 @@ function buildVNSet(scene) {
   scene.background = new THREE.Color('#1d1917');
   scene.fog = new THREE.Fog('#e6c89a', 9, 24);
 
-  const camera = new THREE.PerspectiveCamera(36, W / H, 0.08, 60);
-  camera.position.set(0.15, 1.38, 3.25);
+  const camera = new THREE.PerspectiveCamera(44, W / H, 0.08, 60);
+  camera.position.set(0.0, 1.56, 3.85);
 
   // Cinematic warm key + cool fill matching approved RicksClips luma
   const hemi = new THREE.HemisphereLight('#ffe9cc', '#6a8299', 1.15);
@@ -365,7 +365,7 @@ function buildVNSet(scene) {
   const sun = new THREE.DirectionalLight('#ffd29a', 2.8);
   sun.position.set(-4.2, 5.2, 3.6);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.bias = -0.0005;
   scene.add(sun);
 
@@ -378,7 +378,9 @@ function buildVNSet(scene) {
   post.grade.uniforms.uCon.value = 1.16;
   post.grade.uniforms.uWarm.value = 0.08;
   post.grade.uniforms.uVig.value = 0.68;
-  try { await post.addAO({ intensity: 1.8 }); } catch (e) { console.warn('n8ao skipped:', e?.message); }
+  if (Q.get('ao') !== '0') {
+    try { await post.addAO({ intensity: 1.5, halfRes: true }); } catch (e) { console.warn('n8ao skipped:', e?.message); }
+  }
 
   const SR = await makeStickRig(scene, './assets/rigs/Xbot.glb');
   SR.setInkRes(W, H);
@@ -448,22 +450,22 @@ function buildVNSet(scene) {
       hat: outfit.hat ?? mcCfg.defaultHat,
       hatCol: outfit.hatCol || '#d93a2b',
       capBack: outfit.capBack ?? true,
-    }, V(0.0, 0.0, 0.0), 0.14);
+    }, V(0.14, 0.0, 0.05), -0.06);
 
     mc.root.scale.setScalar(0.84);
     mc.root.rotation.order = 'YXZ';
     setMood(currentMood);
 
-    // Signature điếu cày prop resting casually in hand (pointer style) OR beside iced-tea table
-    dieuCayProp = buildDieuCay({ height: 0.64, radius: 0.029, withStand: true });
+    // Signature điếu cày prop resting casually in hand (pointer style) OR prominently beside iced-tea table
+    dieuCayProp = buildDieuCay({ height: 0.78, radius: 0.032, withStand: true });
     if (mcCfg.dieuCayPlacement === 'hand') {
       const rightHand = mc.bone('RightHand');
       dieuCayProp.position.set(0.02, -0.1, 0.06);
       dieuCayProp.rotation.set(0.28, 0.1, 0.18);
       rightHand.add(dieuCayProp);
     } else {
-      dieuCayProp.position.set(-0.34, 0.0, 0.05);
-      dieuCayProp.rotation.set(0.04, 0.65, 0.06);
+      dieuCayProp.position.set(-0.34, 0.0, 0.24);
+      dieuCayProp.rotation.set(0.05, 0.55, -0.08);
       scene.add(dieuCayProp);
     }
   }
@@ -508,7 +510,11 @@ function buildVNSet(scene) {
   );
 
   function renderAt(t) {
-    const sc = scenes.find((s) => t >= s.start && t < s.end) || scenes[scenes.length - 1];
+    // Contiguous scene lookup so tiny inter-line gaps never flash the Outro scene
+    let sc = scenes[0];
+    for (const s of scenes) {
+      if (t >= s.start) sc = s;
+    }
     const u = Math.min(1, Math.max(0, (t - sc.start) / Math.max(0.01, sc.end - sc.start)));
 
     // Audio-driven lip-sync: alternates between base mood and <mood>_talk when voice energy is active
@@ -542,17 +548,17 @@ function buildVNSet(scene) {
     const clipName = SR.CLIPS[sc.clip] ? sc.clip : 'idle';
     SR.clipAt(mc, clipName, t * 0.9);
     // Subtle alive body sway so MC never looks frozen
-    mc.root.rotation.y = 0.14 + Math.sin(t * 1.4) * 0.08;
+    mc.root.rotation.y = -0.06 + Math.sin(t * 1.4) * 0.08;
     SR.updateLimbs(mc);
 
-    // Camera NEVER sits still (>1s rule from Version Six + mromi)
-    const [p0, tgt, fov] = sc.cam || [[0.2, 1.35, 3.0], [0.1, 1.05, -0.35], 36];
-    camera.fov = fov - u * 1.8;
+    // Camera NEVER sits still (>1s rule from Version Six + mromi), kept safely inside 9:16 bounds
+    const [p0, tgt, fov] = sc.cam || [[0.0, 1.56, 3.85], [0.0, 1.50, -0.45], 44];
+    camera.fov = fov - u * 1.4;
     camera.updateProjectionMatrix();
     camera.position.set(
-      p0[0] + Math.sin(t * 0.7) * 0.16,
-      p0[1] + Math.sin(t * 0.45) * 0.04,
-      p0[2] - u * 0.24
+      p0[0] + Math.sin(t * 0.7) * 0.07,
+      p0[1] + Math.sin(t * 0.45) * 0.03,
+      p0[2] - u * 0.18
     );
     camera.lookAt(tgt[0], tgt[1], tgt[2]);
 

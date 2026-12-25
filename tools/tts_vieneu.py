@@ -282,12 +282,17 @@ def main():
     ep_synced["duration"] = duration
     span_by_id = {s["id"]: s for s in spans}
     new_scenes = []
-    for i, sc in enumerate(ep.get("scenes", [])):
+    scenes_in = ep.get("scenes", [])
+    for i, sc in enumerate(scenes_in):
         s = span_by_id.get(sc.get("id"))
         sc2 = dict(sc)
         if s:
             sc2["start"] = 0.0 if i == 0 else s["start"]
-            sc2["end"] = duration if i == len(ep["scenes"]) - 1 else s["end"]
+            if i < len(scenes_in) - 1:
+                next_s = span_by_id.get(scenes_in[i + 1].get("id"))
+                sc2["end"] = next_s["start"] if next_s else s["end"]
+            else:
+                sc2["end"] = duration
         new_scenes.append(sc2)
     ep_synced["scenes"] = new_scenes
 
