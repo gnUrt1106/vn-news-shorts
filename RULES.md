@@ -9,14 +9,23 @@ Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `three
   - **Cấm tuyệt đối:** khói thuốc, lửa bật, động tác rít/nhả khói (tránh dính kiểm duyệt thuốc lá / bóp reach TikTok).
 - **Safe zone TikTok (`1080×1920`):** phụ đề mặc định `CAP_Y=0.63` (cao hơn thanh caption & tên kênh bên dưới), chừa lề phải `>= 140px` tránh nút tim/share/comment.
 
-## 2. Chống "mùi AI flop" ở kịch bản
+## 2. Bộ lọc nội dung "Việt Nam là trung tâm" & Chống AI flop
+- **Nguyên tắc lọc tin (bắt buộc):**
+  - Ưu tiên tin **trực tiếp của Việt Nam**.
+  - Tin quốc tế **CHỈ** lên sóng khi chỉ rõ được **đường nối tác động về Việt Nam**.
+- **5 trụ cột chính của kênh:**
+  1. **Ngân hàng / Giao thương / Lãi suất / Tỷ giá (`banking_trade`)** — NHNN, lãi suất tiết kiệm/vay, USD/VND, thanh khoản, kiều hối.
+  2. **Xuất nhập khẩu (`import_export`)** — đơn hàng, cảng biển, cước tàu, dệt may/thủy sản/nông sản/điện tử.
+  3. **Địa chính trị ảnh hưởng VN (`geopolitics_vn`)** — Mỹ–Trung, Biển Đông, tuyến hàng hải/xăng dầu.
+  4. **Thuế quan (`tariffs`)** — thỏa thuận VN–Mỹ (ART), phòng vệ thương mại, CBAM EU.
+  5. **Chứng khoán (`vnindex`)** — VN-Index, dòng tiền khối ngoại, nhóm Bank/BĐS/CK/KCN/Cảng.
 - **Cấm câu mở đầu sáo rỗng:** *"Trong bối cảnh hiện nay..."*, *"Hôm nay chúng ta cùng điểm qua..."*, *"Hãy cùng tìm hiểu..."*.
 - **Công thức 45–75 giây (~3.7–4 từ/giây):**
-  1. **Hook (0–5s):** Mở bằng phản ứng đời thường + con số đụng thẳng ví tiền (*"Vừa làm ngụm trà đá mở điện thoại..."*).
-  2. **3–4 tin nóng:** Mỗi tin 10–12 giây, **luôn dịch về góc nhìn Việt Nam** (vàng SJC, tỷ giá USD/VND, VN-Index, túi tiền, ngành chip/IT).
-  3. **Gần gũi "lất cất":** Cà khịa nhẹ, câu ngắn, không giảng đạo, dùng từ đời thường tự nhiên.
-  4. **Outro (cuối):** Câu hỏi mở kéo bình luận (*"Ôm tiền mặt, vàng hay BTC?"*).
-- **Luôn xác minh số liệu** giá vàng, BTC, USD, lạm phát trước khi bấm render final.
+  1. **Hook (0–5s):** Phản ứng đời thường + 1 con số VN gây chú ý (*"Vừa ngồi xuống làm ngụm trà đá..."*).
+  2. **3–4 ý đắt nhất:** Mỗi ý 10–14 giây, bám sát 1 trong 5 trụ cột trên.
+  3. **Gần gũi "lất cất":** Câu ngắn, dễ hiểu, không giảng đạo.
+  4. **Outro (cuối):** Câu hỏi mở kéo bình luận (*"Gửi bank hay canh bắt đáy?"*).
+- **Luôn xác minh số liệu** từ nguồn chính thống (HOSE, NHNN, Tổng cục Hải quan/BCT, báo lớn) trước khi bấm render final.
 
 ## 3. Quy tắc 3D, Camera & Đo lường (từ Version Six + mromi)
 - **Nói bằng số thật, cấm nói "to hơn / nhỏ hơn / đẹp hơn":**

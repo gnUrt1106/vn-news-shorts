@@ -11,7 +11,7 @@ vn-news-shorts/
 ├── config/
 │   └── mc.json               # Hồ sơ MC cố định & bảng màu áo theo chủ đề tin tức
 ├── content/
-│   └── 2026-12-25.json       # Kịch bản + phân cảnh bản tin mẫu (mỗi ngày chỉ cần sửa 1 file này!)
+│   └── 2026-12-26.json       # Kịch bản + phân cảnh bản tin VN mẫu (mỗi ngày chỉ cần sửa 1 file này!)
 ├── engine/
 │   ├── mc.html               # Trang preview 3D (xoay 360°, đổi áo, thử biểu cảm) & render
 │   ├── vn_mc.js              # Stage 3D quán cà phê/trà đá + MC nam lất cất + bảng tin động
@@ -35,12 +35,12 @@ cd engine && npm install
 npx http-server -p 5310 -c-1 ..
 # Mở: http://localhost:5310/engine/mc.html
 ```
-Kéo chuột xoay 360° quanh MC, chọn áo theo chủ đề (`macro`, `gold`, `crypto`, `ai_tech`, `geopolitics`, `casual`) và bấm thử biểu cảm (`deadpan`, `smug`, `shock`, `sigh`, `suspicious`, `grin`).
+Kéo chuột xoay 360° quanh MC, chọn áo theo 5 trụ cột + casual (`vnindex`, `banking_trade`, `import_export`, `tariffs`, `geopolitics_vn`, `casual`) và bấm thử biểu cảm (`deadpan`, `smug`, `shock`, `sigh`, `suspicious`, `grin`).
 
 ## Chạy render bằng GPU trên Google Colab Pro
-1. Push thư mục này lên repo GitHub của bạn (public hoặc private).
-2. Mở [colab/render_colab.ipynb](colab/render_colab.ipynb) trên **Google Colab Pro** → chọn Runtime **T4 GPU** hoặc **L4 GPU**.
-3. Điền link repo GitHub + ngày bản tin (vd: `2026-12-25`) → bấm **Run All**.
+1. Mở [colab/render_colab.ipynb](colab/render_colab.ipynb) trên **Google Colab Pro** → chọn Runtime **T4 GPU** hoặc **L4 GPU**.
+2. Nếu repo đang để **Private**, thêm **Colab Secret** tên `GH_TOKEN` (GitHub fine-grained token quyền `Contents: Read-only` cho repo `vn-news-shorts`) — Cell 2 sẽ tự đọc `GH_TOKEN` để `git clone` / `git pull`.
+3. Điền ngày bản tin (vd: `2026-12-26`) → bấm **Run All**.
 4. Notebook tự động:
    - Mount Google Drive (cache model TTS/Whisper & xuất video)
    - Tạo giọng AI tiếng Việt (`VieNeu-TTS`) + tách mốc từng từ (`faster-whisper`)

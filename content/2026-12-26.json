@@ -1,0 +1,92 @@
+{
+  "id": "2026-12-26",
+  "title": "Bản tin VN 26/12: VN-Index thủng 1.600, lãi suất nóng & thỏa thuận thuế VN–Mỹ",
+  "note": "Số liệu tổng hợp từ bản tin tháng 12/2026 — kiểm tra lại số liệu chính thức từ HOSE/NHNN/BCT trước khi đăng.",
+  "topic": "vnindex",
+  "fps": 30,
+  "duration": 58,
+  "script": {
+    "lines": [
+      { "id": "hook", "vo": "Sáng 26 tháng 12, vừa ngồi xuống làm ngụm trà đá đã thấy bảng điện Việt Nam hơi căng rồi nha anh em." },
+      { "id": "vnindex", "vo": "Đầu tiên là VN-Index. Đóng cửa phiên 24 tháng 12 tụt dưới mốc tâm lý 1 nghìn 600, về quanh 1 nghìn 571 điểm. Áp lực bán dồn vô bất động sản, chứng khoán với ngân hàng." },
+      { "id": "banking", "vo": "Kế tiếp là chuyện ngân hàng với tỷ giá. NHNN giữ lãi suất tái cấp vốn ở 4,5 phần trăm, nhưng cuối năm nhiều ngân hàng đua hút vốn, gói ưu đãi có chỗ đẩy lên 7,5 đến hơn 9 phần trăm một năm. Tỷ giá trung tâm neo quanh 25 nghìn 700, may mà kiều hối cận Tết đang đỡ phần nào." },
+      { "id": "tariffs", "vo": "Tin quốc tế đáng chú ý nhất với Việt Nam là vụ thuế quan. Việt Nam với Mỹ vừa chốt đàm phán thỏa thuận thương mại ART ở Miami, cam kết gỡ thuế phần lớn hàng Mỹ để tránh bị đánh thuế trừng phạt tới 35 phần trăm." },
+      { "id": "trade", "vo": "Nhờ đó đường xuất nhập khẩu tạm dễ thở. Xuất khẩu 11 tháng đã gần 565 tỷ đô, cả năm nhắm mốc hơn 620 tỷ. Cộng thêm Mỹ Trung gia hạn đình chiến thương mại 6 tháng tới tháng 7 năm 2027, chuỗi cung ứng qua Việt Nam đỡ rung lắc ngắn hạn." },
+      { "id": "outro", "vo": "Cuối năm rồi, anh em đang gửi tiết kiệm ăn lãi cao hay canh bắt đáy VN-Index? Bình luận cái coi, mai ngồi trà đá điểm tiếp." }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0,
+      "end": 6.5,
+      "mood": "smug",
+      "clip": "agree",
+      "badge": "BẢN TIN VN 26/12",
+      "headline": "KINH TẾ VIỆT NAM CÓ GÌ NÓNG?",
+      "bullets": ["VN-Index • Bank • Tỷ giá", "Thuế quan VN–Mỹ • XNK"],
+      "accent": "#ffd400",
+      "cam": [[0.22, 1.38, 3.05], [0.14, 1.12, -0.45], 38]
+    },
+    {
+      "id": "vnindex",
+      "start": 6.5,
+      "end": 16.5,
+      "mood": "shock",
+      "clip": "headShake",
+      "badge": "VN-INDEX",
+      "headline": "THỦNG 1.600 → ~1.571 ĐIỂM",
+      "bullets": ["Áp lực bán BĐS, CK, Bank", "Chốt phiên 24/12/2026"],
+      "accent": "#ff5b4d",
+      "cam": [[-0.48, 1.28, 2.65], [0.24, 1.18, -0.55], 35]
+    },
+    {
+      "id": "banking",
+      "start": 16.5,
+      "end": 28.5,
+      "mood": "suspicious",
+      "clip": "idle",
+      "badge": "BANK & TỶ GIÁ",
+      "headline": "LÃI SUẤT ĐUA NÓNG • USD ~25.700",
+      "bullets": ["Tái cấp vốn NHNN: 4.5%", "Ưu đãi huy động: 7.5%–9.1%/năm"],
+      "accent": "#4dc3ff",
+      "cam": [[0.56, 1.32, 2.55], [0.18, 1.16, -0.55], 34]
+    },
+    {
+      "id": "tariffs",
+      "start": 28.5,
+      "end": 38.5,
+      "mood": "talk",
+      "clip": "agree",
+      "badge": "THUẾ QUAN VN–MỸ",
+      "headline": "CHỐT ĐÀM PHÁN THỎA THUẬN ART",
+      "bullets": ["Né rủi ro thuế trừng phạt 35%", "Lấy ý kiến dự kiến tháng 1/2027"],
+      "accent": "#ffd400",
+      "cam": [[-0.36, 1.42, 2.8], [0.26, 1.22, -0.6], 36]
+    },
+    {
+      "id": "trade",
+      "start": 38.5,
+      "end": 50.5,
+      "mood": "sigh",
+      "clip": "idle",
+      "badge": "XUẤT NHẬP KHẨU",
+      "headline": "XUẤT KHẨU 11T GẦN $565 TỶ",
+      "bullets": ["Cả năm nhắm mốc ~$623–625 tỷ", "Mỹ–Trung đình chiến tới 07/2027"],
+      "accent": "#7cf29c",
+      "cam": [[0.35, 1.22, 2.48], [0.15, 1.14, -0.5], 33]
+    },
+    {
+      "id": "outro",
+      "start": 50.5,
+      "end": 58.0,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "HẸN SÁNG MAI",
+      "headline": "GỬI BANK HAY BẮT ĐÁY?",
+      "bullets": ["Bình luận bên dưới nhé!", "Follow nghe điểm tin VN mỗi sáng"],
+      "accent": "#ffd400",
+      "cam": [[0.08, 1.36, 3.2], [0.12, 1.12, -0.45], 38]
+    }
+  ]
+}

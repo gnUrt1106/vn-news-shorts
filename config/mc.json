@@ -1,28 +1,40 @@
 {
   "name": "Anh Hàng Xóm Đọc Báo",
-  "persona": "Nam Việt Nam đời thường, hơi lất cất, nói chuyện kiểu quán trà đá vỉa hè, hay cà khịa nhẹ nhưng dịch tin vĩ mô siêu dễ hiểu và gắn thẳng về ví tiền người Việt.",
-  "defaultTopic": "macro",
+  "persona": "Nam Việt Nam đời thường, hơi lất cất, kiểu ngồi trà đá vỉa hè đọc tin kinh tế. Chỉ chọn tin Việt Nam và tin quốc tế tác động trực tiếp tới Việt Nam (ngân hàng/tỷ giá, xuất nhập khẩu, địa chính trị, thuế quan, VN-Index). Giải thích đời thường, cấm văn mẫu sáo rỗng.",
+  "defaultTopic": "vnindex",
   "defaultHat": "cap",
   "dieuCayPlacement": "stand",
   "note_tiktok_safety": "Điếu cày chỉ dùng làm đạo cụ nhận diện (dựng cạnh bàn trà đá hoặc cầm tay chỉ bảng). Tuyệt đối không tạo hiệu ứng khói hay hành động hút thuốc để tránh bị bóp reach TikTok.",
   "outfits": {
-    "macro": {
-      "label": "Chứng khoán / Lãi suất / Fed",
+    "vnindex": {
+      "label": "Chứng khoán VN-Index",
       "jacket": "#2f3542",
       "jacket2": "#1f2430",
       "pattern": ["vest", "#252a35"],
       "details": ["tie", "vestBtn", "hanky"],
-      "tieCol": "#c8352f",
+      "tieCol": "#d63b30",
       "hankyCol": "#ffd400",
       "hat": "cap",
-      "hatCol": "#d93a2b",
+      "hatCol": "#d63b30",
       "capBack": true
     },
-    "gold": {
-      "label": "Giá vàng / SJC",
-      "jacket": "#e6a817",
-      "jacket2": "#b57d0a",
-      "pattern": ["plaid", "#c98b0e"],
+    "banking_trade": {
+      "label": "Ngân hàng / Lãi suất / Tỷ giá",
+      "jacket": "#1e8c7a",
+      "jacket2": "#146659",
+      "pattern": ["pinstripe", "#34ad99"],
+      "details": ["polo"],
+      "collarCol": "#f7f5f0",
+      "logoCol": "#ffd400",
+      "hat": "cap",
+      "hatCol": "#1f2430",
+      "capBack": true
+    },
+    "import_export": {
+      "label": "Xuất nhập khẩu / Cảng biển",
+      "jacket": "#e69a17",
+      "jacket2": "#b5740a",
+      "pattern": ["plaid", "#c9810e"],
       "details": ["polo"],
       "collarCol": "#fff8e1",
       "logoCol": "#2a1612",
@@ -30,17 +42,8 @@
       "hatCol": "#e3cf98",
       "capBack": false
     },
-    "crypto": {
-      "label": "Bitcoin / Crypto",
-      "jacket": "#d63b30",
-      "jacket2": "#a1261e",
-      "details": ["hoodie"],
-      "hat": "cap",
-      "hatCol": "#242833",
-      "capBack": true
-    },
-    "ai_tech": {
-      "label": "AI / Công nghệ / Chip",
+    "tariffs": {
+      "label": "Thuế quan / Thương mại VN–Mỹ",
       "jacket": "#3d5a9c",
       "jacket2": "#2a4073",
       "details": ["hoodie"],
@@ -48,8 +51,8 @@
       "hatCol": "#ffd400",
       "capBack": true
     },
-    "geopolitics": {
-      "label": "Chiến tranh / Địa chính trị",
+    "geopolitics_vn": {
+      "label": "Địa chính trị tác động VN",
       "jacket": "#5f6e44",
       "jacket2": "#465231",
       "pattern": ["hstripes", "#4e5b37"],
@@ -61,15 +64,12 @@
       "capBack": false
     },
     "casual": {
-      "label": "Đời thường / Tin lẻ",
-      "jacket": "#2fa36b",
-      "jacket2": "#207a4f",
-      "pattern": ["stripes", "#268a5a"],
-      "details": ["polo"],
-      "collarCol": "#ffffff",
-      "logoCol": "#ffd400",
+      "label": "Tiêu điểm đời thường VN",
+      "jacket": "#d6453a",
+      "jacket2": "#a32e25",
+      "details": ["hoodie"],
       "hat": "cap",
-      "hatCol": "#e43a2a",
+      "hatCol": "#242833",
       "capBack": true
     }
   }
