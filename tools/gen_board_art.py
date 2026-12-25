@@ -15,6 +15,7 @@ Usage:
 """
 import argparse
 import gc
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -27,8 +28,9 @@ if os.environ.get("HF_HOME", "").startswith("/content/drive"):
 
 
 STYLE_SUFFIX = (
-    ", warm editorial gouache illustration style, clean bold composition, "
-    "cinematic sunlit warm amber and deep teal palette, high contrast, no text, no watermark, no letters"
+    ", bold stylized 3D editorial news illustration, clear iconic central visual metaphor, "
+    "bright sunlit studio lighting, vivid high-contrast colors, clean panoramic wide composition, "
+    "no text, no words, no letters, no numbers, no watermark"
 )
 
 
@@ -46,6 +48,7 @@ def main():
     ap.add_argument("--art-dir", default="content/_art", help="Directory under repo to store generated JPGs")
     ap.add_argument("--custom-dir", default="content/images", help="Optional user-supplied images root")
     ap.add_argument("--model", default="black-forest-labs/FLUX.1-schnell", help="Diffusers model ID or 'none'")
+    ap.add_argument("--force", action="store_true", help="Regenerate cached AI board illustrations")
     args = ap.parse_args()
 
     ep_path = Path(args.episode_json)
@@ -59,6 +62,9 @@ def main():
     to_generate = []
     for idx, sc in enumerate(scenes):
         sid = sc.get("id") or f"s{idx}"
+        # Skip bumper cards unless an explicit art_prompt was provided
+        if sc.get("type") in ("intro", "outro_card") and not sc.get("art_prompt"):
+            continue
         # 1. Check user-supplied real chart/photo first
         found_custom = None
         for ext in (".jpg", ".jpeg", ".png", ".webp"):
@@ -71,14 +77,16 @@ def main():
             print(f"[{sid}] Using custom image: {found_custom}")
             continue
 
-        out_jpg = art_dir / f"{ep_id}_{sid}.jpg"
-        if out_jpg.exists():
+        prompt = default_prompt_for(sc)
+        h8 = hashlib.sha1(f"{args.model}|{prompt}".encode("utf-8")).hexdigest()[:8]
+        out_jpg = art_dir / f"{ep_id}_{sid}_{h8}.jpg"
+        if out_jpg.exists() and not args.force:
             sc["art"] = f"../content/_art/{out_jpg.name}"
             print(f"[{sid}] Reusing cached art: {out_jpg}")
             continue
 
         if args.model.lower() != "none":
-            to_generate.append((sc, sid, out_jpg))
+            to_generate.append((sc, sid, out_jpg, prompt))
 
     if to_generate:
         import torch
@@ -117,14 +125,13 @@ def main():
 
                 steps = 8 if "z-image" in chosen_model.lower() else 4
                 with torch.inference_mode():
-                    for i, (sc, sid, out_jpg) in enumerate(to_generate):
-                        prompt = default_prompt_for(sc)
+                    for i, (sc, sid, out_jpg, prompt) in enumerate(to_generate):
                         print(f"[{sid}] Generating with {chosen_model} ({steps} steps): {prompt[:90]}...", flush=True)
                         gen = torch.Generator(device="cuda").manual_seed(1000 + i)
                         img = pipe(
                             prompt=prompt,
-                            width=768,
-                            height=512,
+                            width=896,
+                            height=448,
                             num_inference_steps=steps,
                             guidance_scale=0.0,
                             generator=gen,

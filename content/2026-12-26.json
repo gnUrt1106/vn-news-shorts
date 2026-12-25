@@ -1,21 +1,34 @@
 {
   "id": "2026-12-26",
+  "show_title": "TRÀ ĐÁ KINH TẾ",
   "title": "Bản tin VN 26/12: VN-Index thủng 1.600, lãi suất nóng & thỏa thuận thuế VN–Mỹ",
   "note": "Số liệu tổng hợp từ bản tin tháng 12/2026 — kiểm tra lại số liệu chính thức từ HOSE/NHNN/BCT trước khi đăng.",
   "topic": "vnindex",
   "fps": 30,
-  "duration": 58,
+  "duration": 63,
   "script": {
     "lines": [
       { "id": "hook", "vo": "Sáng 26 tháng 12, vừa ngồi xuống làm ngụm trà đá đã thấy bảng điện Việt Nam hơi căng rồi nha anh em." },
       { "id": "vnindex", "vo": "Đầu tiên là VN-Index. Đóng cửa phiên 24 tháng 12 tụt dưới mốc tâm lý 1 nghìn 600, về quanh 1 nghìn 571 điểm. Áp lực bán dồn vô bất động sản, chứng khoán với ngân hàng." },
-      { "id": "banking", "vo": "Kế tiếp là chuyện ngân hàng với tỷ giá. NHNN giữ lãi suất tái cấp vốn ở 4,5 phần trăm, nhưng cuối năm nhiều ngân hàng đua hút vốn, gói ưu đãi có chỗ đẩy lên 7,5 đến hơn 9 phần trăm một năm. Tỷ giá trung tâm neo quanh 25 nghìn 700, may mà kiều hối cận Tết đang đỡ phần nào." },
-      { "id": "tariffs", "vo": "Tin quốc tế đáng chú ý nhất với Việt Nam là vụ thuế quan. Việt Nam với Mỹ vừa chốt đàm phán thỏa thuận thương mại ART ở Miami, cam kết gỡ thuế phần lớn hàng Mỹ để tránh bị đánh thuế trừng phạt tới 35 phần trăm." },
-      { "id": "trade", "vo": "Nhờ đó đường xuất nhập khẩu tạm dễ thở. Xuất khẩu 11 tháng đã gần 565 tỷ đô, cả năm nhắm mốc hơn 620 tỷ. Cộng thêm Mỹ Trung gia hạn đình chiến thương mại 6 tháng tới tháng 7 năm 2027, chuỗi cung ứng qua Việt Nam đỡ rung lắc ngắn hạn." },
+      { "id": "banking", "vo": "Kế tiếp là chuyện ngân hàng với tỷ giá. Ngân hàng Nhà nước giữ lãi suất tái cấp vốn ở 4,5 phần trăm, nhưng cuối năm nhiều ngân hàng đua hút vốn, gói ưu đãi có chỗ đẩy lên 7,5 đến hơn 9 phần trăm một năm. Tỷ giá trung tâm neo quanh 25 nghìn 700, may mà kiều hối cận Tết đang đỡ phần nào." },
+      { "id": "tariffs", "vo": "Tin quốc tế đáng chú ý nhất với Việt Nam là vụ thuế quan. Việt Nam với Mỹ vừa chốt đàm phán thỏa thuận thương mại ở Miami, cam kết gỡ thuế phần lớn hàng Mỹ để tránh bị đánh thuế trừng phạt tới 35 phần trăm." },
+      { "id": "trade", "vo": "Nhờ đó đường xuất nhập khẩu tạm dễ thở. Xuất khẩu 11 tháng đã gần 565 tỷ đô la Mỹ, cả năm nhắm mốc hơn 620 tỷ. Cộng thêm Mỹ Trung gia hạn đình chiến thương mại 6 tháng tới tháng 7 năm 2027, chuỗi cung ứng qua Việt Nam đỡ rung lắc ngắn hạn." },
       { "id": "outro", "vo": "Cuối năm rồi, anh em đang gửi tiết kiệm ăn lãi cao hay canh bắt đáy VN-Index? Bình luận cái coi, mai ngồi trà đá điểm tiếp." }
     ]
   },
   "scenes": [
+    {
+      "id": "intro",
+      "type": "intro",
+      "duration": 2.2,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "BẢN TIN VIỆT NAM • 26/12",
+      "headline": "KINH TẾ VIỆT NAM HÔM NAY",
+      "bullets": ["VN-Index", "Lãi suất & Tỷ giá", "Thuế VN–Mỹ"],
+      "accent": "#ffd400",
+      "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
+    },
     {
       "id": "hook",
       "start": 0,
@@ -26,7 +39,7 @@
       "headline": "KINH TẾ VIỆT NAM CÓ GÌ NÓNG?",
       "bullets": ["VN-Index • Bank • Tỷ giá", "Thuế quan VN–Mỹ • XNK"],
       "accent": "#ffd400",
-      "art_prompt": "Morning sunlit Hanoi sidewalk iced-tea stall with golden sunlight, plastic stools, newspaper and Vietnamese skyline in soft background",
+      "art_prompt": "Vibrant Vietnamese morning sidewalk iced-tea glass with fresh lime and folded newspaper on a wooden stool, glowing golden sunrise over Ho Chi Minh City skyscrapers skyline",
       "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
     },
     {
@@ -39,7 +52,7 @@
       "headline": "THỦNG 1.600 → ~1.571 ĐIỂM",
       "bullets": ["Áp lực bán BĐS, CK, Bank", "Chốt phiên 24/12/2026"],
       "accent": "#ff5b4d",
-      "art_prompt": "Dramatic stock trading floor in Ho Chi Minh City with glowing red candlestick chart trending downward on a big digital wall",
+      "art_prompt": "Dramatic glowing red stock market arrow crashing downward through a cracked glass floor platform surrounded by miniature red falling candlestick bars",
       "cam": [[-0.28, 1.42, 3.72], [0.02, 1.50, -0.45], 44]
     },
     {
@@ -52,7 +65,7 @@
       "headline": "LÃI SUẤT ĐUA NÓNG • USD ~25.700",
       "bullets": ["Tái cấp vốn NHNN: 4.5%", "Ưu đãi huy động: 7.5%–9.1%/năm"],
       "accent": "#4dc3ff",
-      "art_prompt": "Modern Vietnamese bank lobby with glowing warm vault light, stacks of green US dollar bills balanced against Vietnamese currency notes",
+      "art_prompt": "Shiny golden brass balance scale weighing thick stacks of green dollar bills against gold coins and red rising thermometer pressure gauge, clean bright background",
       "cam": [[0.30, 1.54, 3.68], [-0.02, 1.52, -0.45], 44]
     },
     {
@@ -65,7 +78,7 @@
       "headline": "CHỐT ĐÀM PHÁN THỎA THUẬN ART",
       "bullets": ["Né rủi ro thuế trừng phạt 35%", "Lấy ý kiến dự kiến tháng 1/2027"],
       "accent": "#ffd400",
-      "art_prompt": "Diplomatic trade conference table with brass scales, shipping documents, and warm sunlit flags silhouette symbolizing Vietnam and United States trade deal",
+      "art_prompt": "Container ship gliding smoothly through an open giant golden customs archway gate between stylized Vietnam and United States flag ribbons over bright blue ocean",
       "cam": [[-0.24, 1.70, 3.78], [0.0, 1.50, -0.45], 44]
     },
     {
@@ -78,7 +91,7 @@
       "headline": "XUẤT KHẨU 11T GẦN $565 TỶ",
       "bullets": ["Cả năm nhắm mốc ~$623–625 tỷ", "Mỹ–Trung đình chiến tới 07/2027"],
       "accent": "#7cf29c",
-      "art_prompt": "Busy Vietnamese seaport at golden hour with colorful cargo containers, giant cranes and massive freight ship sailing smoothly",
+      "art_prompt": "Sunlit panoramic Vietnamese deep-sea container port filled with colorful stacked shipping containers, tall yellow gantry cranes and a giant cargo vessel sailing outward",
       "cam": [[0.22, 1.40, 3.58], [0.0, 1.48, -0.45], 43]
     },
     {
@@ -91,7 +104,19 @@
       "headline": "GỬI BANK HAY BẮT ĐÁY?",
       "bullets": ["Bình luận bên dưới nhé!", "Follow nghe điểm tin VN mỗi sáng"],
       "accent": "#ffd400",
-      "art_prompt": "Cozy Vietnamese street cafe wooden table with iced tea glass, golden morning sunbeams and warm bokeh street lights",
+      "art_prompt": "Split visual metaphor showing a glossy golden piggy bank bank vault on the left side and a rising green glowing stock candlestick rocket chart on the right side",
+      "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
+    },
+    {
+      "id": "outro_card",
+      "type": "outro_card",
+      "duration": 2.8,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "TRÀ ĐÁ KINH TẾ",
+      "headline": "GỬI BANK HAY CANH BẮT ĐÁY?",
+      "bullets": ["Bình luận quan điểm của bạn bên dưới", "Follow nghe tin kinh tế VN mỗi sáng"],
+      "accent": "#ffd400",
       "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
     }
   ]

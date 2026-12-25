@@ -11,3 +11,5 @@
   - Never include investment advice or specific stock picks ("thông tin tham khảo, không phải lời khuyên đầu tư").
   - Keep the `điếu cày` prop strictly smoke-free and lighting-free for TikTok safety.
   - Default render spec is `1080×1920 @ 30fps` (code stays FPS-independent so `FPS=60` works via Colab toggle).
+  - Include branded `type: "intro"` (`~2.2s`) and `type: "outro_card"` (`~2.8s`) scenes in episodes; write short abbreviations on board `headline`/`bullets` but full Vietnamese words in `vo` (backed by `config/tts_glossary.json`).
+  - Write concrete visual-metaphor `art_prompt`s for every spoken scene (no vague rooms/lobbies, no text in generated art).

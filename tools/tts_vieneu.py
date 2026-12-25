@@ -13,7 +13,9 @@ import argparse
 import gc
 import json
 import os
+import re
 import subprocess
+import unicodedata
 from pathlib import Path
 
 # Guard: never allow Hugging Face cache on Google Drive FUSE (breaks symlinks / safetensors mmap)
@@ -67,7 +69,42 @@ def resolve_voice(tts, requested_voice: str | None):
         return requested_voice
 
 
-def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wav: str | None = None):
+def load_tts_glossary() -> dict:
+    glossary_path = Path(__file__).resolve().parent.parent / "config" / "tts_glossary.json"
+    if glossary_path.exists():
+        try:
+            return json.loads(glossary_path.read_text(encoding="utf-8"))
+        except Exception as e:
+            print(f"Warning: could not load {glossary_path}: {e}")
+    return {}
+
+
+def expand_abbreviations_for_tts(text: str, glossary: dict) -> str:
+    if not text:
+        return text
+    out = re.sub(
+        r"(?<![0-9A-Za-zÀ-ỹ])USD/VND(?![0-9A-Za-zÀ-ỹ])",
+        "đô la Mỹ trên Việt Nam đồng",
+        text,
+    )
+    if not glossary:
+        return out
+    for abbr in sorted(glossary.keys(), key=len, reverse=True):
+        full = glossary[abbr]
+        pattern = r"(?<![0-9A-Za-zÀ-ỹ])" + re.escape(abbr) + r"(?![0-9A-Za-zÀ-ỹ])"
+        out = re.sub(pattern, full, out)
+    return out
+
+
+def synthesize_lines(
+    lines,
+    out_dir: Path,
+    voice_name: str | None = None,
+    ref_wav: str | None = None,
+    lead_sec: float = 0.25,
+    tail_sec: float = 0.4,
+    glossary: dict | None = None,
+):
     import shutil
     print(f"[1/3] Initializing VieNeu-TTS (HF_HOME={os.environ.get('HF_HOME')})...", flush=True)
     from vieneu import Vieneu
@@ -98,15 +135,17 @@ def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wa
 
     chunks = []
     line_spans = []
-    lead_sec = 0.25
     gap_sec = 0.16
 
-    chunks.append(np.zeros(int(lead_sec * sample_rate), dtype=np.float32))
-    cursor = lead_sec
+    chunks.append(np.zeros(int(max(0.0, lead_sec) * sample_rate), dtype=np.float32))
+    cursor = max(0.0, lead_sec)
 
     for item in lines:
-        text = item["vo"].strip()
-        kwargs = {"text": text}
+        raw_vo = (item.get("vo_tts") or item["vo"]).strip()
+        spoken = expand_abbreviations_for_tts(raw_vo, glossary or {})
+        if spoken != item["vo"].strip():
+            print(f"  [{item['id']}] TTS expanded: {spoken}", flush=True)
+        kwargs = {"text": spoken}
         if use_clone:
             kwargs["ref_audio"] = ref_wav
             kwargs["denoise"] = True
@@ -117,13 +156,13 @@ def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wa
             wav = tts.infer(**kwargs)
         else:
             # Legacy SDK fallback if older version is installed
-            wav = tts.generate(text=text, voice=ref_wav if use_clone else chosen_voice)
+            wav = tts.generate(text=spoken, voice=ref_wav if use_clone else chosen_voice)
 
         wav = np.asarray(wav, dtype=np.float32).squeeze()
         dur = len(wav) / sample_rate
         line_spans.append({
             "id": item["id"],
-            "text": text,
+            "text": spoken,
             "start": round(cursor, 3),
             "end": round(cursor + dur, 3),
             "words": [],
@@ -132,6 +171,11 @@ def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wa
         chunks.append(np.zeros(int(gap_sec * sample_rate), dtype=np.float32))
         cursor += dur + gap_sec
         print(f"  [{item['id']}] {dur:.2f}s")
+
+    tail_len = int(max(0.0, tail_sec) * sample_rate)
+    if tail_len > 0:
+        chunks.append(np.zeros(tail_len, dtype=np.float32))
+    total_dur = round(cursor + max(0.0, tail_sec), 3)
 
     raw_wav = out_dir / "voice_raw.wav"
     full = np.concatenate(chunks)
@@ -155,7 +199,7 @@ def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wa
     except Exception:
         pass
 
-    return norm_wav, line_spans, round(cursor + 0.4, 3)
+    return norm_wav, line_spans, total_dur
 
 
 def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "large-v3"):
@@ -243,16 +287,140 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "lar
 
     for span in line_spans:
         wlist = [
-            {"w": w["w"], "t": w["t"]}
+            {"w": w["w"], "t": w["t"], "e": w["e"]}
             for w in all_words
             if span["start"] - 0.15 <= w["t"] <= span["end"] + 0.15
         ]
         if not wlist:
             orig = span["text"].split()
             step = max(0.08, (span["end"] - span["start"]) / max(1, len(orig)))
-            wlist = [{"w": tok, "t": round(span["start"] + i * step, 3)} for i, tok in enumerate(orig)]
+            wlist = [
+                {
+                    "w": tok,
+                    "t": round(span["start"] + i * step, 3),
+                    "e": round(span["start"] + i * step + step * 0.85, 3),
+                }
+                for i, tok in enumerate(orig)
+            ]
         span["words"] = wlist
     return line_spans
+
+
+def classify_vi_viseme(word: str, rel_pos: float) -> int:
+    """Map a Vietnamese word + normalized position [0..1] to viseme:
+    0 = closed (M/B/P bilabial onset), 1 = AA (wide open), 2 = OO (round), 3 = EE (flat/smile).
+    """
+    cleaned = re.sub(r"[^0-9A-Za-zÀ-ỹđĐ]", "", str(word or "").lower())
+    if not cleaned:
+        return 1
+    if rel_pos < 0.18 and cleaned[0] in ("m", "b", "p"):
+        return 0
+    # Strip combining diacritics while preserving base vowels (a, o, u, e, i, y)
+    base = "".join(
+        ch for ch in unicodedata.normalize("NFD", cleaned)
+        if unicodedata.category(ch) != "Mn"
+    )
+    has_round = ("o" in base) or ("u" in base)
+    has_open = "a" in base
+    has_flat = ("e" in base) or ("i" in base) or ("y" in base)
+    # Diphthongs like "oa", "ua", "quá", "toàn", "khoản": round onset -> open tail
+    if has_round and has_open:
+        return 2 if rel_pos < 0.35 else 1
+    if has_open:
+        return 1
+    if has_round:
+        return 2
+    if has_flat:
+        return 3
+    return 1
+
+
+def compute_lipsync(wav_path: Path, spans: list, duration: float, hz: int = 30):
+    audio_data, sr = sf.read(str(wav_path), dtype="float32")
+    if audio_data.ndim > 1:
+        audio_data = audio_data.mean(axis=1)
+
+    n_frames = max(1, int(round(duration * hz)))
+    half_win = max(1, int(0.018 * sr))
+    rms = np.zeros(n_frames, dtype=np.float32)
+    n_samples = len(audio_data)
+    for i in range(n_frames):
+        center = int(((i + 0.5) / hz) * sr)
+        a = max(0, center - half_win)
+        b = min(n_samples, center + half_win)
+        if b > a:
+            seg = audio_data[a:b]
+            rms[i] = float(np.sqrt(np.mean(seg * seg)))
+
+    active = rms[rms > 0.008]
+    if len(active):
+        p92 = float(np.percentile(active, 92))
+    else:
+        p92 = float(np.max(rms)) if len(rms) else 1.0
+    amp_raw = np.clip(rms / max(p92, 1e-4), 0.0, 1.0)
+
+    # Local 180ms moving average to emphasize real syllable peaks & dips
+    k = max(3, int(round(0.18 * hz)))
+    kernel = np.ones(k, dtype=np.float32) / k
+    local_avg = np.convolve(amp_raw, kernel, mode="same")
+    mod = np.clip(0.55 + 0.65 * (amp_raw / np.maximum(local_avg, 0.06)), 0.35, 1.25)
+
+    gated = np.where(amp_raw < 0.09, 0.0, np.clip(amp_raw * mod, 0.0, 1.0))
+
+    # Light 3-tap smoothing ONLY across active neighbors so silences stay crisp
+    amp_smooth = gated.copy()
+    for i in range(1, n_frames - 1):
+        if gated[i] > 0.0:
+            w_sum = 0.6
+            val = 0.6 * gated[i]
+            if gated[i - 1] > 0.0:
+                val += 0.2 * gated[i - 1]
+                w_sum += 0.2
+            if gated[i + 1] > 0.0:
+                val += 0.2 * gated[i + 1]
+                w_sum += 0.2
+            amp_smooth[i] = val / w_sum
+
+    # Build sorted flat word list for viseme lookup
+    words = []
+    for sp in spans:
+        for w in sp.get("words", []):
+            wt = float(w.get("t", 0.0))
+            we = float(w.get("e", wt + 0.22))
+            if we <= wt:
+                we = wt + 0.12
+            words.append({"w": w.get("w", ""), "t": wt, "e": we})
+    words.sort(key=lambda x: x["t"])
+
+    lip = [0.0] * n_frames
+    vis = [0] * n_frames
+    w_idx = 0
+    n_words = len(words)
+    for i in range(n_frames):
+        t = (i + 0.5) / hz
+        amp = float(amp_smooth[i])
+        if amp < 0.08:
+            lip[i] = 0.0
+            vis[i] = 0
+            continue
+        while w_idx < n_words and words[w_idx]["e"] + 0.04 < t:
+            w_idx += 1
+        matched = None
+        for j in range(max(0, w_idx - 1), min(n_words, w_idx + 2)):
+            if words[j]["t"] - 0.04 <= t <= words[j]["e"] + 0.04:
+                matched = words[j]
+                break
+        if matched is not None:
+            rel_pos = max(0.0, min(1.0, (t - matched["t"]) / max(0.05, matched["e"] - matched["t"])))
+            v = classify_vi_viseme(matched["w"], rel_pos)
+        else:
+            v = 1
+        if v == 0:
+            amp = min(amp, 0.06)
+        lip[i] = round(amp, 3)
+        vis[i] = int(v)
+
+    return lip, vis
 
 
 def main():
@@ -268,9 +436,26 @@ def main():
     out_dir.mkdir(parents=True, exist_ok=True)
     ep = json.loads(Path(args.episode).read_text(encoding="utf-8"))
     lines = ep["script"]["lines"]
+    line_ids = {item["id"] for item in lines}
+    scenes_in = ep.get("scenes", [])
 
+    lead_sec = 0.25
+    if scenes_in and scenes_in[0].get("type") == "intro" and scenes_in[0].get("id") not in line_ids:
+        lead_sec = float(scenes_in[0].get("duration", 2.2))
+
+    tail_sec = 0.4
+    if scenes_in and scenes_in[-1].get("type") == "outro_card" and scenes_in[-1].get("id") not in line_ids:
+        tail_sec = float(scenes_in[-1].get("duration", 2.8))
+
+    glossary = load_tts_glossary()
     norm_wav, spans, duration = synthesize_lines(
-        lines, out_dir, voice_name=args.voice, ref_wav=args.ref_wav
+        lines,
+        out_dir,
+        voice_name=args.voice,
+        ref_wav=args.ref_wav,
+        lead_sec=lead_sec,
+        tail_sec=tail_sec,
+        glossary=glossary,
     )
     spans = align_words_whisper(norm_wav, spans, model_name=args.whisper_model)
 
@@ -281,40 +466,45 @@ def main():
     ep_synced = dict(ep)
     ep_synced["duration"] = duration
     span_by_id = {s["id"]: s for s in spans}
+    first_span = spans[0] if spans else None
     new_scenes = []
-    scenes_in = ep.get("scenes", [])
     for i, sc in enumerate(scenes_in):
-        s = span_by_id.get(sc.get("id"))
+        sc_id = sc.get("id")
+        sc_type = sc.get("type")
+        s = span_by_id.get(sc_id)
         sc2 = dict(sc)
-        if s:
+        if sc_type == "intro" and not s:
+            sc2["start"] = 0.0
+            sc2["end"] = first_span["start"] if first_span else round(lead_sec, 3)
+        elif s:
             sc2["start"] = 0.0 if i == 0 else s["start"]
             if i < len(scenes_in) - 1:
-                next_s = span_by_id.get(scenes_in[i + 1].get("id"))
-                sc2["end"] = next_s["start"] if next_s else s["end"]
+                next_sc = scenes_in[i + 1]
+                next_s = span_by_id.get(next_sc.get("id"))
+                if next_s:
+                    sc2["end"] = next_s["start"]
+                elif next_sc.get("type") == "outro_card":
+                    sc2["end"] = round(s["end"] + 0.16, 3)
+                else:
+                    sc2["end"] = duration
             else:
                 sc2["end"] = duration
+        elif sc_type == "outro_card" and not s:
+            sc2["start"] = new_scenes[-1]["end"] if new_scenes else max(0.0, round(duration - tail_sec, 3))
+            sc2["end"] = duration
         new_scenes.append(sc2)
     ep_synced["scenes"] = new_scenes
 
-    # Compute 30 Hz normalized RMS lip-sync envelope directly from voice.wav (0 extra GPU cost)
-    audio_data, sr = sf.read(str(norm_wav), dtype="float32")
-    if audio_data.ndim > 1:
-        audio_data = audio_data.mean(axis=1)
-    hop = max(1, int(sr / 30))
-    n_frames = max(1, int(np.ceil(len(audio_data) / hop)))
-    rms = np.zeros(n_frames, dtype=np.float32)
-    for i in range(n_frames):
-        seg = audio_data[i * hop: (i + 1) * hop]
-        rms[i] = float(np.sqrt(np.mean(seg * seg))) if len(seg) else 0.0
-    p95 = float(np.percentile(rms, 95)) if len(rms) else 1.0
-    norm_rms = np.clip(rms / max(p95, 1e-4), 0.0, 1.0)
+    # Compute 30 Hz syllable-aware RMS + Vietnamese vowel visemes directly from voice.wav
+    lip, vis = compute_lipsync(norm_wav, spans, duration, hz=30)
     ep_synced["lip_hz"] = 30
-    ep_synced["lip"] = [round(float(x), 3) for x in norm_rms]
+    ep_synced["lip"] = lip
+    ep_synced["vis"] = vis
 
     (out_dir / "episode_synced.json").write_text(
         json.dumps(ep_synced, ensure_ascii=False, indent=2), encoding="utf-8"
     )
-    print(f"OK: {norm_wav} ({duration:.1f}s) | {timing_path} | lip frames: {len(ep_synced['lip'])}")
+    print(f"OK: {norm_wav} ({duration:.1f}s) | {timing_path} | lip/vis frames: {len(lip)}")
 
 
 if __name__ == "__main__":

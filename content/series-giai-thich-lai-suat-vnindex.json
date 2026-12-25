@@ -1,11 +1,12 @@
 {
   "id": "series-giai-thich-lai-suat-vnindex",
+  "show_title": "TRÀ ĐÁ KINH TẾ",
   "series": "explainer",
   "title": "Dịch bình dân: Vì sao lãi suất bank tăng mà VN-Index lại đỏ?",
   "note": "Tập mẫu tuyến 'Dịch sang tiếng Việt bình dân' — giải thích cơ chế chung, tham khảo bối cảnh cuối 12/2026 (kiểm tra lại số liệu nếu nêu cụ thể trước khi đăng).",
   "topic": "banking_trade",
   "fps": 30,
-  "duration": 56,
+  "duration": 61,
   "script": {
     "lines": [
       { "id": "hook", "vo": "Sao cứ nghe ngân hàng tăng lãi suất huy động là anh em chứng sĩ lại thở dài nhỉ? Ngồi trà đá nghe tui dịch trong 1 phút cho dễ nhớ." },
@@ -18,6 +19,18 @@
   },
   "scenes": [
     {
+      "id": "intro",
+      "type": "intro",
+      "duration": 2.2,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "DỊCH BÌNH DÂN • #01",
+      "headline": "VÌ SAO LÃI TĂNG, CHỨNG ĐỎ?",
+      "bullets": ["Dòng tiền", "Lãi tiết kiệm", "VN-Index"],
+      "accent": "#ffd400",
+      "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
+    },
+    {
       "id": "hook",
       "start": 0,
       "end": 8.0,
@@ -27,7 +40,7 @@
       "headline": "LÃI BANK TĂNG, SAO CHỨNG ĐỎ?",
       "bullets": ["Giải thích kiểu quán trà đá", "Hiểu trong chưa tới 1 phút"],
       "accent": "#ffd400",
-      "art_prompt": "Warm Vietnamese sidewalk iced-tea stall with worried retail investor checking red stock chart on phone beside a golden bank building",
+      "art_prompt": "Cartoon Vietnamese iced tea glass next to a bright red downward stock chart arrow and a golden rising bank vault shield on a sunny wooden cafe table",
       "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
     },
     {
@@ -38,9 +51,9 @@
       "clip": "agree",
       "badge": "HÌNH DUNG ĐƠN GIẢN",
       "headline": "TIỀN = NƯỚC • 2 CÁI XÔ",
-      "bullets": ["Xô 1: Gửi tiết kiệm ngân hàng", "Xô 2: Cổ phiếu VN-Index"],
+      "bullets": ["Xô 1: Gửi tiết kiệm NH", "Xô 2: Cổ phiếu VN-Index"],
       "accent": "#4dc3ff",
-      "art_prompt": "Editorial metaphor illustration of glowing golden water pouring from a faucet into two large buckets labeled visually with a bank vault icon and a candlestick chart icon",
+      "art_prompt": "Bright golden water pouring out of a giant brass faucet splitting between two big buckets: a golden safe piggy-bank bucket and a stock candlestick chart bucket",
       "cam": [[-0.28, 1.42, 3.72], [0.02, 1.50, -0.45], 44]
     },
     {
@@ -51,9 +64,9 @@
       "clip": "idle",
       "badge": "CẠNH TRANH DÒNG TIỀN",
       "headline": "LÃI TIẾT KIỆM HẤP DẪN HƠN",
-      "bullets": ["Tiền ngại rủi ro chảy về bank", "Chứng khoán dễ hụt thanh khoản"],
+      "bullets": ["Tiền ngại rủi ro chảy về bank", "CK dễ hụt thanh khoản"],
       "accent": "#7cf29c",
-      "art_prompt": "Bright sunlit bank safe overflowing with glowing golden water stream while an adjacent stock ticker screen looks dimmed",
+      "art_prompt": "Strong stream of glowing golden water overflowing into a sparkling blue bank vault bucket while a neighboring glass stock market bucket sits nearly empty",
       "cam": [[0.30, 1.54, 3.68], [-0.02, 1.52, -0.45], 44]
     },
     {
@@ -64,9 +77,9 @@
       "clip": "headShake",
       "badge": "CHI PHÍ DOANH NGHIỆP",
       "headline": "VỐN ĐẦU VÀO ĐẮT → LÃI VAY KHÓ RẺ",
-      "bullets": ["Biên lợi nhuận chịu áp lực", "Định giá cổ phiếu khắt khe hơn"],
+      "bullets": ["Biên lợi nhuận chịu áp lực", "Định giá CP khắt khe hơn"],
       "accent": "#ff5b4d",
-      "art_prompt": "Vietnamese factory and modern office building carrying a heavy brass interest-rate weight on a balance scale, warm dramatic lighting",
+      "art_prompt": "Stylized Vietnamese factory building and shiny office tower sitting on one pan of a massive balance scale weighed down by a heavy dark iron interest weight on the other side",
       "cam": [[-0.24, 1.70, 3.78], [0.0, 1.50, -0.45], 44]
     },
     {
@@ -79,7 +92,7 @@
       "headline": "KHÔNG PHẢI LÚC NÀO CŨNG GIẢM HẾT",
       "bullets": ["Phụ thuộc tăng trưởng & khối ngoại", "Quan trọng là đọc hướng dòng tiền"],
       "accent": "#ffd400",
-      "art_prompt": "Vibrant Ho Chi Minh City financial district at sunrise with green upward arrow light rays reflecting on river water",
+      "art_prompt": "Glowing green upward compass arrow cutting across bright Saigon skyline silhouette at golden sunrise reflecting shimmering emerald waves on the river",
       "cam": [[0.22, 1.40, 3.58], [0.0, 1.48, -0.45], 43]
     },
     {
@@ -90,9 +103,21 @@
       "clip": "agree",
       "badge": "TRÀ ĐÁ BÌNH LUẬN",
       "headline": "CHỖ BẠN ĐƯỢC CHÀO LÃI BAO NHIÊU?",
-      "bullets": ["Thông tin tham khảo, không phím mã", "Follow xem thêm series Dịch Bình Dân"],
+      "bullets": ["Thông tin tham khảo, không phím mã", "Follow series Dịch Bình Dân"],
       "accent": "#ffd400",
-      "art_prompt": "Cozy Vietnamese sidewalk cafe table with iced tea glasses, warm golden morning light and friendly neighborhood atmosphere",
+      "art_prompt": "Two sunlit glasses of Vietnamese iced tea clinking gently beside golden coins and a tiny rising percentage chart icon on a warm cafe table",
+      "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
+    },
+    {
+      "id": "outro_card",
+      "type": "outro_card",
+      "duration": 2.8,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "TRÀ ĐÁ KINH TẾ",
+      "headline": "CHỖ BẠN ĐƯỢC CHÀO LÃI BAO NHIÊU?",
+      "bullets": ["Bình luận mức lãi bạn đang gửi", "Follow nghe series Dịch Bình Dân"],
+      "accent": "#ffd400",
       "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
     }
   ]

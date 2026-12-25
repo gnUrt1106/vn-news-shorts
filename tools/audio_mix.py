@@ -101,6 +101,63 @@ def sfx_ting(sr=SR):
     return sig * np.exp(-t * 11.0) * 0.16
 
 
+def sfx_intro_stinger(sr=SR):
+    """~1.4s upbeat Vietnamese cafe broadcast intro stinger."""
+    dur = 1.4
+    n = int(sr * dur)
+    out = np.zeros(n, dtype=np.float32)
+    # Rising warm Rhodes triad arpeggio: C5 -> E5 -> G5 -> B5
+    notes = [523.25, 659.25, 783.99, 987.77]
+    for idx, f in enumerate(notes):
+        start = int((0.08 + idx * 0.09) * sr)
+        ndur = dur - (0.08 + idx * 0.09)
+        nt = np.linspace(0, ndur, max(1, n - start), endpoint=False, dtype=np.float32)
+        env = np.minimum(1.0, nt / 0.015) * np.exp(-nt * 3.8)
+        tone = (
+            0.68 * np.sin(2 * np.pi * f * nt)
+            + 0.22 * np.sin(2 * np.pi * 2 * f * nt) * np.exp(-nt * 5.0)
+            + 0.10 * np.sin(2 * np.pi * 3 * f * nt) * np.exp(-nt * 7.5)
+        )
+        out[start:] += tone * env * 0.22
+    # Subtle bamboo knock at t = 0.05s
+    pop = sfx_bamboo_pop(sr)
+    p0 = int(0.05 * sr)
+    out[p0: p0 + len(pop)] += pop * 0.75
+    # Soft rising air whoosh sweeping into t = 1.2s
+    wn = int(1.1 * sr)
+    rng = np.random.default_rng(19)
+    noise = rng.standard_normal(wn).astype(np.float32)
+    smooth = np.convolve(noise, np.ones(22, dtype=np.float32) / 22, mode="same")
+    wt = np.linspace(0, 1, wn, dtype=np.float32)
+    w_env = (wt ** 2.2) * np.sin(np.pi * wt)
+    ws = int(0.1 * sr)
+    out[ws: ws + wn] += smooth * w_env * 0.16
+    peak = float(np.max(np.abs(out))) if len(out) else 1.0
+    if peak > 0.28:
+        out *= 0.28 / peak
+    return out
+
+
+def sfx_outro_chime(sr=SR):
+    """~1.1s warm resolving major-9th bell/chime chord."""
+    dur = 1.1
+    t = np.linspace(0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
+    freqs = [392.00, 493.88, 587.33, 739.99, 880.00]  # G4 B4 D5 F#5 A5
+    env = np.minimum(1.0, t / 0.02) * np.exp(-t * 3.1)
+    sig = np.zeros_like(t)
+    for f in freqs:
+        sig += (
+            0.72 * np.sin(2 * np.pi * f * t)
+            + 0.20 * np.sin(2 * np.pi * 2 * f * t) * np.exp(-t * 6.0)
+        )
+    sig /= len(freqs)
+    out = sig * env
+    peak = float(np.max(np.abs(out))) if len(out) else 1.0
+    if peak > 0.22:
+        out *= 0.22 / peak
+    return out
+
+
 def mix_audio(work: Path, custom_bgm: str | None = None):
     voice_path = work / "voice.wav"
     ep_path = work / "episode_synced.json"
@@ -143,19 +200,36 @@ def mix_audio(work: Path, custom_bgm: str | None = None):
     duck = 1.0 - 0.65 * np.clip(v_env / max(float(np.percentile(v_env, 92)), 1e-4), 0.0, 1.0)
     bgm_track = bgm * duck * 0.14
 
-    # Place crisp transition SFX at scene cuts
+    # Place crisp transition SFX at scene cuts + branded intro/outro stingers
     sfx_track = np.zeros(n_total, dtype=np.float32)
     whoosh = sfx_whoosh(SR)
     pop = sfx_bamboo_pop(SR)
     ting = sfx_ting(SR)
-    for i, sc in enumerate(ep.get("scenes", [])):
+    intro_stinger = sfx_intro_stinger(SR)
+    outro_chime = sfx_outro_chime(SR)
+    scenes = ep.get("scenes", [])
+    has_intro = bool(scenes and scenes[0].get("type") == "intro")
+    spoken_seen = 0
+    for i, sc in enumerate(scenes):
         t_cut = float(sc.get("start", 0.0))
-        if i == 0:
-            clip = ting
-            p = int(0.15 * SR)
+        sc_type = sc.get("type")
+        if sc_type == "intro":
+            clip = intro_stinger
+            p = 0
+        elif sc_type == "outro_card":
+            clip = outro_chime
+            p = max(0, int((t_cut - 0.04) * SR))
         else:
-            clip = pop if i % 2 == 1 else whoosh
-            p = max(0, int((t_cut - 0.05) * SR))
+            if spoken_seen == 0 and not has_intro:
+                clip = ting
+                p = int(0.15 * SR)
+            elif spoken_seen == 0:
+                clip = whoosh
+                p = max(0, int((t_cut - 0.08) * SR))
+            else:
+                clip = pop if spoken_seen % 2 == 1 else whoosh
+                p = max(0, int((t_cut - 0.05) * SR))
+            spoken_seen += 1
         end = min(n_total, p + len(clip))
         if p < end:
             sfx_track[p:end] += clip[: end - p]

@@ -4,7 +4,14 @@
   <meta charset="utf-8" />
   <title>VN News 3D MC Preview</title>
   <style>
-    html, body { margin: 0; background: #141214; overflow: hidden; font-family: system-ui, sans-serif; }
+    @font-face {
+      font-family: "VNDisplay";
+      src: url("./film/BeVietnamPro-ExtraBold.ttf") format("truetype");
+      font-weight: 800;
+      font-style: normal;
+      font-display: swap;
+    }
+    html, body { margin: 0; background: #141214; overflow: hidden; font-family: "VNDisplay", system-ui, sans-serif; }
     canvas { display: block; width: 100vw; height: 100vh; object-fit: contain; }
     #hud {
       position: fixed; top: 12px; left: 12px; display: flex; flex-wrap: wrap; gap: 6px;

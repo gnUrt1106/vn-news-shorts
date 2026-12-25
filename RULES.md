@@ -30,6 +30,12 @@ Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `three
 - **Lịch test tuần đầu (5 tập):** 2 `morning` + 2 `explainer` + 1 `myth_bust`/`weekend_wrap` → đo tỉ lệ xem hết, lượt lưu (save) và bình luận để nhân bản tuyến thắng.
 
 ## 4. Công thức kịch bản & An toàn pháp lý kênh tài chính
+- **Cấu trúc Bumper Intro & Outro bắt buộc:**
+  - `type: "intro"` (~`2.2s`): màn mở thương hiệu **TRÀ ĐÁ KINH TẾ** + chủ đề chính + nhạc stinger mở đầu.
+  - `type: "outro_card"` (~`2.8s`): end-card câu hỏi kéo bình luận + CTA Follow + dòng disclaimer pháp lý + chuông kết.
+- **Quy tắc "Bảng ngắn — Giọng đầy đủ" (bắt buộc):**
+  - Trên bảng tin 3D (`headline` / `bullets`): được dùng từ viết tắt gọn gàng (`NHTW`, `NHNN`, `XNK`, `BĐS`, `CK`, `FDI`, `USD`, `VND`).
+  - Trong lời thoại đọc (`vo`): **luôn viết đầy đủ bằng tiếng Việt** (vd: *"Ngân hàng Trung ương"*, *"Ngân hàng Nhà nước"*, *"xuất nhập khẩu"*, *"bất động sản"*). Pipeline tự động mở rộng thêm qua [config/tts_glossary.json](config/tts_glossary.json) khi sinh TTS.
 - **Cấm câu mở đầu sáo rỗng:** *"Trong bối cảnh hiện nay..."*, *"Hôm nay chúng ta cùng điểm qua..."*, *"Hãy cùng tìm hiểu..."*.
 - **Công thức 45–75 giây (~3.7–4 từ/giây):**
   1. **Hook (0–5s):** Phản ứng đời thường + 1 con số VN gây chú ý (*"Vừa ngồi xuống làm ngụm trà đá..."*).
@@ -44,7 +50,9 @@ Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `three
   - Ghi rõ tọa độ camera, điểm nhìn và `fov` cho từng scene (`cam: [[x,y,z], [tx,ty,tz], fov]`).
 - **Camera không bao giờ đứng yên > 1 giây:** mỗi scene phải có push-in / pan / drift nhẹ.
 - **Mỗi scene đổi 1 góc máy mới** (wide establish → góc thấp hero → hơi lệch trái/phải vào bảng tin).
-- **Nói gì hình phải có cái đó:** giọng đọc nhắc `VN-Index`, `Lãi suất`, `Thuế ART` thì bảng tin 3D + biểu cảm MC đổi khớp ngay lúc đó.
+- **Nói gì hình phải có cái đó & Ảnh ẩn dụ trực quan:**
+  - Giọng đọc nhắc `VN-Index`, `Lãi suất`, `Thuế ART` thì bảng tin 3D + biểu cảm MC đổi khớp ngay lúc đó.
+  - `art_prompt` phải tả **1 hình ảnh ẩn dụ cụ thể** cho đúng nội dung tin (vd: mũi tên đỏ phá vỡ sàn kính cho VN-Index thủng mốc, cán cân vàng giữa đô la và đồng tiền + đồng hồ nhiệt lãi suất, tàu container đi qua cổng hải quan VN–Mỹ). Cấm tả chung chung phòng họp/sảnh ngân hàng mơ hồ, cấm sinh chữ trong ảnh.
 - **Không sửa toàn bộ file code dài:** mỗi ngày chỉ tạo/sửa `content/YYYY-MM-DD.json` để tiết kiệm tối đa token AI.
 
 ## 6. FPS & Chuẩn xuất TikTok
