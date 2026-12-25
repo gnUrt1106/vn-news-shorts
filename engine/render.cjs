@@ -39,11 +39,12 @@ if (!CHROME) {
   process.exit(1);
 }
 
-function browserArgs() {
+function browserArgs(forceSwiftShader = false) {
   if (process.platform === 'darwin') {
     return ['--use-angle=metal', '--enable-gpu', '--ignore-gpu-blocklist', '--no-sandbox'];
   }
-  // Linux / Google Colab GPU (tries EGL first; falls back automatically if driver lacks EGL)
+  // Linux / Google Colab headless WebGL: prefer ANGLE gl-egl, auto-fallback to swiftshader-webgl
+  const useSwift = forceSwiftShader || process.env.SWIFTSHADER === '1';
   return [
     '--no-sandbox',
     '--disable-setuid-sandbox',
@@ -51,10 +52,42 @@ function browserArgs() {
     '--ignore-gpu-blocklist',
     '--enable-webgl',
     '--enable-gpu',
-    ...(process.env.SWIFTSHADER === '1'
+    ...(useSwift
       ? ['--use-gl=angle', '--use-angle=swiftshader-webgl', '--enable-unsafe-swiftshader']
-      : ['--use-gl=angle', '--use-angle=vulkan', '--enable-features=Vulkan', '--enable-unsafe-swiftshader']),
+      : ['--use-gl=angle', '--use-angle=gl-egl', '--enable-unsafe-swiftshader']),
   ];
+}
+
+async function openReadyPage(url, width, height, forceSwiftShader) {
+  const browser = await puppeteer.launch({
+    executablePath: CHROME,
+    headless: 'new',
+    args: browserArgs(forceSwiftShader),
+  });
+  try {
+    const page = await browser.newPage();
+    await page.setViewport({ width: +width, height: +height, deviceScaleFactor: 1 });
+    let webglFailed = false;
+    page.on('requestfailed', (r) => console.log('FAIL', r.url()));
+    page.on('pageerror', (e) => {
+      console.log('PAGE ERROR', e.message);
+      if (/webgl/i.test(e.message)) webglFailed = true;
+    });
+    page.on('console', (m) => {
+      if (m.type() === 'error') {
+        console.log('console.error:', m.text());
+        if (/webgl/i.test(m.text())) webglFailed = true;
+      }
+    });
+
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+    await page.waitForFunction('window.ready === true', { timeout: 180000 });
+    if (webglFailed) throw new Error('WebGL context error detected');
+    return { browser, page };
+  } catch (err) {
+    await browser.close().catch(() => {});
+    throw err;
+  }
 }
 
 function detectEncoder() {
@@ -87,19 +120,17 @@ function detectEncoder() {
   const outPath = path.isAbsolute(OUT) ? OUT : path.join(ROOT, OUT);
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
 
-  const browser = await puppeteer.launch({
-    executablePath: CHROME,
-    headless: 'new',
-    args: browserArgs(),
-  });
-  const page = await browser.newPage();
-  await page.setViewport({ width: +w, height: +h, deviceScaleFactor: 1 });
-  page.on('requestfailed', (r) => console.log('FAIL', r.url()));
-  page.on('pageerror', (e) => console.log('PAGE ERROR', e.message));
-  page.on('console', (m) => { if (m.type() === 'error') console.log('console.error:', m.text()); });
-
-  await page.goto(url, { waitUntil: 'domcontentloaded' });
-  await page.waitForFunction('window.ready === true', { timeout: 180000 });
+  let browser, page;
+  try {
+    ({ browser, page } = await openReadyPage(url, w, h, false));
+  } catch (err) {
+    if (process.platform !== 'darwin' && process.env.SWIFTSHADER !== '1') {
+      console.warn(`WebGL launch failed (${err.message}). Retrying with swiftshader-webgl...`);
+      ({ browser, page } = await openReadyPage(url, w, h, true));
+    } else {
+      throw err;
+    }
+  }
 
   if (stills.length) {
     for (const s of stills) {

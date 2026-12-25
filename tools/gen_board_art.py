@@ -1,8 +1,9 @@
 """Generate stylized editorial board illustrations on L4 GPU (24GB VRAM) for 3D news scenes.
 
 Supports:
-  - black-forest-labs/FLUX.1-schnell (Apache 2.0, ungated, 4 steps, CPU offload for safe 24GB L4 VRAM)
-  - Tongyi-MAI/Z-Image-Turbo         (Apache 2.0, ungated, 8 steps, fast 6B DiT)
+  - Tongyi-MAI/Z-Image-Turbo         (Apache 2.0, ungated, 8 steps, fast 6B DiT — default)
+  - black-forest-labs/FLUX.1-schnell (Apache 2.0, gated on HF — requires HF_TOKEN)
+  - stabilityai/sdxl-turbo           (ungated fallback, 4 steps)
   - none                             (skip AI generation; uses clean typographic board or custom images)
 
 If a custom image already exists at content/images/<episode_id>/<scene_id>.{jpg,png}, it is
@@ -10,7 +11,7 @@ automatically used instead of generating a new image!
 
 Usage:
   python3 tools/gen_board_art.py --episode-json outputs/2026-12-26/episode_synced.json \
-      --art-dir content/_art --model black-forest-labs/FLUX.1-schnell
+      --art-dir content/_art --model Tongyi-MAI/Z-Image-Turbo
 """
 import argparse
 import gc
@@ -44,7 +45,7 @@ def main():
     ap.add_argument("--episode-json", required=True, help="Path to episode_synced.json")
     ap.add_argument("--art-dir", default="content/_art", help="Directory under repo to store generated JPGs")
     ap.add_argument("--custom-dir", default="content/images", help="Optional user-supplied images root")
-    ap.add_argument("--model", default="black-forest-labs/FLUX.1-schnell", help="Diffusers model ID or 'none'")
+    ap.add_argument("--model", default="Tongyi-MAI/Z-Image-Turbo", help="Diffusers model ID or 'none'")
     args = ap.parse_args()
 
     ep_path = Path(args.episode_json)
@@ -86,34 +87,55 @@ def main():
         if not torch.cuda.is_available():
             print("CUDA not available; skipping AI board art generation.")
         else:
-            print(f"Loading {args.model} on GPU ({torch.cuda.get_device_name(0)})...")
-            pipe = DiffusionPipeline.from_pretrained(args.model, torch_dtype=torch.bfloat16)
-            # Safe on 24GB L4 even for 12B FLUX.1-schnell
-            if "flux" in args.model.lower() and hasattr(pipe, "enable_model_cpu_offload"):
-                pipe.enable_model_cpu_offload()
+            token = os.environ.get("HF_TOKEN") or None
+            raw_candidates = [args.model, "Tongyi-MAI/Z-Image-Turbo", "stabilityai/sdxl-turbo"]
+            candidates = list(dict.fromkeys(raw_candidates))
+            pipe = None
+            chosen_model = None
+            for cand in candidates:
+                dtype = torch.float16 if "sdxl-turbo" in cand.lower() else torch.bfloat16
+                print(f"Loading {cand} on GPU ({torch.cuda.get_device_name(0)}, {dtype})...", flush=True)
+                try:
+                    try:
+                        pipe = DiffusionPipeline.from_pretrained(cand, torch_dtype=dtype, token=token)
+                    except TypeError:
+                        pipe = DiffusionPipeline.from_pretrained(cand, dtype=dtype, token=token)
+                    chosen_model = cand
+                    break
+                except Exception as e:
+                    msg = f"{type(e).__name__}: {e}"
+                    print(f"Warning: could not load {cand} ({msg[:220]}). Trying next fallback...", flush=True)
+                    pipe = None
+
+            if pipe is None or chosen_model is None:
+                print("Warning: all board art models failed to load; continuing without AI board art.", flush=True)
             else:
-                pipe.to("cuda")
+                if "flux" in chosen_model.lower() and hasattr(pipe, "enable_model_cpu_offload"):
+                    pipe.enable_model_cpu_offload()
+                else:
+                    pipe.to("cuda")
 
-            steps = 8 if "z-image" in args.model.lower() else 4
-            for i, (sc, sid, out_jpg) in enumerate(to_generate):
-                prompt = default_prompt_for(sc)
-                print(f"[{sid}] Generating ({steps} steps): {prompt[:90]}...")
-                gen = torch.Generator(device="cuda").manual_seed(1000 + i)
-                img = pipe(
-                    prompt=prompt,
-                    width=768,
-                    height=512,
-                    num_inference_steps=steps,
-                    guidance_scale=0.0,
-                    generator=gen,
-                ).images[0]
-                img.convert("RGB").save(out_jpg, quality=92)
-                sc["art"] = f"../content/_art/{out_jpg.name}"
-                print(f"[{sid}] Saved -> {out_jpg}")
+                steps = 8 if "z-image" in chosen_model.lower() else 4
+                with torch.inference_mode():
+                    for i, (sc, sid, out_jpg) in enumerate(to_generate):
+                        prompt = default_prompt_for(sc)
+                        print(f"[{sid}] Generating with {chosen_model} ({steps} steps): {prompt[:90]}...", flush=True)
+                        gen = torch.Generator(device="cuda").manual_seed(1000 + i)
+                        img = pipe(
+                            prompt=prompt,
+                            width=768,
+                            height=512,
+                            num_inference_steps=steps,
+                            guidance_scale=0.0,
+                            generator=gen,
+                        ).images[0]
+                        img.convert("RGB").save(out_jpg, quality=92)
+                        sc["art"] = f"../content/_art/{out_jpg.name}"
+                        print(f"[{sid}] Saved -> {out_jpg}", flush=True)
 
-            del pipe
-            gc.collect()
-            torch.cuda.empty_cache()
+                del pipe
+                gc.collect()
+                torch.cuda.empty_cache()
 
     ep["scenes"] = scenes
     ep_path.write_text(json.dumps(ep, ensure_ascii=False, indent=2), encoding="utf-8")
