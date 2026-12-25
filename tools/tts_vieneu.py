@@ -10,6 +10,7 @@ Usage:
       [--voice "Minh Quân"] [--ref-wav path/to/sample.wav] [--whisper-model large-v3]
 """
 import argparse
+import gc
 import json
 import os
 import subprocess
@@ -147,14 +148,23 @@ def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wa
 
 
 def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "large-v3"):
-    from faster_whisper import WhisperModel
+    import torch
+    from transformers import AutoModelForSpeechSeq2Seq, AutoProcessor, pipeline
 
-    device = "cuda" if os.path.exists("/dev/nvidia0") else "cpu"
-    compute = "float16" if device == "cuda" else "int8"
-    print(f"Aligning Vietnamese word timestamps with faster-whisper '{model_name}' on {device} ({compute})...")
-    model = WhisperModel(model_name, device=device, compute_type=compute)
+    model_map = {
+        "large-v3": "openai/whisper-large-v3",
+        "large-v3-turbo": "openai/whisper-large-v3-turbo",
+        "medium": "openai/whisper-medium",
+        "small": "openai/whisper-small",
+    }
+    model_id = model_name if "/" in model_name else model_map.get(model_name, "openai/whisper-large-v3")
 
-    # Decode & resample via ffmpeg -> 16 kHz mono float32 ndarray to bypass PyAV metadata_errors mismatch
+    use_cuda = torch.cuda.is_available()
+    device = "cuda:0" if use_cuda else "cpu"
+    torch_dtype = torch.float16 if use_cuda else torch.float32
+    print(f"Aligning Vietnamese word timestamps with transformers Whisper '{model_id}' on {device} ({torch_dtype})...", flush=True)
+
+    # Decode & resample via ffmpeg -> 16 kHz mono float32 ndarray (avoids PyAV / libcublas12 issues)
     tmp_16k = wav_path.parent / "_whisper_16k.wav"
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", str(wav_path),
@@ -165,13 +175,59 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "lar
         audio_16k = audio_16k.mean(axis=1)
     audio_16k = np.ascontiguousarray(audio_16k, dtype=np.float32)
 
-    segments, _ = model.transcribe(audio_16k, language="vi", word_timestamps=True, beam_size=5)
+    try:
+        model = AutoModelForSpeechSeq2Seq.from_pretrained(
+            model_id, dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
+        )
+    except TypeError:
+        model = AutoModelForSpeechSeq2Seq.from_pretrained(
+            model_id, torch_dtype=torch_dtype, low_cpu_mem_usage=True, use_safetensors=True
+        )
+    model.to(device)
+    processor = AutoProcessor.from_pretrained(model_id)
+
+    try:
+        asr = pipeline(
+            "automatic-speech-recognition",
+            model=model,
+            tokenizer=processor.tokenizer,
+            feature_extractor=processor.feature_extractor,
+            chunk_length_s=30,
+            batch_size=8,
+            dtype=torch_dtype,
+            device=device,
+        )
+    except TypeError:
+        asr = pipeline(
+            "automatic-speech-recognition",
+            model=model,
+            tokenizer=processor.tokenizer,
+            feature_extractor=processor.feature_extractor,
+            chunk_length_s=30,
+            batch_size=8,
+            torch_dtype=torch_dtype,
+            device=device,
+        )
+
+    res = asr(
+        {"raw": audio_16k, "sampling_rate": 16000},
+        return_timestamps="word",
+        generate_kwargs={"language": "vietnamese", "task": "transcribe"},
+    )
     all_words = []
-    for seg in segments:
-        for w in (seg.words or []):
-            tok = w.word.strip()
-            if tok:
-                all_words.append({"w": tok, "t": round(float(w.start), 3), "e": round(float(w.end), 3)})
+    for ch in res.get("chunks", []):
+        tok = str(ch.get("text", "")).strip()
+        ts = ch.get("timestamp") or (None, None)
+        if tok:
+            t = round(float(ts[0] if ts[0] is not None else 0.0), 3)
+            e = round(float(ts[1] if ts[1] is not None else t + 0.25), 3)
+            all_words.append({"w": tok, "t": t, "e": e})
+
+    # Free L4 VRAM immediately so FLUX.1-schnell has full headroom
+    del asr, model, processor
+    gc.collect()
+    if use_cuda:
+        torch.cuda.empty_cache()
 
     for span in line_spans:
         wlist = [
