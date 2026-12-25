@@ -154,7 +154,18 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "lar
     print(f"Aligning Vietnamese word timestamps with faster-whisper '{model_name}' on {device} ({compute})...")
     model = WhisperModel(model_name, device=device, compute_type=compute)
 
-    segments, _ = model.transcribe(str(wav_path), language="vi", word_timestamps=True, beam_size=5)
+    # Decode & resample via ffmpeg -> 16 kHz mono float32 ndarray to bypass PyAV metadata_errors mismatch
+    tmp_16k = wav_path.parent / "_whisper_16k.wav"
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y", "-i", str(wav_path),
+        "-ar", "16000", "-ac", "1", "-c:a", "pcm_f32le", str(tmp_16k),
+    ], check=True)
+    audio_16k, _ = sf.read(str(tmp_16k), dtype="float32")
+    if audio_16k.ndim > 1:
+        audio_16k = audio_16k.mean(axis=1)
+    audio_16k = np.ascontiguousarray(audio_16k, dtype=np.float32)
+
+    segments, _ = model.transcribe(audio_16k, language="vi", word_timestamps=True, beam_size=5)
     all_words = []
     for seg in segments:
         for w in (seg.words or []):
@@ -180,7 +191,7 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--episode", required=True, help="Path to content/YYYY-MM-DD.json")
     ap.add_argument("--out", required=True, help="Output work directory")
-    ap.add_argument("--voice", default="Minh Quân", help="Preset VieNeu speaker name (ignored if --ref-wav is set)")
+    ap.add_argument("--voice", default="Adam bựa", help="Preset VieNeu speaker name (ignored if --ref-wav is set)")
     ap.add_argument("--ref-wav", default=None, help="Optional 3-8s clean reference voice for cloning")
     ap.add_argument("--whisper-model", default="large-v3", help="faster-whisper model size")
     args = ap.parse_args()
