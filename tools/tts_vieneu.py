@@ -33,23 +33,34 @@ def resolve_voice(tts, requested_voice: str | None):
         print("Available VieNeu preset voices:")
         for p in presets:
             print("  -", p)
-        if not requested_voice:
-            return None
-        # Exact match against tuple (desc, id) or plain string
-        for p in presets:
-            if isinstance(p, (list, tuple)):
-                if requested_voice in p:
-                    return p[-1]
-            elif str(p) == requested_voice:
-                return requested_voice
-        # Partial case-insensitive match
-        req_low = requested_voice.lower()
-        for p in presets:
-            txt = " ".join(str(x) for x in p) if isinstance(p, (list, tuple)) else str(p)
-            if req_low in txt.lower():
-                return p[-1] if isinstance(p, (list, tuple)) else str(p)
-        print(f"Warning: voice '{requested_voice}' not found in presets; letting SDK pick default.")
-        return None
+        chosen_id = None
+        if requested_voice:
+            for p in presets:
+                if isinstance(p, (list, tuple)):
+                    if requested_voice in p:
+                        chosen_id = p[-1]
+                        break
+                elif str(p) == requested_voice:
+                    chosen_id = requested_voice
+                    break
+            if not chosen_id:
+                req_low = requested_voice.lower()
+                for p in presets:
+                    txt = " ".join(str(x) for x in p) if isinstance(p, (list, tuple)) else str(p)
+                    if req_low in txt.lower():
+                        chosen_id = p[-1] if isinstance(p, (list, tuple)) else str(p)
+                        break
+        if not chosen_id and presets:
+            first = presets[0]
+            chosen_id = first[-1] if isinstance(first, (list, tuple)) else str(first)
+            print(f"Using first available preset voice: {chosen_id}")
+        if chosen_id and hasattr(tts, "get_preset_voice"):
+            try:
+                return tts.get_preset_voice(chosen_id)
+            except Exception as ge:
+                print(f"get_preset_voice({chosen_id!r}) fallback to string: {ge}")
+                return chosen_id
+        return chosen_id
     except Exception as e:
         print("Could not list preset voices:", e)
         return requested_voice
@@ -57,19 +68,26 @@ def resolve_voice(tts, requested_voice: str | None):
 
 def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wav: str | None = None):
     import shutil
+    print(f"[1/3] Initializing VieNeu-TTS (HF_HOME={os.environ.get('HF_HOME')})...", flush=True)
     from vieneu import Vieneu
 
     try:
         tts = Vieneu()
     except Exception as e:
         if "SafetensorError" in type(e).__name__ or "header too large" in str(e):
-            # Auto-recover from corrupted HF cache (e.g. partial download or Drive FUSE symlink issue)
+            # Auto-recover from corrupted HF cache (partial download or Drive FUSE symlink issue)
             fresh = "/content/hf_cache_fresh" if os.path.exists("/content") else "/tmp/hf_cache_fresh"
-            print(f"Detected corrupted HF safetensors cache ({e}). Retrying cleanly in {fresh}...")
+            print(f"Detected corrupted HF safetensors cache ({e}). Retrying cleanly in {fresh}...", flush=True)
             shutil.rmtree(fresh, ignore_errors=True)
             os.makedirs(fresh, exist_ok=True)
             os.environ["HF_HOME"] = fresh
             os.environ["HUGGINGFACE_HUB_CACHE"] = os.path.join(fresh, "hub")
+            try:
+                import huggingface_hub.constants as hfc
+                hfc.HF_HOME = fresh
+                hfc.HF_HUB_CACHE = os.path.join(fresh, "hub")
+            except Exception:
+                pass
             tts = Vieneu()
         else:
             raise
