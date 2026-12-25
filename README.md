@@ -7,11 +7,14 @@ Dựa trên kiến trúc của [thuann-vn/claude-3d-animated-shorts](https://git
 ## Cấu trúc thư mục
 ```text
 vn-news-shorts/
-├── RULES.md                  # Bộ quy tắc .md (chống AI flop, số đo 3D, camera, TikTok safe zone)
+├── AGENTS.md                 # Tự động nhắc AI agent đọc RULES.md & dùng .agents/skills/
+├── RULES.md                  # Bộ quy tắc .md (5 trụ cột VN, 4 series, chống AI flop, camera, TikTok safe zone)
+├── .agents/skills/           # 17 GitHub skills cài sẵn (1.5 MB): Three.js, shot-director, watch, rea-video, webapp-testing...
 ├── config/
-│   └── mc.json               # Hồ sơ MC cố định & bảng màu áo theo chủ đề tin tức
+│   └── mc.json               # Hồ sơ MC cố định & bảng màu áo theo 5 trụ cột + casual
 ├── content/
-│   └── 2026-12-26.json       # Kịch bản + phân cảnh bản tin VN mẫu (mỗi ngày chỉ cần sửa 1 file này!)
+│   ├── 2026-12-26.json                       # Tập mẫu "Bản tin sáng" (VN-Index, bank/tỷ giá, thuế ART, XNK)
+│   └── series-giai-thich-lai-suat-vnindex.json  # Tập mẫu "Dịch bình dân" (lãi bank tăng sao VN-Index đỏ?)
 ├── engine/
 │   ├── mc.html               # Trang preview 3D (xoay 360°, đổi áo, thử biểu cảm) & render
 │   ├── vn_mc.js              # Stage 3D quán cà phê/trà đá + MC nam lất cất + bảng tin động

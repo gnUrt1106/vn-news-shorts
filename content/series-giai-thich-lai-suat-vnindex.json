@@ -1,0 +1,93 @@
+{
+  "id": "series-giai-thich-lai-suat-vnindex",
+  "series": "explainer",
+  "title": "Dịch bình dân: Vì sao lãi suất bank tăng mà VN-Index lại đỏ?",
+  "note": "Tập mẫu tuyến 'Dịch sang tiếng Việt bình dân' — giải thích cơ chế chung, tham khảo bối cảnh cuối 12/2026 (kiểm tra lại số liệu nếu nêu cụ thể trước khi đăng).",
+  "topic": "banking_trade",
+  "fps": 30,
+  "duration": 56,
+  "script": {
+    "lines": [
+      { "id": "hook", "vo": "Sao cứ nghe ngân hàng tăng lãi suất huy động là anh em chứng sĩ lại thở dài nhỉ? Ngồi trà đá nghe tui dịch trong 1 phút cho dễ nhớ." },
+      { "id": "analogy", "vo": "Hiểu nôm na thế này. Tiền giống như nước, còn hai cái xô lớn là gửi tiết kiệm ngân hàng với sàn chứng khoán VN-Index." },
+      { "id": "bucket", "vo": "Khi ngân hàng trả lãi gửi 6, 7 hay gói ưu đãi cao hơn nữa, cái xô tiết kiệm tự nhiên ngon và an toàn hơn. Tiền mới ngại rủi ro thì chảy vô bank trước, chứng khoán hụt hơi thanh khoản." },
+      { "id": "loan", "vo": "Chưa hết đâu. Ngân hàng huy động đầu vào đắt hơn thì lãi vay của doanh nghiệp cũng khó rẻ được. Chi phí lãi tăng lên, lợi nhuận báo cáo dễ mỏng đi, nên giá cổ phiếu bị định giá khắt khe hơn." },
+      { "id": "twist", "vo": "Tất nhiên không phải cứ lãi nhích là sập hết nha. Có lúc thị trường vẫn xanh nhờ câu chuyện tăng trưởng riêng hoặc tiền ngoại quay lại, quan trọng là mình hiểu dòng nước đang chảy hướng nào." },
+      { "id": "outro", "vo": "Chỗ bạn giờ gửi tiết kiệm đang được chào bao nhiêu phần trăm? Bình luận chia sẻ coi, thông tin tham khảo chứ tui không phím hàng nha!" }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0,
+      "end": 8.0,
+      "mood": "suspicious",
+      "clip": "headShake",
+      "badge": "DỊCH BÌNH DÂN • #01",
+      "headline": "LÃI BANK TĂNG, SAO CHỨNG ĐỎ?",
+      "bullets": ["Giải thích kiểu quán trà đá", "Hiểu trong chưa tới 1 phút"],
+      "accent": "#ffd400",
+      "cam": [[0.2, 1.38, 3.0], [0.14, 1.12, -0.45], 38]
+    },
+    {
+      "id": "analogy",
+      "start": 8.0,
+      "end": 16.5,
+      "mood": "smug",
+      "clip": "agree",
+      "badge": "HÌNH DUNG ĐƠN GIẢN",
+      "headline": "TIỀN = NƯỚC • 2 CÁI XÔ",
+      "bullets": ["Xô 1: Gửi tiết kiệm ngân hàng", "Xô 2: Cổ phiếu VN-Index"],
+      "accent": "#4dc3ff",
+      "cam": [[-0.5, 1.32, 2.75], [0.22, 1.15, -0.5], 36]
+    },
+    {
+      "id": "bucket",
+      "start": 16.5,
+      "end": 28.0,
+      "mood": "talk",
+      "clip": "idle",
+      "badge": "CẠNH TRANH DÒNG TIỀN",
+      "headline": "LÃI TIẾT KIỆM HẤP DẪN HƠN",
+      "bullets": ["Tiền ngại rủi ro chảy về bank", "Chứng khoán dễ hụt thanh khoản"],
+      "accent": "#7cf29c",
+      "cam": [[0.52, 1.28, 2.55], [0.18, 1.14, -0.55], 34]
+    },
+    {
+      "id": "loan",
+      "start": 28.0,
+      "end": 39.5,
+      "mood": "sigh",
+      "clip": "headShake",
+      "badge": "CHI PHÍ DOANH NGHIỆP",
+      "headline": "VỐN ĐẦU VÀO ĐẮT → LÃI VAY KHÓ RẺ",
+      "bullets": ["Biên lợi nhuận chịu áp lực", "Định giá cổ phiếu khắt khe hơn"],
+      "accent": "#ff5b4d",
+      "cam": [[-0.38, 1.4, 2.68], [0.24, 1.18, -0.55], 35]
+    },
+    {
+      "id": "twist",
+      "start": 39.5,
+      "end": 49.0,
+      "mood": "deadpan",
+      "clip": "agree",
+      "badge": "LƯU Ý THỰC TẾ",
+      "headline": "KHÔNG PHẢI LÚC NÀO CŨNG GIẢM HẾT",
+      "bullets": ["Phụ thuộc tăng trưởng & khối ngoại", "Quan trọng là đọc hướng dòng tiền"],
+      "accent": "#ffd400",
+      "cam": [[0.34, 1.24, 2.5], [0.15, 1.12, -0.5], 33]
+    },
+    {
+      "id": "outro",
+      "start": 49.0,
+      "end": 56.0,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "TRÀ ĐÁ BÌNH LUẬN",
+      "headline": "CHỖ BẠN ĐƯỢC CHÀO LÃI BAO NHIÊU?",
+      "bullets": ["Thông tin tham khảo, không phím mã", "Follow xem thêm series Dịch Bình Dân"],
+      "accent": "#ffd400",
+      "cam": [[0.08, 1.36, 3.2], [0.12, 1.12, -0.45], 38]
+    }
+  ]
+}

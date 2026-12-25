@@ -1,0 +1,13 @@
+# AGENTS.md — VN News 3D Shorts
+
+- Always read and follow `RULES.md` when drafting scripts, modifying MC presets (`config/mc.json`), or editing the 3D engine (`engine/`).
+- Keep daily episodes lightweight: create/edit only `content/YYYY-MM-DD.json` or `content/series-*.json` instead of rewriting engine files.
+- Use project skills in `.agents/skills/` on demand:
+  - **3D & rendering:** `claude-3d-animated-shorts`, `threejs-fundamentals`, `threejs-animation`, `threejs-geometry`, `threejs-lighting`, `threejs-materials`, `threejs-loaders`, `threejs-textures`, `threejs-shaders`, `threejs-postprocessing`, `threejs-labels`, `threejs-performance`.
+  - **Camera & directing:** `shot-director`, `still-to-film`.
+  - **Reference analysis & QA:** `watch`, `rea-video`, `webapp-testing`.
+- Content guardrails:
+  - Vietnam-first news only; international items must explicitly connect to Vietnam (banking/rates/FX, import-export, geopolitics, tariffs, VN-Index).
+  - Never include investment advice or specific stock picks ("thông tin tham khảo, không phải lời khuyên đầu tư").
+  - Keep the `điếu cày` prop strictly smoke-free and lighting-free for TikTok safety.
+  - Default render spec is `1080×1920 @ 30fps` (code stays FPS-independent so `FPS=60` works via Colab toggle).
