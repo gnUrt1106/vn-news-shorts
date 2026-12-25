@@ -15,3 +15,5 @@ content/_art/
 *.mp3
 *.mp4
 *.mov
+.env
+.env.*

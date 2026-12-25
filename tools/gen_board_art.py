@@ -1,8 +1,8 @@
 """Generate stylized editorial board illustrations on L4 GPU (24GB VRAM) for 3D news scenes.
 
 Supports:
-  - Tongyi-MAI/Z-Image-Turbo         (Apache 2.0, ungated, 8 steps, fast 6B DiT — default)
-  - black-forest-labs/FLUX.1-schnell (Apache 2.0, gated on HF — requires HF_TOKEN)
+  - black-forest-labs/FLUX.1-schnell (Apache 2.0, gated on HF — requires HF_TOKEN; default)
+  - Tongyi-MAI/Z-Image-Turbo         (Apache 2.0, ungated, 8 steps, fast 6B DiT — auto fallback)
   - stabilityai/sdxl-turbo           (ungated fallback, 4 steps)
   - none                             (skip AI generation; uses clean typographic board or custom images)
 
@@ -11,7 +11,7 @@ automatically used instead of generating a new image!
 
 Usage:
   python3 tools/gen_board_art.py --episode-json outputs/2026-12-26/episode_synced.json \
-      --art-dir content/_art --model Tongyi-MAI/Z-Image-Turbo
+      --art-dir content/_art --model black-forest-labs/FLUX.1-schnell
 """
 import argparse
 import gc
@@ -45,7 +45,7 @@ def main():
     ap.add_argument("--episode-json", required=True, help="Path to episode_synced.json")
     ap.add_argument("--art-dir", default="content/_art", help="Directory under repo to store generated JPGs")
     ap.add_argument("--custom-dir", default="content/images", help="Optional user-supplied images root")
-    ap.add_argument("--model", default="Tongyi-MAI/Z-Image-Turbo", help="Diffusers model ID or 'none'")
+    ap.add_argument("--model", default="black-forest-labs/FLUX.1-schnell", help="Diffusers model ID or 'none'")
     args = ap.parse_args()
 
     ep_path = Path(args.episode_json)
