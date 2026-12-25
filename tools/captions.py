@@ -27,6 +27,21 @@ def find_font():
     raise FileNotFoundError("No bold Vietnamese-compatible font found. Set FONT=/path/to/font.ttf")
 
 
+def merge_caption_tokens(raw_words):
+    attach_prefix = (",", ".", "%", ":", ";", "!", "?", "…", ")", "]", "”", "’", "-", "–")
+    attach_exact = {"%", "đ"}
+    merged = []
+    for item in raw_words:
+        tok = str(item.get("w", "")).strip()
+        if not tok:
+            continue
+        if merged and (tok.startswith(attach_prefix) or tok in attach_exact):
+            merged[-1]["w"] = merged[-1]["w"] + tok
+        else:
+            merged.append({**item, "w": tok})
+    return merged
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", default=".", help="Directory containing timing.json")
@@ -41,7 +56,8 @@ def main():
     font_path = find_font()
 
     # Build 2-3 word chunks so Vietnamese phrases read naturally while active word pops yellow
-    all_words = [w for l in timing["lines"] for w in l["words"]]
+    raw_words = [w for l in timing["lines"] for w in l["words"]]
+    all_words = merge_caption_tokens(raw_words)
     items = []
     for i, w in enumerate(all_words):
         t0 = float(w["t"])
