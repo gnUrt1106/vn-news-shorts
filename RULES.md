@@ -59,7 +59,13 @@ Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `three
 - **Mặc định: `30fps` @ `1080×1920`** (giữ viền mực 3D + chữ phụ đề sắc nét sau nén TikTok, hợp chất hoạt hình, và rẻ gấp ~2–2.7× compute unit Colab so với 60fps 2 phút).
 - Code chuyển động **độc lập FPS** (`t = frame / fps`). Khi cần quay whip-pan / 3D orbit rất nhanh, bật `FPS=60` trong Colab mà không phải sửa code.
 
-## 7. Checklist QA trước khi render full (tiết kiệm unit & token)
+## 7. Quy trình gom 20 tin mỗi ngày & Ảnh thực tế / Nano Banana
+- **Bước 1 — Gom 20 tin VN mỗi ngày:** chạy `python3 tools/collect_news.py --limit 20 --out content/digest/YYYY-MM-DD.json` (tổng hợp từ VnExpress, CafeF, Tuổi Trẻ, Thanh Niên, Dân Trí, VnEconomy, Vietstock; tự phân loại theo 5 trụ cột VN kèm link ảnh thực tế).
+- **Bước 2 — Chọn 3–4 tin mạnh nhất & lấy ảnh thực tế:** tải và chuẩn hoá ảnh bài báo hợp lệ (>= `480×240`, đúng nội dung tin, không dính logo/watermark xấu) về `896×448` JPEG tại `content/images/<episode_id>/<scene_id>.jpg` qua `python3 tools/collect_news.py --fetch-image "<url>" --save content/images/<episode_id>/<scene_id>.jpg` và ghi `"art_credit": "Ảnh: <Nguồn>"` trong scene.
+- **Bước 3 — Fallback bằng Nano Banana (`image-generator`):** bất kỳ cảnh nào không có ảnh crawl phù hợp (hoặc cảnh mở đầu / giải thích ẩn dụ / outro) thì gen trực tiếp bằng **Nano Banana** (khổ ngang `16:9` / `2:1`, không chữ trong ảnh), chuẩn hoá về `896×448` JPEG vào `content/images/<episode_id>/<scene_id>.jpg` và ghi `"art_credit": "Ảnh minh họa"`.
+- **Bước 4 — Đẩy GitHub & Render Colab:** khi toàn bộ ảnh đã nằm sẵn trong `content/images/<episode_id>/`, Colab sẽ dùng thẳng ảnh thực tế/Nano Banana và **bỏ qua bước tải FLUX**, tiết kiệm 2–3 phút GPU mỗi tập.
+
+## 8. Checklist QA trước khi render full (tiết kiệm unit & token)
 - [ ] Chụp **still frames / `contact_sheet.jpg`** (mỗi 0.5–1.5s một frame) trước khi render full video.
 - [ ] Kiểm tra không cắt đầu, không lơ lửng chân/điếu cày, nón không xuyên đầu.
 - [ ] Kiểm tra dấu tiếng Việt trên phụ đề (`Be Vietnam Pro`) hiển thị sắc nét, không ô vuông.

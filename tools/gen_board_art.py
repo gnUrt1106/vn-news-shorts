@@ -54,6 +54,7 @@ def main():
     ep_path = Path(args.episode_json)
     ep = json.loads(ep_path.read_text(encoding="utf-8"))
     ep_id = ep.get("id", "ep")
+    repo_root = Path(__file__).resolve().parent.parent
     art_dir = Path(args.art_dir)
     art_dir.mkdir(parents=True, exist_ok=True)
     custom_root = Path(args.custom_dir) / ep_id
@@ -65,7 +66,16 @@ def main():
         # Skip bumper cards unless an explicit art_prompt was provided
         if sc.get("type") in ("intro", "outro_card") and not sc.get("art_prompt"):
             continue
-        # 1. Check user-supplied real chart/photo first
+        # 1. Check explicit scene "image" field relative to repo root
+        explicit_img = sc.get("image")
+        if explicit_img:
+            rel_path = Path(explicit_img)
+            cand_path = rel_path if rel_path.is_absolute() else (repo_root / rel_path)
+            if cand_path.exists():
+                sc["art"] = explicit_img if explicit_img.startswith("../") else f"../{explicit_img.lstrip('./')}"
+                print(f"[{sid}] Using explicit scene image: {cand_path}")
+                continue
+        # 2. Check user-supplied / crawled / Nano-Banana image in content/images/<ep_id>/<sid>.*
         found_custom = None
         for ext in (".jpg", ".jpeg", ".png", ".webp"):
             p = custom_root / f"{sid}{ext}"
@@ -143,6 +153,8 @@ def main():
                 del pipe
                 gc.collect()
                 torch.cuda.empty_cache()
+    else:
+        print("All scenes already have crawled/Nano-Banana images — skipping GPU diffusion model!", flush=True)
 
     ep["scenes"] = scenes
     ep_path.write_text(json.dumps(ep, ensure_ascii=False, indent=2), encoding="utf-8")

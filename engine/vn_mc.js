@@ -315,7 +315,7 @@ function drawSpeakingMouth(g, amp, viseme) {
 }
 
 // ---------- Split-card unobstructed 3D news board ----------
-function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG', accent = '#ffd400', artImg = null) {
+function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG', accent = '#ffd400', artImg = null, artCredit = '') {
   const c = document.createElement('canvas');
   c.width = 1024;
   c.height = 640;
@@ -356,6 +356,22 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
     g.fillStyle = '#14151a';
     g.font = `800 28px ${FONT_UI}`;
     g.fillText(badge, 62, 72);
+
+    // Discreet bottom-right photo credit pill (e.g. "Ảnh: VnExpress" / "Ảnh minh họa")
+    if (artCredit) {
+      g.save();
+      g.font = `700 20px ${FONT_UI}`;
+      const creditW = Math.min(420, g.measureText(artCredit).width + 28);
+      const cx = 1000 - creditW - 14;
+      const cy = 354;
+      g.fillStyle = 'rgba(14, 17, 24, 0.72)';
+      roundRect(g, cx, cy, creditW, 34, 17);
+      g.fill();
+      g.fillStyle = '#ffffff';
+      g.textAlign = 'left';
+      g.fillText(artCredit, cx + 14, cy + 24);
+      g.restore();
+    }
 
     // Bottom clean solid dark info panel
     g.fillStyle = '#121620';
@@ -932,7 +948,7 @@ function buildVNSet(scene) {
     updateFaceTexture(baseMood, amp, vis, isBlink);
 
     // Update 3D news board (keep previous headline on outro_card if board art missing)
-    const boardKey = `${sc.headline}|${sc.art || ''}|${sc.badge || ''}`;
+    const boardKey = `${sc.headline}|${sc.art || ''}|${sc.badge || ''}|${sc.art_credit || ''}`;
     if (stage.boardMesh.userData.lastTitle !== boardKey) {
       stage.boardMesh.userData.lastTitle = boardKey;
       stage.boardMesh.material.map?.dispose();
@@ -941,7 +957,8 @@ function buildVNSet(scene) {
         sc.bullets || [],
         sc.badge || 'BẢN TIN SÁNG',
         sc.accent || '#ffd400',
-        sc.art ? artCache[sc.art] || null : null
+        sc.art ? artCache[sc.art] || null : null,
+        sc.art_credit || ''
       );
       stage.boardMesh.material.needsUpdate = true;
     }

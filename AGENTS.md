@@ -13,3 +13,8 @@
   - Default render spec is `1080×1920 @ 30fps` (code stays FPS-independent so `FPS=60` works via Colab toggle).
   - Include branded `type: "intro"` (`~2.2s`) and `type: "outro_card"` (`~2.8s`) scenes in episodes; write short abbreviations on board `headline`/`bullets` but full Vietnamese words in `vo` (backed by `config/tts_glossary.json`).
   - Write concrete visual-metaphor `art_prompt`s for every spoken scene (no vague rooms/lobbies, no text in generated art).
+- Daily 20-news + photo pipeline:
+  1. Run `python3 tools/collect_news.py --limit 20 --out content/digest/YYYY-MM-DD.json` to gather 20 fresh VN economic news items and real article photo URLs.
+  2. Download & normalize usable photos (`>= 480×240` -> `896×448` JPG) into `content/images/<episode_id>/<scene_id>.jpg` with `tools/collect_news.py --fetch-image ...` (or `--download-for-episode`) and set `"art_credit": "Ảnh: <Nguồn>"`.
+  3. Whenever a scene has no usable crawled photo (or is a metaphor/explainer), generate a text-free landscape illustration with Nano Banana (`image-generator`), crop to `896×448` JPG in `content/images/<episode_id>/<scene_id>.jpg`, and set `"art_credit": "Ảnh minh họa"`.
+  4. Push the episode JSON + `content/images/<episode_id>/` to GitHub so Colab skips GPU diffusion model download.
