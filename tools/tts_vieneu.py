@@ -1,12 +1,13 @@
-"""Free Vietnamese AI TTS (VieNeu-TTS) + faster-whisper word-level timing alignment.
+"""High-quality Vietnamese AI TTS (VieNeu-TTS v3 Turbo 48kHz) + faster-whisper large-v3 word alignment.
 
-Runs best on Google Colab Pro GPU (T4 / L4). Produces:
-  - <out_dir>/voice.wav      (48kHz normalized audio)
-  - <out_dir>/timing.json    (matches tools/captions.py schema)
+Runs on Google Colab Pro GPU (L4 / T4 / A100). Produces:
+  - <out_dir>/voice.wav           (48kHz loudness-normalized to -14 LUFS)
+  - <out_dir>/timing.json         (matches tools/captions.py schema)
+  - <out_dir>/episode_synced.json (scene boundaries synced to real voice duration)
 
 Usage:
-  python3 tools/tts_vieneu.py --episode content/2026-12-25.json --out outputs/2026-12-25 \
-      [--ref-wav path/to/3s_sample.wav] [--whisper-model medium]
+  python3 tools/tts_vieneu.py --episode content/2026-12-26.json --out outputs/2026-12-26 \
+      [--voice "Minh Quân"] [--ref-wav path/to/sample.wav] [--whisper-model large-v3]
 """
 import argparse
 import json
@@ -18,10 +19,44 @@ import numpy as np
 import soundfile as sf
 
 
-def synthesize_lines(lines, out_dir: Path, ref_wav: str | None = None, sample_rate: int = 48000):
+def resolve_voice(tts, requested_voice: str | None):
+    if not hasattr(tts, "list_preset_voices"):
+        return requested_voice
+    try:
+        presets = tts.list_preset_voices() or []
+        print("Available VieNeu preset voices:")
+        for p in presets:
+            print("  -", p)
+        if not requested_voice:
+            return None
+        # Exact match against tuple (desc, id) or plain string
+        for p in presets:
+            if isinstance(p, (list, tuple)):
+                if requested_voice in p:
+                    return p[-1]
+            elif str(p) == requested_voice:
+                return requested_voice
+        # Partial case-insensitive match
+        req_low = requested_voice.lower()
+        for p in presets:
+            txt = " ".join(str(x) for x in p) if isinstance(p, (list, tuple)) else str(p)
+            if req_low in txt.lower():
+                return p[-1] if isinstance(p, (list, tuple)) else str(p)
+        print(f"Warning: voice '{requested_voice}' not found in presets; letting SDK pick default.")
+        return None
+    except Exception as e:
+        print("Could not list preset voices:", e)
+        return requested_voice
+
+
+def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wav: str | None = None):
     from vieneu import Vieneu
 
     tts = Vieneu()
+    sample_rate = int(getattr(tts, "sample_rate", 48000))
+    use_clone = bool(ref_wav and os.path.exists(ref_wav))
+    chosen_voice = None if use_clone else resolve_voice(tts, voice_name)
+
     chunks = []
     line_spans = []
     lead_sec = 0.25
@@ -32,10 +67,19 @@ def synthesize_lines(lines, out_dir: Path, ref_wav: str | None = None, sample_ra
 
     for item in lines:
         text = item["vo"].strip()
-        kwargs = {"text": text, "language": "vi"}
-        if ref_wav and os.path.exists(ref_wav):
-            kwargs["voice"] = ref_wav
-        wav = tts.generate(**kwargs)
+        kwargs = {"text": text}
+        if use_clone:
+            kwargs["ref_audio"] = ref_wav
+            kwargs["denoise"] = True
+        elif chosen_voice:
+            kwargs["voice"] = chosen_voice
+
+        if hasattr(tts, "infer"):
+            wav = tts.infer(**kwargs)
+        else:
+            # Legacy SDK fallback if older version is installed
+            wav = tts.generate(text=text, voice=ref_wav if use_clone else chosen_voice)
+
         wav = np.asarray(wav, dtype=np.float32).squeeze()
         dur = len(wav) / sample_rate
         line_spans.append({
@@ -48,12 +92,13 @@ def synthesize_lines(lines, out_dir: Path, ref_wav: str | None = None, sample_ra
         chunks.append(wav)
         chunks.append(np.zeros(int(gap_sec * sample_rate), dtype=np.float32))
         cursor += dur + gap_sec
+        print(f"  [{item['id']}] {dur:.2f}s")
 
     raw_wav = out_dir / "voice_raw.wav"
     full = np.concatenate(chunks)
     sf.write(str(raw_wav), full, sample_rate)
 
-    # Loudness-normalize to -14 LUFS for TikTok mobile playback
+    # Loudness-normalize to -14 LUFS for mobile TikTok clarity
     norm_wav = out_dir / "voice.wav"
     subprocess.run([
         "ffmpeg", "-v", "error", "-y", "-i", str(raw_wav),
@@ -63,14 +108,15 @@ def synthesize_lines(lines, out_dir: Path, ref_wav: str | None = None, sample_ra
     return norm_wav, line_spans, round(cursor + 0.4, 3)
 
 
-def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "medium"):
+def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "large-v3"):
     from faster_whisper import WhisperModel
 
     device = "cuda" if os.path.exists("/dev/nvidia0") else "cpu"
     compute = "float16" if device == "cuda" else "int8"
+    print(f"Aligning Vietnamese word timestamps with faster-whisper '{model_name}' on {device} ({compute})...")
     model = WhisperModel(model_name, device=device, compute_type=compute)
 
-    segments, _ = model.transcribe(str(wav_path), language="vi", word_timestamps=True)
+    segments, _ = model.transcribe(str(wav_path), language="vi", word_timestamps=True, beam_size=5)
     all_words = []
     for seg in segments:
         for w in (seg.words or []):
@@ -78,7 +124,6 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "med
             if tok:
                 all_words.append({"w": tok, "t": round(float(w.start), 3), "e": round(float(w.end), 3)})
 
-    # Assign transcribed words into the matching line window
     for span in line_spans:
         wlist = [
             {"w": w["w"], "t": w["t"]}
@@ -86,7 +131,6 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "med
             if span["start"] - 0.15 <= w["t"] <= span["end"] + 0.15
         ]
         if not wlist:
-            # Fallback: evenly space original words if whisper missed a short segment
             orig = span["text"].split()
             step = max(0.08, (span["end"] - span["start"]) / max(1, len(orig)))
             wlist = [{"w": tok, "t": round(span["start"] + i * step, 3)} for i, tok in enumerate(orig)]
@@ -98,8 +142,9 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--episode", required=True, help="Path to content/YYYY-MM-DD.json")
     ap.add_argument("--out", required=True, help="Output work directory")
-    ap.add_argument("--ref-wav", default=None, help="Optional 3-5s clean reference voice for cloning")
-    ap.add_argument("--whisper-model", default="medium", help="faster-whisper model size")
+    ap.add_argument("--voice", default="Minh Quân", help="Preset VieNeu speaker name (ignored if --ref-wav is set)")
+    ap.add_argument("--ref-wav", default=None, help="Optional 3-8s clean reference voice for cloning")
+    ap.add_argument("--whisper-model", default="large-v3", help="faster-whisper model size")
     args = ap.parse_args()
 
     out_dir = Path(args.out)
@@ -107,14 +152,15 @@ def main():
     ep = json.loads(Path(args.episode).read_text(encoding="utf-8"))
     lines = ep["script"]["lines"]
 
-    norm_wav, spans, duration = synthesize_lines(lines, out_dir, ref_wav=args.ref_wav)
+    norm_wav, spans, duration = synthesize_lines(
+        lines, out_dir, voice_name=args.voice, ref_wav=args.ref_wav
+    )
     spans = align_words_whisper(norm_wav, spans, model_name=args.whisper_model)
 
     timing = {"duration": duration, "lines": spans}
     timing_path = out_dir / "timing.json"
     timing_path.write_text(json.dumps(timing, ensure_ascii=False, indent=2), encoding="utf-8")
 
-    # Also update episode scene boundaries proportionally so 3D cuts match actual voiceover
     ep_synced = dict(ep)
     ep_synced["duration"] = duration
     span_by_id = {s["id"]: s for s in spans}

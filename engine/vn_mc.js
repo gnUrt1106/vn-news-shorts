@@ -464,7 +464,7 @@ function buildVNSet(scene) {
 
     post.grade.uniforms.uTime.value = t;
     post.render();
-    return renderer.domElement.toDataURL('image/jpeg', 0.92);
+    return renderer.domElement.toDataURL('image/jpeg', 0.96);
   }
 
   window.DUR = TOTAL_DUR;

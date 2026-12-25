@@ -113,10 +113,10 @@ function detectEncoder() {
     const n = Math.round(dur * +fps);
     const t0 = Date.now();
     const enc = detectEncoder();
-    const crf = process.env.CRF || '19';
+    const crf = process.env.CRF || '16';
     const encArgs = enc === 'h264_nvenc'
-      ? ['-c:v', 'h264_nvenc', '-preset', 'p5', '-rc', 'vbr', '-cq', crf, '-b:v', +fps >= 60 ? '10M' : '6M', '-maxrate', +fps >= 60 ? '14M' : '9M', '-bufsize', '16M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
-      : ['-c:v', 'libx264', '-crf', crf, '-preset', 'medium', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'];
+      ? ['-c:v', 'h264_nvenc', '-preset', 'p6', '-tune', 'hq', '-rc', 'vbr', '-cq', crf, '-b:v', +fps >= 60 ? '14M' : '10M', '-maxrate', +fps >= 60 ? '20M' : '16M', '-bufsize', '24M', '-pix_fmt', 'yuv420p', '-movflags', '+faststart']
+      : ['-c:v', 'libx264', '-crf', crf, '-preset', 'slow', '-pix_fmt', 'yuv420p', '-movflags', '+faststart'];
 
     console.log(`Rendering ${n} frames (${dur.toFixed(1)}s @ ${fps}fps, ${w}x${h}) with ${enc}...`);
     const ff = spawn('ffmpeg', ['-v', 'error', '-y', '-f', 'image2pipe', '-framerate', fps, '-c:v', 'mjpeg', '-i', '-', ...encArgs, outPath]);
