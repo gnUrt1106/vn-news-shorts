@@ -144,6 +144,17 @@ def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wa
         "-af", "loudnorm=I=-14:TP=-1.5:LRA=11",
         "-ar", "48000", str(norm_wav),
     ], check=True)
+
+    # Free VieNeu-TTS CUDA memory before loading Whisper large-v3
+    del tts
+    gc.collect()
+    try:
+        import torch
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+    except Exception:
+        pass
+
     return norm_wav, line_spans, round(cursor + 0.4, 3)
 
 
@@ -193,7 +204,7 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "lar
             tokenizer=processor.tokenizer,
             feature_extractor=processor.feature_extractor,
             chunk_length_s=30,
-            batch_size=8,
+            batch_size=1,
             dtype=torch_dtype,
             device=device,
         )
@@ -204,16 +215,17 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "lar
             tokenizer=processor.tokenizer,
             feature_extractor=processor.feature_extractor,
             chunk_length_s=30,
-            batch_size=8,
+            batch_size=1,
             torch_dtype=torch_dtype,
             device=device,
         )
 
-    res = asr(
-        {"raw": audio_16k, "sampling_rate": 16000},
-        return_timestamps="word",
-        generate_kwargs={"language": "vietnamese", "task": "transcribe"},
-    )
+    with torch.inference_mode():
+        res = asr(
+            {"raw": audio_16k, "sampling_rate": 16000},
+            return_timestamps="word",
+            generate_kwargs={"language": "vietnamese", "task": "transcribe", "num_beams": 1},
+        )
     all_words = []
     for ch in res.get("chunks", []):
         tok = str(ch.get("text", "")).strip()
