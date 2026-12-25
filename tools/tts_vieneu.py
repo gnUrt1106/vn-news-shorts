@@ -15,6 +15,12 @@ import os
 import subprocess
 from pathlib import Path
 
+# Guard: never allow Hugging Face cache on Google Drive FUSE (breaks symlinks / safetensors mmap)
+if os.environ.get("HF_HOME", "").startswith("/content/drive"):
+    os.environ["HF_HOME"] = "/content/hf_cache"
+    os.environ["HUGGINGFACE_HUB_CACHE"] = "/content/hf_cache/hub"
+    os.makedirs("/content/hf_cache/hub", exist_ok=True)
+
 import numpy as np
 import soundfile as sf
 
@@ -50,9 +56,23 @@ def resolve_voice(tts, requested_voice: str | None):
 
 
 def synthesize_lines(lines, out_dir: Path, voice_name: str | None = None, ref_wav: str | None = None):
+    import shutil
     from vieneu import Vieneu
 
-    tts = Vieneu()
+    try:
+        tts = Vieneu()
+    except Exception as e:
+        if "SafetensorError" in type(e).__name__ or "header too large" in str(e):
+            # Auto-recover from corrupted HF cache (e.g. partial download or Drive FUSE symlink issue)
+            fresh = "/content/hf_cache_fresh" if os.path.exists("/content") else "/tmp/hf_cache_fresh"
+            print(f"Detected corrupted HF safetensors cache ({e}). Retrying cleanly in {fresh}...")
+            shutil.rmtree(fresh, ignore_errors=True)
+            os.makedirs(fresh, exist_ok=True)
+            os.environ["HF_HOME"] = fresh
+            os.environ["HUGGINGFACE_HUB_CACHE"] = os.path.join(fresh, "hub")
+            tts = Vieneu()
+        else:
+            raise
     sample_rate = int(getattr(tts, "sample_rate", 48000))
     use_clone = bool(ref_wav and os.path.exists(ref_wav))
     chosen_voice = None if use_clone else resolve_voice(tts, voice_name)
