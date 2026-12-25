@@ -1,0 +1,38 @@
+# RULES.md — Quy tắc vàng của kênh VN News 3D Shorts
+
+Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `threejs-skills` / `cinematic-skills`, mromi `STYLE_BIBLE.md`), repo gốc `thuann-vn/claude-3d-animated-shorts`, và định vị riêng **Việt Nam • nam lất cất • né AI flop**.
+
+## 1. Hình tượng MC & An toàn TikTok
+- **Giữ cố định 100% đầu & tỉ lệ:** đầu trắng cel-shade (`headCol: '#ffffff'`, `flatHead: true`, `headR: 0.30`, `headShape: 'rround'`, `inkPx: 4.5` màu nâu mận `#2a1612`). Người xem lướt qua 0.5s phải nhận ra ngay kênh.
+- **Đổi áo theo chủ đề video** (`config/mc.json` → `macro`, `gold`, `crypto`, `ai_tech`, `geopolitics`, `casual`). Không khóa chết 1 màu áo cả năm.
+- **Đạo cụ nhận diện:** `điếu cày` tre 3D (`engine/props/dieu_cay.js`) dựng cạnh bàn trà đá hoặc cầm tay chỉ bảng.
+  - **Cấm tuyệt đối:** khói thuốc, lửa bật, động tác rít/nhả khói (tránh dính kiểm duyệt thuốc lá / bóp reach TikTok).
+- **Safe zone TikTok (`1080×1920`):** phụ đề mặc định `CAP_Y=0.63` (cao hơn thanh caption & tên kênh bên dưới), chừa lề phải `>= 140px` tránh nút tim/share/comment.
+
+## 2. Chống "mùi AI flop" ở kịch bản
+- **Cấm câu mở đầu sáo rỗng:** *"Trong bối cảnh hiện nay..."*, *"Hôm nay chúng ta cùng điểm qua..."*, *"Hãy cùng tìm hiểu..."*.
+- **Công thức 45–75 giây (~3.7–4 từ/giây):**
+  1. **Hook (0–5s):** Mở bằng phản ứng đời thường + con số đụng thẳng ví tiền (*"Vừa làm ngụm trà đá mở điện thoại..."*).
+  2. **3–4 tin nóng:** Mỗi tin 10–12 giây, **luôn dịch về góc nhìn Việt Nam** (vàng SJC, tỷ giá USD/VND, VN-Index, túi tiền, ngành chip/IT).
+  3. **Gần gũi "lất cất":** Cà khịa nhẹ, câu ngắn, không giảng đạo, dùng từ đời thường tự nhiên.
+  4. **Outro (cuối):** Câu hỏi mở kéo bình luận (*"Ôm tiền mặt, vàng hay BTC?"*).
+- **Luôn xác minh số liệu** giá vàng, BTC, USD, lạm phát trước khi bấm render final.
+
+## 3. Quy tắc 3D, Camera & Đo lường (từ Version Six + mromi)
+- **Nói bằng số thật, cấm nói "to hơn / nhỏ hơn / đẹp hơn":**
+  - Người cao `~1.7 m`, cửa `2.3 m`, trần `3.5 m`.
+  - Ghi rõ tọa độ camera, điểm nhìn và `fov` cho từng scene (`cam: [[x,y,z], [tx,ty,tz], fov]`).
+- **Camera không bao giờ đứng yên > 1 giây:** mỗi scene phải có push-in / pan / drift nhẹ.
+- **Mỗi scene đổi 1 góc máy mới** (wide establish → góc thấp hero → hơi lệch trái/phải vào bảng tin).
+- **Nói gì hình phải có cái đó:** giọng đọc nhắc `BTC`, `Vàng`, `PCE` thì bảng tin 3D + biểu cảm MC đổi khớp ngay lúc đó.
+- **Không sửa toàn bộ file code dài:** mỗi ngày chỉ tạo/sửa `content/YYYY-MM-DD.json` để tiết kiệm tối đa token AI.
+
+## 4. FPS & Chuẩn xuất TikTok
+- **Mặc định: `30fps` @ `1080×1920`** (giữ viền mực 3D + chữ phụ đề sắc nét sau nén TikTok, hợp chất hoạt hình, và rẻ gấp ~2–2.7× compute unit Colab so với 60fps 2 phút).
+- Code chuyển động **độc lập FPS** (`t = frame / fps`). Khi cần quay whip-pan / 3D orbit rất nhanh, bật `FPS=60` trong Colab mà không phải sửa code.
+
+## 5. Checklist QA trước khi render full (tiết kiệm unit & token)
+- [ ] Chụp **still frames / `contact_sheet.jpg`** (mỗi 0.5–1.5s một frame) trước khi render full video.
+- [ ] Kiểm tra không cắt đầu, không lơ lửng chân/điếu cày, nón không xuyên đầu.
+- [ ] Kiểm tra dấu tiếng Việt trên phụ đề (`Be Vietnam Pro`) hiển thị sắc nét, không ô vuông.
+- [ ] Âm thanh chuẩn hóa `-14 LUFS`, ngắt GPU Colab ngay sau khi lưu `.mp4` ra Google Drive.

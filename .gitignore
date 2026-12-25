@@ -1,0 +1,16 @@
+node_modules/
+outputs/
+engine/out/
+engine/assets/rigs/Xbot.glb
+engine/assets/horse/Horse.glb
+engine/film/*.ttf
+engine/film/*.otf
+__pycache__/
+*.pyc
+.DS_Store
+cap/
+content/_synced.json
+*.wav
+*.mp3
+*.mp4
+*.mov

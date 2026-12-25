@@ -1,0 +1,92 @@
+{
+  "id": "2026-12-25",
+  "title": "Bản tin sáng 25/12: 4 con số đụng thẳng túi tiền",
+  "note": "Số liệu tổng hợp từ bản tin 24–25/12/2026 — kiểm tra lại giá vàng SJC/BTC/USD trước khi đăng.",
+  "topic": "macro",
+  "fps": 30,
+  "duration": 52,
+  "script": {
+    "lines": [
+      { "id": "hook", "vo": "Sáng 25 tháng 12, vừa làm ngụm trà đá mở điện thoại lên đã thấy 4 con số khiến ví tiền hơi run." },
+      { "id": "crypto", "vo": "Đầu tiên là Bitcoin. Đang lình xình quanh 49 nghìn đô sau cú hồi nhẹ từ đáy đầu tuần. Cả năm 2026 đúng kiểu mùa đông lạnh cóng cho anh em giữ coin." },
+      { "id": "gold", "vo": "Chuyển sang vàng. Vàng thế giới neo quanh 3 nghìn 637 đô một ounce, vẫn thấp hơn đỉnh đầu năm tầm 19 đến 25 phần trăm do đồng đô Mỹ mạnh và lãi suất còn cao." },
+      { "id": "macro", "vo": "Kế tiếp là Mỹ. Lạm phát PCE tháng 11 nhảy lên 3,8 phần trăm, hơi nóng hơn dự báo. Thị trường chỉ đỡ thở dài nhờ tin Mỹ Trung tạm gia hạn đình chiến thương mại thêm 6 tháng." },
+      { "id": "ai", "vo": "Chốt hạ mảng AI. Mỹ chuẩn bị siết thêm luật xuất khẩu chip AI sang Trung Quốc, trong khi đám Big Tech năm nay đã đốt hơn 750 tỷ đô vào hạ tầng AI." },
+      { "id": "outro", "vo": "Tết sắp tới rồi, bạn đang ôm tiền mặt, vàng hay Bitcoin? Bình luận cái coi, mai mình ngồi trà đá điểm tiếp." }
+    ]
+  },
+  "scenes": [
+    {
+      "id": "hook",
+      "start": 0,
+      "end": 6.5,
+      "mood": "smug",
+      "clip": "agree",
+      "badge": "BẢN TIN 25/12",
+      "headline": "4 CON SỐ ĐỤNG THẲNG VÍ TIỀN",
+      "bullets": ["Trà đá sáng điểm tin nhanh", "BTC • Vàng • Mỹ • AI"],
+      "accent": "#ffd400",
+      "cam": [[0.22, 1.38, 3.05], [0.14, 1.12, -0.45], 38]
+    },
+    {
+      "id": "crypto",
+      "start": 6.5,
+      "end": 16.5,
+      "mood": "sigh",
+      "clip": "headShake",
+      "badge": "CRYPTO WINTER",
+      "headline": "BITCOIN LOANH QUANH ~$49,000",
+      "bullets": ["ETH ~$1,588 • Hồi nhẹ đầu tuần", "Áp lực lãi suất + rút vốn ETP"],
+      "accent": "#ff5b4d",
+      "cam": [[-0.48, 1.28, 2.65], [0.24, 1.18, -0.55], 35]
+    },
+    {
+      "id": "gold",
+      "start": 16.5,
+      "end": 26.5,
+      "mood": "suspicious",
+      "clip": "idle",
+      "badge": "GIÁ VÀNG",
+      "headline": "GOLD ~$3,637 / OUNCE",
+      "bullets": ["Giảm ~19–25% từ đỉnh 2026", "USD mạnh & lợi suất Mỹ cao"],
+      "accent": "#ffd400",
+      "cam": [[0.58, 1.32, 2.55], [0.18, 1.16, -0.55], 34]
+    },
+    {
+      "id": "macro",
+      "start": 26.5,
+      "end": 36.5,
+      "mood": "shock",
+      "clip": "headShake",
+      "badge": "VĨ MÔ & STOCK",
+      "headline": "PCE MỸ 3.8% • MỸ–TRUNG GIA HẠN",
+      "bullets": ["Core PCE 3.4% (nóng hơn dự báo)", "Đình chiến thương mại +6 tháng"],
+      "accent": "#4dc3ff",
+      "cam": [[-0.36, 1.42, 2.8], [0.26, 1.22, -0.6], 36]
+    },
+    {
+      "id": "ai",
+      "start": 36.5,
+      "end": 45.5,
+      "mood": "talk",
+      "clip": "agree",
+      "badge": "AI & CHIP",
+      "headline": "MỸ SIẾT LUẬT CHIP AI",
+      "bullets": ["Căng thẳng công nghệ nóng lại", "Big Tech chi >$750B hạ tầng AI"],
+      "accent": "#7cf29c",
+      "cam": [[0.35, 1.22, 2.48], [0.15, 1.14, -0.5], 33]
+    },
+    {
+      "id": "outro",
+      "start": 45.5,
+      "end": 52.0,
+      "mood": "grin",
+      "clip": "agree",
+      "badge": "HẸN SÁNG MAI",
+      "headline": "TIỀN MẶT, VÀNG HAY BTC?",
+      "bullets": ["Bình luận bên dưới nhé!", "Follow để nghe điểm tin mỗi sáng"],
+      "accent": "#ffd400",
+      "cam": [[0.08, 1.36, 3.2], [0.12, 1.12, -0.45], 38]
+    }
+  ]
+}
