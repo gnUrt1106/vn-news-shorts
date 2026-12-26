@@ -20,6 +20,7 @@ export interface UserRow {
   avatar_url: string | null;
   global_role: 'admin' | 'editor' | 'viewer';
   status: 'pending' | 'active' | 'disabled';
+  request_note?: string;
   created_at: string;
   last_login_at: string | null;
 }

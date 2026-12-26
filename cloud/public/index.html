@@ -488,18 +488,78 @@
     </div>
   </div>
 
-  <!-- PENDING APPROVAL VIEW -->
+  <!-- PENDING APPROVAL / ACCESS RESTRICTED VIEW (ZERO INTERNAL TECH LEAKED) -->
   <div id="viewPending" class="view-screen hidden">
-    <div class="pending-box">
-      <div class="brand-mark"><svg class="brand-logo-svg" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="square"><path d="M7 10V4.5H12.5"/><path d="M27.5 4.5H33V10"/><path d="M33 30V35.5H27.5"/><path d="M12.5 35.5H7V30"/></g><path d="M12.5 13.5H27.5L25 30.5H15Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><line x1="13.5" y1="20.2" x2="26.5" y2="20.2" stroke="#FF3C64" stroke-width="1.4" stroke-linecap="round"/><rect x="16.2" y="16.4" width="5.4" height="5.4" rx="1" transform="rotate(-18 18.9 19.1)" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.25"/><circle class="brand-logo-pulse" cx="29.4" cy="10.2" r="2.7" fill="#FF3C64"/></svg></div>
-      <h1>Tài khoản đang chờ duyệt</h1>
-      <p id="pendingEmailText" class="muted-text"></p>
-      <p>Hệ thống chỉ mở cho thành viên được quản trị viên phê duyệt để bảo vệ hạn mức AI và GPU Colab. Vui lòng báo quản trị viên duyệt email của bạn trong tab <strong>Quản trị viên</strong>.</p>
-      <div class="btn-row" style="justify-content:center;">
-        <button class="btn btn-primary" id="pendingRefreshBtn" type="button">Kiểm tra lại</button>
+    <header class="pending-nav">
+      <a class="brand" href="/" style="text-decoration:none;color:var(--text);">
+        <div class="brand-mark"><svg class="brand-logo-svg" viewBox="0 0 40 40" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="square"><path d="M7 10V4.5H12.5"/><path d="M27.5 4.5H33V10"/><path d="M33 30V35.5H27.5"/><path d="M12.5 35.5H7V30"/></g><path d="M12.5 13.5H27.5L25 30.5H15Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><line x1="13.5" y1="20.2" x2="26.5" y2="20.2" stroke="#FF3C64" stroke-width="1.4" stroke-linecap="round"/><rect x="16.2" y="16.4" width="5.4" height="5.4" rx="1" transform="rotate(-18 18.9 19.1)" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.25"/><circle class="brand-logo-pulse" cx="29.4" cy="10.2" r="2.7" fill="#FF3C64"/></svg></div>
+        <div>
+          <div class="brand-title">TRÀ ĐÁ STUDIO</div>
+          <div class="brand-sub">Cổng xác thực thành viên</div>
+        </div>
+      </a>
+      <div class="landing-nav-actions">
+        <button class="btn btn-ghost" id="pendingThemeBtn" type="button">Sáng</button>
         <button class="btn btn-outline" id="pendingLogoutBtn" type="button">Đăng xuất</button>
       </div>
-    </div>
+    </header>
+
+    <main class="pending-wrap">
+      <article class="pending-card">
+        <div class="pending-status-pill" id="pendingStatusPill">
+          <span class="pending-pulse" aria-hidden="true"></span>
+          <span id="pendingStatusLabel">ĐANG CHỜ PHÊ DUYỆT</span>
+        </div>
+
+        <h1 class="pending-title" id="pendingTitle">Tài khoản đang chờ duyệt</h1>
+        <p class="pending-subtitle" id="pendingSubtitle">
+          Khu vực làm việc chỉ mở cho thành viên được quản trị viên xác nhận. Yêu cầu của bạn đã được ghi nhận, vui lòng chờ duyệt hoặc gửi lời nhắn giới thiệu bên dưới.
+        </p>
+
+        <div class="pending-user-card">
+          <div class="pending-avatar" id="pendingAvatar" aria-hidden="true">TD</div>
+          <div class="pending-user-meta">
+            <strong id="pendingNameText">Thành viên mới</strong>
+            <span id="pendingEmailText" class="muted-text"></span>
+            <span id="pendingTimeText" class="pending-time"></span>
+          </div>
+        </div>
+
+        <ol class="pending-steps" id="pendingSteps" aria-label="Tiến trình phê duyệt">
+          <li class="is-done">
+            <span class="ps-num">01</span>
+            <span>Xác thực Google</span>
+          </li>
+          <li class="is-active">
+            <span class="ps-num">02</span>
+            <span>Quản trị viên duyệt</span>
+          </li>
+          <li>
+            <span class="ps-num">03</span>
+            <span>Vào xưởng biên tập</span>
+          </li>
+        </ol>
+
+        <form class="pending-note-form" id="pendingNoteForm">
+          <label class="field" style="margin-bottom:0;text-align:left;">
+            <span>Lời nhắn gửi quản trị viên (tuỳ chọn)</span>
+            <div class="pending-note-row">
+              <input id="pendingNoteInput" class="input" type="text" maxlength="240" placeholder="Ví dụ: Minh, phụ trách biên tập bản tin sáng..." />
+              <button class="btn btn-primary" id="pendingSaveNoteBtn" type="submit">Gửi lời nhắn</button>
+            </div>
+          </label>
+          <div id="pendingNoteSaved" class="pending-note-saved muted-text hidden"></div>
+        </form>
+
+        <div class="pending-actions">
+          <button class="btn btn-primary" id="pendingRefreshBtn" type="button">Kiểm tra ngay</button>
+          <a class="btn btn-outline" href="/auth/google/start">Đổi tài khoản Google</a>
+          <button class="btn btn-ghost" id="pendingLogoutBtn2" type="button">Đăng xuất</button>
+        </div>
+
+        <div class="pending-auto-hint" id="pendingAutoHint">Tự động kiểm tra trạng thái mỗi 10 giây</div>
+      </article>
+    </main>
   </div>
 
   <!-- MAIN MULTI-CHANNEL WORKSPACE -->
@@ -714,21 +774,31 @@
 
         <!-- ADMIN: USERS -->
         <div class="admin-panel active" id="asub-users">
+          <div class="card admin-pending-card" id="adminPendingCard" style="margin-bottom:14px;">
+            <div class="admin-card-head">
+              <h3>Yêu cầu đang chờ duyệt</h3>
+              <span class="pending-count-badge" id="adminPendingCount">0</span>
+            </div>
+            <div id="adminPendingList" class="stack-list">
+              <div class="muted-text">Hiện chưa có yêu cầu nào đang chờ duyệt.</div>
+            </div>
+          </div>
+
           <div class="card" style="margin-bottom:14px;">
             <h3>Mời trước đồng nghiệp (theo Gmail)</h3>
             <div class="inline-row">
               <input id="inviteEmailInput" class="input" type="email" placeholder="dongnghiep@gmail.com" />
               <input id="inviteNameInput" class="input" placeholder="Tên hiển thị" />
               <select id="inviteRoleSelect" class="input">
-                <option value="editor">Biên tập viên (editor)</option>
-                <option value="viewer">Chỉ xem (viewer)</option>
-                <option value="admin">Quản trị viên (admin)</option>
+                <option value="editor">Biên tập viên</option>
+                <option value="viewer">Chỉ xem</option>
+                <option value="admin">Quản trị viên</option>
               </select>
               <button class="btn btn-primary" id="inviteUserBtn" type="button">Thêm &amp; duyệt ngay</button>
             </div>
           </div>
           <div class="card">
-            <h3>Danh sách thành viên</h3>
+            <h3>Danh sách thành viên đã duyệt &amp; đã khoá</h3>
             <div id="adminUsersList" class="stack-list"></div>
           </div>
         </div>

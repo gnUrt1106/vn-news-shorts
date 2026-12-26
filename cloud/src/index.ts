@@ -161,6 +161,11 @@ app.get('/api/me', async (c) => {
     });
   }
   const channels = user.status === 'active' ? await getAccessibleChannels(c.env, user) : [];
+  let pendingUsersCount = 0;
+  if (user.status === 'active' && user.global_role === 'admin') {
+    const cntRow = await c.env.DB.prepare("SELECT COUNT(*) AS cnt FROM users WHERE status = 'pending'").first<{ cnt: number }>();
+    pendingUsersCount = Number(cntRow?.cnt || 0);
+  }
   return c.json({
     ok: true,
     user: {
@@ -170,11 +175,27 @@ app.get('/api/me', async (c) => {
       avatar_url: user.avatar_url,
       global_role: user.global_role,
       status: user.status,
+      request_note: user.request_note || '',
+      created_at: user.created_at,
     },
+    pendingUsersCount,
     channels: channels.map(serializeChannelPublic),
     googleOAuthReady: isGoogleOAuthReady(c.env),
     devBypassEnabled: Boolean(c.env.DEV_BYPASS_EMAIL),
   });
+});
+
+app.post('/api/me/request-note', async (c) => {
+  const user = c.get('user');
+  if (!user) return c.json({ ok: false, error: 'Bạn cần đăng nhập để gửi lời nhắn.' }, 401);
+  if (user.status !== 'pending') {
+    return c.json({ ok: false, error: 'Chỉ tài khoản đang chờ duyệt mới gửi được lời nhắn.' }, 403);
+  }
+  const body = (await c.req.json().catch(() => ({}))) as { note?: string };
+  const note = String(body.note || '').trim().slice(0, 240);
+  await c.env.DB.prepare('UPDATE users SET request_note = ? WHERE id = ?').bind(note, user.id).run();
+  await logAudit(c.env, user.email, 'update_request_note', user.email, null, { len: note.length });
+  return c.json({ ok: true, request_note: note });
 });
 
 app.get('/auth/google/start', (c) => {
@@ -288,7 +309,8 @@ app.post('/auth/dev-login', async (c) => {
 
 function requireActiveUser(user: UserRow | null): { ok: true; user: UserRow } | { ok: false; status: 401 | 403; error: string } {
   if (!user) return { ok: false, status: 401, error: 'Bạn cần đăng nhập để tiếp tục.' };
-  if (user.status !== 'active') return { ok: false, status: 403, error: 'Tài khoản của bạn đang chờ quản trị viên duyệt.' };
+  if (user.status === 'disabled') return { ok: false, status: 403, error: 'Tài khoản này chưa được cấp quyền hoặc đã bị tạm khoá.' };
+  if (user.status !== 'active') return { ok: false, status: 403, error: 'Tài khoản của bạn đang chờ quản trị viên phê duyệt.' };
   return { ok: true, user };
 }
 
@@ -709,7 +731,9 @@ app.get('/api/admin/overview', async (c) => {
   if (!gate.ok) return c.json({ ok: false, error: gate.error }, gate.status);
 
   const [usersRes, channelsRes, providersRes, jobsRes, logsRes, settingsRes, membersRes] = await Promise.all([
-    c.env.DB.prepare('SELECT id, email, name, avatar_url, global_role, status, created_at, last_login_at FROM users ORDER BY created_at ASC').all<UserRow>(),
+    c.env.DB.prepare(
+      "SELECT id, email, name, avatar_url, global_role, status, request_note, created_at, last_login_at FROM users ORDER BY CASE status WHEN 'pending' THEN 0 WHEN 'active' THEN 1 ELSE 2 END, created_at DESC",
+    ).all<UserRow>(),
     c.env.DB.prepare('SELECT * FROM channels ORDER BY sort_order ASC, created_at ASC').all<ChannelRow>(),
     c.env.DB.prepare('SELECT * FROM ai_providers ORDER BY priority ASC').all<AiProviderRow>(),
     c.env.DB.prepare('SELECT id, channel_id, requested_by, runner_mode, status, created_at, updated_at, error_message FROM jobs ORDER BY created_at DESC LIMIT 20').all(),
@@ -779,6 +803,11 @@ app.patch('/api/admin/users/:id', async (c) => {
   const gate = requireAdmin(c.get('user'));
   if (!gate.ok) return c.json({ ok: false, error: gate.error }, gate.status);
   const targetId = c.req.param('id');
+  const target = await c.env.DB.prepare('SELECT id, email, global_role, status FROM users WHERE id = ?')
+    .bind(targetId)
+    .first<{ id: string; email: string; global_role: string; status: string }>();
+  if (!target) return c.json({ ok: false, error: 'Không tìm thấy thành viên.' }, 404);
+
   const body = (await c.req.json()) as { status?: string; global_role?: string; channel_ids?: string[] };
   if (body.status && !['active', 'pending', 'disabled'].includes(body.status)) {
     return c.json({ ok: false, error: 'Trạng thái không hợp lệ.' }, 400);
@@ -786,6 +815,12 @@ app.patch('/api/admin/users/:id', async (c) => {
   if (body.global_role && !['admin', 'editor', 'viewer'].includes(body.global_role)) {
     return c.json({ ok: false, error: 'Vai trò không hợp lệ.' }, 400);
   }
+
+  const isPrimaryAdmin = target.email.toLowerCase() === c.env.ADMIN_EMAIL.toLowerCase();
+  if (isPrimaryAdmin && (body.status === 'disabled' || body.status === 'pending' || (body.global_role && body.global_role !== 'admin'))) {
+    return c.json({ ok: false, error: 'Không thể khoá hoặc hạ quyền quản trị viên gốc.' }, 400);
+  }
+
   await c.env.DB.prepare(
     'UPDATE users SET status = COALESCE(?, status), global_role = COALESCE(?, global_role) WHERE id = ?',
   )
@@ -800,7 +835,23 @@ app.patch('/api/admin/users/:id', async (c) => {
         .run();
     }
   }
-  await logAudit(c.env, gate.user.email, 'update_user', targetId, null, body as Record<string, unknown>);
+  await logAudit(c.env, gate.user.email, 'update_user', target.email, null, body as Record<string, unknown>);
+  return c.json({ ok: true });
+});
+
+app.delete('/api/admin/users/:id', async (c) => {
+  const gate = requireAdmin(c.get('user'));
+  if (!gate.ok) return c.json({ ok: false, error: gate.error }, gate.status);
+  const targetId = c.req.param('id');
+  const target = await c.env.DB.prepare('SELECT id, email FROM users WHERE id = ?')
+    .bind(targetId)
+    .first<{ id: string; email: string }>();
+  if (!target) return c.json({ ok: false, error: 'Không tìm thấy thành viên.' }, 404);
+  if (target.id === gate.user.id || target.email.toLowerCase() === c.env.ADMIN_EMAIL.toLowerCase()) {
+    return c.json({ ok: false, error: 'Không thể xoá quản trị viên gốc hoặc chính bạn.' }, 400);
+  }
+  await c.env.DB.prepare('DELETE FROM users WHERE id = ?').bind(targetId).run();
+  await logAudit(c.env, gate.user.email, 'delete_user', target.email);
   return c.json({ ok: true });
 });
 

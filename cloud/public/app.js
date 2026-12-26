@@ -87,6 +87,7 @@ function detectAbbrs(text) {
 
 const state = {
   user: null,
+  pendingUsersCount: 0,
   channels: [],
   activeChannelSlug: '',
   activeTab: 'news',
@@ -107,6 +108,7 @@ const state = {
 
 let vortexBg = null;
 let vortexSweep = null;
+let pendingPollTimer = 0;
 
 function toast(msg, kind = 'info') {
   const el = document.createElement('div');
@@ -138,6 +140,7 @@ function applyTheme(theme) {
   localStorage.setItem('trada-theme', next);
   const label = next === 'light' ? 'Tối' : 'Sáng';
   if ($('landingThemeBtn')) $('landingThemeBtn').textContent = label;
+  if ($('pendingThemeBtn')) $('pendingThemeBtn').textContent = label;
   if ($('wsThemeBtn')) $('wsThemeBtn').textContent = label;
   if (vortexBg) vortexBg.setTheme(next);
 }
@@ -150,11 +153,104 @@ function toggleTheme() {
 
 function runPreloader() {}
 
+function stopPendingPoll() {
+  if (pendingPollTimer) {
+    clearInterval(pendingPollTimer);
+    pendingPollTimer = 0;
+  }
+}
+
 function showView(name) {
   $('viewLanding').classList.toggle('hidden', name !== 'landing');
   $('viewPending').classList.toggle('hidden', name !== 'pending');
   $('viewApp').classList.toggle('hidden', name !== 'app');
   if (name !== 'landing') destroyLandingControllers();
+  if (name !== 'pending') stopPendingPoll();
+}
+
+const ROLE_LABELS_VI = {
+  admin: 'Quản trị viên',
+  editor: 'Biên tập viên',
+  viewer: 'Chỉ xem',
+};
+
+function fmtICTDateTime(iso) {
+  if (!iso) return '';
+  try {
+    return new Intl.DateTimeFormat('vi-VN', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      day: '2-digit',
+      month: '2-digit',
+      year: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).format(new Date(iso));
+  } catch {
+    return String(iso).slice(0, 16).replace('T', ' ');
+  }
+}
+
+function renderPendingView(user) {
+  if (location.pathname !== '/pending') {
+    window.history.replaceState({}, '', '/pending');
+  }
+  showView('pending');
+
+  const isDisabled = user.status === 'disabled';
+  const pill = $('pendingStatusPill');
+  pill.classList.toggle('is-disabled', isDisabled);
+  $('pendingStatusLabel').textContent = isDisabled ? 'CHƯA ĐƯỢC CẤP QUYỀN' : 'ĐANG CHỜ PHÊ DUYỆT';
+
+  $('pendingTitle').textContent = isDisabled ? 'Tài khoản đã bị tạm khoá' : 'Tài khoản đang chờ duyệt';
+  $('pendingSubtitle').textContent = isDisabled
+    ? 'Tài khoản Google này hiện chưa được phép truy cập hệ thống hoặc đã bị quản trị viên tạm khoá. Nếu có nhầm lẫn, vui lòng liên hệ quản trị viên.'
+    : 'Khu vực làm việc chỉ mở cho thành viên được quản trị viên xác nhận. Yêu cầu của bạn đã được ghi nhận, vui lòng chờ duyệt hoặc gửi lời nhắn giới thiệu bên dưới.';
+
+  const avatarEl = $('pendingAvatar');
+  const initials = String(user.name || user.email || 'TD').trim().slice(0, 2).toUpperCase();
+  if (user.avatar_url) {
+    avatarEl.innerHTML = `<img src="${esc(user.avatar_url)}" alt="" referrerpolicy="no-referrer" />`;
+  } else {
+    avatarEl.textContent = initials;
+  }
+
+  $('pendingNameText').textContent = user.name || 'Thành viên mới';
+  $('pendingEmailText').textContent = user.email || '';
+  $('pendingTimeText').textContent = user.created_at ? `Gửi yêu cầu lúc ${fmtICTDateTime(user.created_at)} (GMT+7)` : '';
+
+  $('pendingSteps').classList.toggle('hidden', isDisabled);
+  $('pendingNoteForm').classList.toggle('hidden', isDisabled);
+  $('pendingRefreshBtn').classList.toggle('hidden', isDisabled);
+  $('pendingAutoHint').classList.toggle('hidden', isDisabled);
+
+  if (!isDisabled) {
+    $('pendingNoteInput').value = user.request_note || '';
+    const savedEl = $('pendingNoteSaved');
+    if (user.request_note) {
+      savedEl.textContent = `Đã lưu lời nhắn: "${user.request_note}"`;
+      savedEl.classList.remove('hidden');
+    } else {
+      savedEl.classList.add('hidden');
+    }
+
+    stopPendingPoll();
+    pendingPollTimer = setInterval(async () => {
+      if (document.hidden || $('viewPending').classList.contains('hidden')) return;
+      try {
+        const me = await api('/api/me');
+        if (me.user?.status === 'active') {
+          stopPendingPoll();
+          toast('Tài khoản đã được quản trị viên duyệt!', 'ok');
+          await bootstrapSession();
+        } else if (me.user?.status === 'disabled') {
+          renderPendingView(me.user);
+        }
+      } catch {
+        // Silent retry on next interval
+      }
+    }, 10000);
+  }
 }
 
 function getActiveChannel() {
@@ -335,8 +431,11 @@ function renderChannelBar() {
       <span>${esc(c.name)}</span>
     </button>
   `).join('');
+  const pendingBadge = state.pendingUsersCount > 0
+    ? `<span class="pending-count-badge">${state.pendingUsersCount}</span>`
+    : '';
   const adminBtn = state.user?.global_role === 'admin'
-    ? `<button class="ch-pill admin-pill ${state.activeTab === 'admin' ? 'active' : ''}" data-admin="1" type="button">Quản trị viên</button>`
+    ? `<button class="ch-pill admin-pill ${state.activeTab === 'admin' ? 'active' : ''}" data-admin="1" type="button">Quản trị viên${pendingBadge}</button>`
     : '';
   bar.innerHTML = chHtml + adminBtn;
 
@@ -776,31 +875,123 @@ async function loadJobs() {
 async function loadAdminOverview() {
   try {
     const data = await api('/api/admin/overview');
-    // Users
-    $('adminUsersList').innerHTML = (data.users || []).map((u) => `
-      <div class="list-row">
-        <div>
-          <strong>${esc(u.email)}</strong> <span class="muted-text">(${esc(u.name)})</span>
-          <div class="muted-text">Vai trò: ${esc(u.global_role)} • Trạng thái: ${esc(u.status)}</div>
-        </div>
-        <div class="inline-row">
-          ${u.status !== 'active' ? `<button class="btn btn-xs btn-primary" data-approve="${esc(u.id)}" type="button">Duyệt</button>` : ''}
-          ${u.email !== state.user.email && u.status === 'active' ? `<button class="btn btn-xs btn-danger" data-disable="${esc(u.id)}" type="button">Khoá</button>` : ''}
-        </div>
-      </div>
-    `).join('');
-    $('adminUsersList').querySelectorAll('[data-approve]').forEach((b) => {
+    // Users: split Pending approval queue vs Active/Disabled list
+    const allUsers = data.users || [];
+    const pendingUsers = allUsers.filter((u) => u.status === 'pending');
+    const otherUsers = allUsers.filter((u) => u.status !== 'pending');
+    state.pendingUsersCount = pendingUsers.length;
+    renderChannelBar();
+
+    const pCountEl = $('adminPendingCount');
+    if (pCountEl) pCountEl.textContent = String(pendingUsers.length);
+    const pCardEl = $('adminPendingCard');
+    if (pCardEl) pCardEl.style.opacity = pendingUsers.length ? '1' : '0.82';
+
+    $('adminPendingList').innerHTML = pendingUsers.length
+      ? pendingUsers.map((u) => `
+          <div class="list-row" data-puid="${esc(u.id)}">
+            <div style="flex:1;min-width:220px;">
+              <strong>${esc(u.name || u.email)}</strong> <span class="muted-text">(${esc(u.email)})</span>
+              <div class="muted-text">Gửi lúc ${esc(fmtICTDateTime(u.created_at))} • Đang chờ duyệt</div>
+              ${u.request_note ? `<div class="req-note-box">“${esc(u.request_note)}”</div>` : ''}
+            </div>
+            <div class="inline-row">
+              <select class="input compact" data-pending-role="${esc(u.id)}" aria-label="Chọn vai trò">
+                <option value="editor" ${u.global_role === 'editor' ? 'selected' : ''}>Biên tập viên</option>
+                <option value="viewer" ${u.global_role === 'viewer' ? 'selected' : ''}>Chỉ xem</option>
+                <option value="admin" ${u.global_role === 'admin' ? 'selected' : ''}>Quản trị viên</option>
+              </select>
+              <button class="btn btn-xs btn-primary" data-approve="${esc(u.id)}" type="button">Duyệt ngay</button>
+              <button class="btn btn-xs btn-danger" data-reject="${esc(u.id)}" type="button">Từ chối</button>
+            </div>
+          </div>
+        `).join('')
+      : '<div class="muted-text">Hiện chưa có yêu cầu nào đang chờ duyệt.</div>';
+
+    $('adminPendingList').querySelectorAll('[data-approve]').forEach((b) => {
       b.addEventListener('click', async () => {
-        await api(`/api/admin/users/${encodeURIComponent(b.dataset.approve)}`, { method: 'PATCH', body: JSON.stringify({ status: 'active' }) });
-        toast('Đã duyệt thành viên.', 'ok');
+        const uid = b.dataset.approve;
+        const sel = $('adminPendingList').querySelector(`[data-pending-role="${uid}"]`);
+        const role = sel ? sel.value : 'editor';
+        await api(`/api/admin/users/${encodeURIComponent(uid)}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ status: 'active', global_role: role }),
+        });
+        toast(`Đã duyệt thành viên (${ROLE_LABELS_VI[role] || role}).`, 'ok');
+        loadAdminOverview();
+      });
+    });
+    $('adminPendingList').querySelectorAll('[data-reject]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        const uid = b.dataset.reject;
+        if (!confirm('Từ chối và xoá yêu cầu đăng nhập này?')) return;
+        await api(`/api/admin/users/${encodeURIComponent(uid)}`, { method: 'DELETE' });
+        toast('Đã từ chối và xoá yêu cầu.', 'ok');
+        loadAdminOverview();
+      });
+    });
+
+    $('adminUsersList').innerHTML = otherUsers.map((u) => {
+      const isSelf = u.email === state.user.email;
+      const statusText = u.status === 'active' ? 'Đang hoạt động' : 'Đã tạm khoá';
+      return `
+        <div class="list-row">
+          <div>
+            <strong>${esc(u.name || u.email)}</strong> <span class="muted-text">(${esc(u.email)})</span>
+            <div class="muted-text">${esc(ROLE_LABELS_VI[u.global_role] || u.global_role)} • ${statusText}</div>
+          </div>
+          <div class="inline-row">
+            ${!isSelf ? `
+              <select class="input compact" data-user-role="${esc(u.id)}" aria-label="Đổi vai trò">
+                <option value="editor" ${u.global_role === 'editor' ? 'selected' : ''}>Biên tập viên</option>
+                <option value="viewer" ${u.global_role === 'viewer' ? 'selected' : ''}>Chỉ xem</option>
+                <option value="admin" ${u.global_role === 'admin' ? 'selected' : ''}>Quản trị viên</option>
+              </select>
+            ` : '<span class="status-chip">Bạn</span>'}
+            ${!isSelf && u.status === 'disabled' ? `<button class="btn btn-xs btn-primary" data-reopen="${esc(u.id)}" type="button">Mở lại</button>` : ''}
+            ${!isSelf && u.status === 'active' ? `<button class="btn btn-xs btn-danger" data-disable="${esc(u.id)}" type="button">Khoá</button>` : ''}
+            ${!isSelf && u.status === 'disabled' ? `<button class="btn btn-xs btn-outline" data-delete-user="${esc(u.id)}" type="button">Xoá</button>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('') || '<div class="muted-text">Chưa có thành viên nào khác.</div>';
+
+    $('adminUsersList').querySelectorAll('[data-user-role]').forEach((sel) => {
+      sel.addEventListener('change', async () => {
+        try {
+          await api(`/api/admin/users/${encodeURIComponent(sel.dataset.userRole)}`, {
+            method: 'PATCH',
+            body: JSON.stringify({ global_role: sel.value }),
+          });
+          toast('Đã cập nhật vai trò.', 'ok');
+          loadAdminOverview();
+        } catch (err) { toast(err.message, 'err'); loadAdminOverview(); }
+      });
+    });
+    $('adminUsersList').querySelectorAll('[data-reopen]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        await api(`/api/admin/users/${encodeURIComponent(b.dataset.reopen)}`, { method: 'PATCH', body: JSON.stringify({ status: 'active' }) });
+        toast('Đã mở lại tài khoản.', 'ok');
         loadAdminOverview();
       });
     });
     $('adminUsersList').querySelectorAll('[data-disable]').forEach((b) => {
       b.addEventListener('click', async () => {
-        await api(`/api/admin/users/${encodeURIComponent(b.dataset.disable)}`, { method: 'PATCH', body: JSON.stringify({ status: 'disabled' }) });
-        toast('Đã tạm khoá tài khoản.', 'ok');
-        loadAdminOverview();
+        try {
+          await api(`/api/admin/users/${encodeURIComponent(b.dataset.disable)}`, { method: 'PATCH', body: JSON.stringify({ status: 'disabled' }) });
+          toast('Đã tạm khoá tài khoản.', 'ok');
+          loadAdminOverview();
+        } catch (err) { toast(err.message, 'err'); }
+      });
+    });
+    $('adminUsersList').querySelectorAll('[data-delete-user]').forEach((b) => {
+      b.addEventListener('click', async () => {
+        if (!confirm('Xoá hẳn tài khoản này khỏi hệ thống?')) return;
+        try {
+          await api(`/api/admin/users/${encodeURIComponent(b.dataset.deleteUser)}`, { method: 'DELETE' });
+          toast('Đã xoá tài khoản.', 'ok');
+          loadAdminOverview();
+        } catch (err) { toast(err.message, 'err'); }
       });
     });
 
@@ -925,6 +1116,7 @@ async function loadAdminOverview() {
 
 function wireEvents() {
   $('landingThemeBtn').addEventListener('click', toggleTheme);
+  if ($('pendingThemeBtn')) $('pendingThemeBtn').addEventListener('click', toggleTheme);
   $('wsThemeBtn').addEventListener('click', toggleTheme);
 
   $('heroDevLoginBtn').addEventListener('click', async () => {
@@ -941,7 +1133,48 @@ function wireEvents() {
   };
   $('logoutBtn').addEventListener('click', doLogout);
   $('pendingLogoutBtn').addEventListener('click', doLogout);
-  $('pendingRefreshBtn').addEventListener('click', bootstrapSession);
+  if ($('pendingLogoutBtn2')) $('pendingLogoutBtn2').addEventListener('click', doLogout);
+  $('pendingRefreshBtn').addEventListener('click', async () => {
+    const btn = $('pendingRefreshBtn');
+    btn.disabled = true;
+    btn.textContent = 'Đang kiểm tra...';
+    try {
+      const me = await api('/api/me');
+      if (me.user?.status === 'active') {
+        toast('Tài khoản đã được quản trị viên duyệt!', 'ok');
+        await bootstrapSession();
+      } else {
+        renderPendingView(me.user);
+        toast(me.user?.status === 'disabled' ? 'Tài khoản vẫn đang bị tạm khoá.' : 'Vẫn đang chờ quản trị viên phê duyệt.', 'info');
+      }
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+      btn.textContent = 'Kiểm tra ngay';
+    }
+  });
+  $('pendingNoteForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const note = $('pendingNoteInput').value.trim();
+    const btn = $('pendingSaveNoteBtn');
+    btn.disabled = true;
+    try {
+      const r = await api('/api/me/request-note', { method: 'POST', body: JSON.stringify({ note }) });
+      const savedEl = $('pendingNoteSaved');
+      if (r.request_note) {
+        savedEl.textContent = `Đã lưu lời nhắn: "${r.request_note}"`;
+        savedEl.classList.remove('hidden');
+      } else {
+        savedEl.classList.add('hidden');
+      }
+      toast('Đã gửi lời nhắn tới quản trị viên.', 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    } finally {
+      btn.disabled = false;
+    }
+  });
 
   document.querySelectorAll('#channelTabs .tab').forEach((b) => {
     b.addEventListener('click', () => setTab(b.dataset.tab));
@@ -1147,13 +1380,13 @@ function wireEvents() {
 async function bootstrapSession() {
   const me = await api('/api/me');
   state.user = me.user;
+  state.pendingUsersCount = Number(me.pendingUsersCount || 0);
   if (!me.user) {
     renderLanding();
     return;
   }
   if (me.user.status !== 'active') {
-    showView('pending');
-    $('pendingEmailText').textContent = `Tài khoản: ${me.user.email}`;
+    renderPendingView(me.user);
     return;
   }
   state.channels = me.channels || [];

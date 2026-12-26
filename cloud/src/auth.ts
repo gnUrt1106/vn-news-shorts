@@ -125,7 +125,7 @@ export async function getCurrentUser(request: Request, env: AppEnv): Promise<Use
   const payload = await verifySessionToken(raw, env);
   if (!payload) return null;
   const row = await env.DB.prepare(
-    'SELECT id, email, name, avatar_url, global_role, status, created_at, last_login_at FROM users WHERE id = ?',
+    'SELECT id, email, name, avatar_url, global_role, status, request_note, created_at, last_login_at FROM users WHERE id = ?',
   )
     .bind(payload.uid)
     .first<UserRow>();
@@ -141,7 +141,7 @@ export async function upsertGoogleUser(
   const now = new Date().toISOString();
 
   const existing = await env.DB.prepare(
-    'SELECT id, email, name, avatar_url, global_role, status, created_at, last_login_at FROM users WHERE lower(email) = ?',
+    'SELECT id, email, name, avatar_url, global_role, status, request_note, created_at, last_login_at FROM users WHERE lower(email) = ?',
   )
     .bind(email)
     .first<UserRow>();
@@ -168,9 +168,9 @@ export async function upsertGoogleUser(
   const role: UserRow['global_role'] = isAdminEmail ? 'admin' : 'editor';
   const status: UserRow['status'] = isAdminEmail ? 'active' : 'pending';
   await env.DB.prepare(
-    'INSERT INTO users (id, email, name, avatar_url, global_role, status, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+    'INSERT INTO users (id, email, name, avatar_url, global_role, status, request_note, created_at, last_login_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
   )
-    .bind(id, email, profile.name || email.split('@')[0], profile.picture || '', role, status, now, now)
+    .bind(id, email, profile.name || email.split('@')[0], profile.picture || '', role, status, '', now, now)
     .run();
 
   return {
@@ -180,6 +180,7 @@ export async function upsertGoogleUser(
     avatar_url: profile.picture || '',
     global_role: role,
     status,
+    request_note: '',
     created_at: now,
     last_login_at: now,
   };
