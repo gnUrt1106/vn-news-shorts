@@ -51,8 +51,13 @@ Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `three
 - **Nói bằng số thật, cấm nói "to hơn / nhỏ hơn / đẹp hơn":**
   - Người cao `~1.7 m`, cửa `2.3 m`, trần `3.5 m`.
   - Ghi rõ tọa độ camera, điểm nhìn và `fov` cho từng scene (`cam: [[x,y,z], [tx,ty,tz], fov]`).
-- **Camera không bao giờ đứng yên > 1 giây:** mỗi scene phải có push-in / pan / drift nhẹ.
-- **Mỗi scene đổi 1 góc máy mới** (wide establish → góc thấp hero → hơi lệch trái/phải vào bảng tin).
+- **Camera không bao giờ đứng yên > 1 giây & Đa dạng bối cảnh (v2):**
+  - **6 bối cảnh 3D động (`set`):** `cafe` (trà đá vỉa hè), `trading_floor` (sàn CK neon + mũi tên 3D xu hướng), `bank_vault` (kho ngân hàng/vàng + bánh răng két quay), `seaport_trade` (cảng biển tàu container chạy sóng + mũi tên tuyến biển), `world_map` (bản đồ thế giới với **mũi tên cong phát sáng bay giữa các nước** qua `map_routes`), `outlook_city` (sân thượng skyline Sài Gòn bình minh).
+  - **6 cỡ góc máy (`shot`):** `medium`, `closeup` (cận mặt + Dutch tilt), `board_hero` (zoom sát bảng tin xem rõ chart/ảnh thật), `low_angle`, `side_3q`, `wide_set`.
+  - **Ánh sáng (`light`):** `morning`, `alert_red`, `studio_blue`, `gold_warm`, `sunrise_2027`.
+  - **Diễn xuất:** `gesture` (`point_board`, `open_hands`, `lean_secret`), nhân vật phụ phản ứng (`guest`: `neighbor` / `trader` / `captain`), `impact: true` (rung + tia tốc độ + boom SFX).
+  - **Motion graphics mũi tên & số liệu:** `callout` (`{ value, label, trend }`), `flow_arrows` (thanh 2–3 bước có mũi tên chạy liên tục), `map_routes` (`[["US","CN","#ffd400","Đình chiến 6T"], ...]`).
+- **Mỗi scene đổi 1 góc máy mới** (wide establish → góc thấp hero → cận mặt → zoom bảng tin → 3/4 có nhân vật phụ).
 - **Nói gì hình phải có cái đó & Ảnh ẩn dụ trực quan:**
   - Giọng đọc nhắc `VN-Index`, `Lãi suất`, `Thuế ART` thì bảng tin 3D + biểu cảm MC đổi khớp ngay lúc đó.
   - `art_prompt` phải tả **1 hình ảnh ẩn dụ cụ thể** cho đúng nội dung tin (vd: mũi tên đỏ phá vỡ sàn kính cho VN-Index thủng mốc, cán cân vàng giữa đô la và đồng tiền + đồng hồ nhiệt lãi suất, tàu container đi qua cổng hải quan VN–Mỹ). Cấm tả chung chung phòng họp/sảnh ngân hàng mơ hồ, cấm sinh chữ trong ảnh.

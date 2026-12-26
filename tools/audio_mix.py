@@ -158,6 +158,34 @@ def sfx_outro_chime(sr=SR):
     return out
 
 
+def sfx_boom_alert(sr=SR):
+    """~0.35s warm sub-bass impact drop for shock/alert scenes."""
+    dur = 0.35
+    t = np.linspace(0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
+    freq = 115.0 * np.exp(-t * 5.2) + 42.0
+    phase = 2 * np.pi * np.cumsum(freq) / sr
+    env = np.minimum(1.0, t / 0.012) * np.exp(-t * 8.5)
+    return np.sin(phase) * env * 0.34
+
+
+def sfx_callout_pop(sr=SR):
+    """~0.12s bright upward bubble pop synced with kinetic stat callouts."""
+    dur = 0.12
+    t = np.linspace(0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
+    freq = 420.0 + (920.0 - 420.0) * (t / dur) ** 0.7
+    phase = 2 * np.pi * np.cumsum(freq) / sr
+    env = np.minimum(1.0, t / 0.01) * np.exp(-t * 24.0)
+    return np.sin(phase) * env * 0.20
+
+
+def sfx_cash_ping(sr=SR):
+    """~0.28s sparkling metallic coin/bell ping."""
+    dur = 0.28
+    t = np.linspace(0, dur, int(sr * dur), endpoint=False, dtype=np.float32)
+    sig = 0.65 * np.sin(2 * np.pi * 1568.0 * t) + 0.35 * np.sin(2 * np.pi * 2349.3 * t)
+    return sig * np.exp(-t * 14.0) * 0.16
+
+
 def mix_audio(work: Path, custom_bgm: str | None = None):
     voice_path = work / "voice.wav"
     ep_path = work / "episode_synced.json"
@@ -200,39 +228,49 @@ def mix_audio(work: Path, custom_bgm: str | None = None):
     duck = 1.0 - 0.65 * np.clip(v_env / max(float(np.percentile(v_env, 92)), 1e-4), 0.0, 1.0)
     bgm_track = bgm * duck * 0.14
 
-    # Place crisp transition SFX at scene cuts + branded intro/outro stingers
+    # Place crisp transition SFX at scene cuts + branded intro/outro stingers + impact/callout SFX
     sfx_track = np.zeros(n_total, dtype=np.float32)
     whoosh = sfx_whoosh(SR)
     pop = sfx_bamboo_pop(SR)
     ting = sfx_ting(SR)
     intro_stinger = sfx_intro_stinger(SR)
     outro_chime = sfx_outro_chime(SR)
+    boom_alert = sfx_boom_alert(SR)
+    callout_pop = sfx_callout_pop(SR)
+    cash_ping = sfx_cash_ping(SR)
     scenes = ep.get("scenes", [])
     has_intro = bool(scenes and scenes[0].get("type") == "intro")
     spoken_seen = 0
-    for i, sc in enumerate(scenes):
-        t_cut = float(sc.get("start", 0.0))
-        sc_type = sc.get("type")
-        if sc_type == "intro":
-            clip = intro_stinger
-            p = 0
-        elif sc_type == "outro_card":
-            clip = outro_chime
-            p = max(0, int((t_cut - 0.04) * SR))
-        else:
-            if spoken_seen == 0 and not has_intro:
-                clip = ting
-                p = int(0.15 * SR)
-            elif spoken_seen == 0:
-                clip = whoosh
-                p = max(0, int((t_cut - 0.08) * SR))
-            else:
-                clip = pop if spoken_seen % 2 == 1 else whoosh
-                p = max(0, int((t_cut - 0.05) * SR))
-            spoken_seen += 1
+
+    def place(clip, start_sec):
+        p = max(0, int(start_sec * SR))
         end = min(n_total, p + len(clip))
         if p < end:
             sfx_track[p:end] += clip[: end - p]
+
+    for i, sc in enumerate(scenes):
+        t_cut = float(sc.get("start", 0.0))
+        t_end = float(sc.get("end", t_cut + 5.0))
+        sc_type = sc.get("type")
+        if sc_type == "intro":
+            place(intro_stinger, 0.0)
+        elif sc_type == "outro_card":
+            place(outro_chime, t_cut - 0.04)
+        else:
+            if spoken_seen == 0 and not has_intro:
+                place(ting, 0.15)
+            elif spoken_seen == 0:
+                place(whoosh, t_cut - 0.08)
+            else:
+                place(pop if spoken_seen % 2 == 1 else whoosh, t_cut - 0.05)
+            if sc.get("impact"):
+                place(boom_alert, t_cut)
+            elif sc.get("set") == "bank_vault" and spoken_seen > 0:
+                place(cash_ping, t_cut + 0.18)
+            if sc.get("callout"):
+                t_pop = t_cut + max(0.15, (t_end - t_cut) * 0.10)
+                place(callout_pop, t_pop)
+            spoken_seen += 1
 
     mixed = np.clip(v_pad + bgm_track + sfx_track, -0.98, 0.98)
     raw_mix = work / "audio_master_raw.wav"

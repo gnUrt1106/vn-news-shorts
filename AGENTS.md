@@ -14,6 +14,7 @@
   - Include branded `type: "intro"` (`~2.2s`) and `type: "outro_card"` (`~2.8s`) scenes in episodes; write short abbreviations on board `headline`/`bullets` but full Vietnamese words in `vo` (backed by `config/tts_glossary.json`).
   - Default daily briefing length is **2–3 minutes deep-dive (`140–175s`, ~`4.200–5.250 frames @ 30fps`, ~`520–620` Vietnamese words, `10–12` short scenes)** with Số liệu → Nguyên nhân → Tác động tới ví tiền người Việt.
   - Write concrete visual-metaphor `art_prompt`s for every spoken scene (no vague rooms/lobbies, no text in generated art).
+  - Use v2 scene fields in episode JSONs so visuals stay dynamic: `set` (`cafe` | `trading_floor` | `bank_vault` | `seaport_trade` | `world_map` | `outlook_city`), `shot` (`medium` | `closeup` | `board_hero` | `low_angle` | `side_3q` | `wide_set`), `light` (`morning` | `alert_red` | `studio_blue` | `gold_warm` | `sunrise_2027`), `gesture` (`point_board` | `open_hands` | `lean_secret`), `guest` (`neighbor` | `trader` | `captain`), `impact`, `callout`, `flow_arrows`, and `map_routes`.
 - Daily 20-news + photo pipeline:
   1. Run `python3 tools/collect_news.py --limit 20 --out content/digest/YYYY-MM-DD.json` to gather 20 fresh VN economic news items and real article photo URLs.
   2. Download & normalize usable photos (`>= 480×240` -> `896×448` JPG) into `content/images/<episode_id>/<scene_id>.jpg` with `tools/collect_news.py --fetch-image ...` (or `--download-for-episode`) and set `"art_credit": "Ảnh: <Nguồn>"`.

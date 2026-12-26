@@ -1,16 +1,17 @@
-// vn_mc.js — Vietnamese "nam lất cất" 3D MC stage + episode renderer.
+// vn_mc.js — Vietnamese "nam lất cất" 3D MC stage + multi-set cinematic episode renderer.
 // Features:
+//   - 6 animated procedural 3D sets (cafe, trading_floor, bank_vault, seaport_trade, world_map, outlook_city)
+//   - Prominent animated directional arrows (curved trade-map arrows, 3D trend/lane arrows, HUD flow arrows, bouncing callout arrows)
 //   - Dynamic 512x512 CanvasTexture viseme lip-sync (closed M/B/P, AA, OO, EE) + natural blinks + head nod
-//   - Unobstructed split-card 3D news board (bright top 2:1 illustration, solid bottom Vietnamese ticker)
-//   - Animated screen-space Intro (2.2s) & Outro (2.8s) bumpers + subtle top progress/brand badge
-// Supports:
-//   mc.html?mode=viewer                         -> interactive orbit view + topic outfit switcher + mood tester
-//   mc.html?episode=2026-12-26&w=1080&h=1920    -> deterministic headless episode render for render.cjs / Colab
+//   - Supporting 3D reacting cast (neighbor, trader, captain) + MC IK gestures (point_board, open_hands, lean_secret)
+//   - 6 cinematic camera presets + ease-out burst + Dutch tilt + impact shake & comic speed lines
+//   - Unobstructed split-card 3D news board + animated Intro (2.2s) & Outro (2.8s) bumpers
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { makeStickRig } from './stickrig.js';
 import { makePost } from './post.js';
-import { buildDieuCay, buildTraDa } from './props/dieu_cay.js';
+import { buildDieuCay } from './props/dieu_cay.js';
+import { buildAllSets } from './sets.js';
 
 const Q = new URLSearchParams(location.search);
 const W = +(Q.get('w') || 1080);
@@ -23,6 +24,7 @@ const LW = 16;
 const EX = 128;
 const FONT_UI = '"VNDisplay", "Be Vietnam Pro", system-ui, sans-serif';
 const MOODS = ['deadpan', 'smug', 'talk', 'grin', 'shock', 'sigh', 'suspicious'];
+const SHOTS = ['medium', 'closeup', 'board_hero', 'low_angle', 'side_3q', 'wide_set'];
 
 // ---------- Helpers ----------
 function roundRect(g, x, y, w, h, r) {
@@ -62,6 +64,12 @@ function fitFontText(g, text, maxW, startPx, minPx, weight = 800) {
   }
   return px;
 }
+
+const smoothstep = (a, b, x) => {
+  const t = Math.max(0, Math.min(1, (x - a) / Math.max(1e-5, b - a)));
+  return t * t * (3 - 2 * t);
+};
+const lerp = (a, b, t) => a + (b - a) * t;
 
 // ---------- Expressive "nam lất cất" upper face + viseme mouths ----------
 const lidEyes = (g, yOff = 0) => {
@@ -137,13 +145,11 @@ const sweat = (g) => {
 function drawUpperFace(g, mood, blink = false) {
   switch (mood) {
     case 'smug':
-      if (blink) blinkEyes(g, -48);
-      else lidEyes(g);
+      if (blink) blinkEyes(g, -48); else lidEyes(g);
       brows(g, -0.22, -118);
       break;
     case 'talk':
-      if (blink) blinkEyes(g, -48);
-      else lidEyes(g);
+      if (blink) blinkEyes(g, -48); else lidEyes(g);
       brows(g, 0.08, -124);
       break;
     case 'grin':
@@ -158,8 +164,7 @@ function drawUpperFace(g, mood, blink = false) {
       brows(g, -0.15, -126);
       break;
     case 'shock':
-      if (blink) blinkEyes(g, -36);
-      else ringEyes(g, 16);
+      if (blink) blinkEyes(g, -36); else ringEyes(g, 16);
       brows(g, -0.55, -148, 38);
       sweat(g);
       break;
@@ -176,23 +181,15 @@ function drawUpperFace(g, mood, blink = false) {
       sweat(g);
       break;
     case 'suspicious':
-      if (blink) blinkEyes(g, -42);
-      else lidEyes(g, 6);
+      if (blink) blinkEyes(g, -42); else lidEyes(g, 6);
       g.strokeStyle = IK;
       g.lineWidth = 16;
-      g.beginPath();
-      g.moveTo(-EX - 44, -108);
-      g.lineTo(-EX + 44, -128);
-      g.stroke();
-      g.beginPath();
-      g.moveTo(EX - 44, -145);
-      g.lineTo(EX + 44, -120);
-      g.stroke();
+      g.beginPath(); g.moveTo(-EX - 44, -108); g.lineTo(-EX + 44, -128); g.stroke();
+      g.beginPath(); g.moveTo(EX - 44, -145); g.lineTo(EX + 44, -120); g.stroke();
       break;
     case 'deadpan':
     default:
-      if (blink) blinkEyes(g, -48);
-      else lidEyes(g);
+      if (blink) blinkEyes(g, -48); else lidEyes(g);
       break;
   }
 }
@@ -202,83 +199,49 @@ function drawRestingMouth(g, mood) {
   switch (mood) {
     case 'smug':
       g.lineWidth = LW;
-      g.beginPath();
-      g.moveTo(-55, 195);
-      g.quadraticCurveTo(18, 228, 78, 162);
-      g.stroke();
+      g.beginPath(); g.moveTo(-55, 195); g.quadraticCurveTo(18, 228, 78, 162); g.stroke();
       break;
     case 'talk':
       g.lineWidth = LW;
-      g.beginPath();
-      g.moveTo(-46, 186);
-      g.quadraticCurveTo(0, 204, 46, 186);
-      g.stroke();
+      g.beginPath(); g.moveTo(-46, 186); g.quadraticCurveTo(0, 204, 46, 186); g.stroke();
       break;
     case 'grin':
       g.lineWidth = 18;
-      g.beginPath();
-      g.moveTo(-78, 152);
-      g.quadraticCurveTo(0, 240, 78, 152);
-      g.stroke();
+      g.beginPath(); g.moveTo(-78, 152); g.quadraticCurveTo(0, 240, 78, 152); g.stroke();
       break;
     case 'shock':
       g.fillStyle = '#5a1e22';
       g.lineWidth = 14;
-      g.beginPath();
-      g.ellipse(0, 194, 18, 20, 0, 0, 7);
-      g.fill();
-      g.stroke();
+      g.beginPath(); g.ellipse(0, 194, 18, 20, 0, 0, 7); g.fill(); g.stroke();
       break;
     case 'sigh':
       g.lineWidth = LW;
-      g.beginPath();
-      g.moveTo(-58, 198);
-      g.quadraticCurveTo(-22, 174, 0, 198);
-      g.quadraticCurveTo(22, 220, 58, 192);
-      g.stroke();
+      g.beginPath(); g.moveTo(-58, 198); g.quadraticCurveTo(-22, 174, 0, 198); g.quadraticCurveTo(22, 220, 58, 192); g.stroke();
       break;
     case 'suspicious':
       g.lineWidth = 16;
-      g.beginPath();
-      g.moveTo(-40, 192);
-      g.lineTo(44, 184);
-      g.stroke();
+      g.beginPath(); g.moveTo(-40, 192); g.lineTo(44, 184); g.stroke();
       break;
     case 'deadpan':
     default:
       g.lineWidth = LW;
-      g.beginPath();
-      g.moveTo(-42, 185);
-      g.quadraticCurveTo(0, 165, 42, 190);
-      g.stroke();
+      g.beginPath(); g.moveTo(-42, 185); g.quadraticCurveTo(0, 165, 42, 190); g.stroke();
       break;
   }
 }
 
 function drawSpeakingMouth(g, amp, viseme) {
   const y = 188;
-  // 0: bilabial closure (M / B / P)
   if (viseme === 0) {
     g.strokeStyle = IK;
     g.lineWidth = 16;
-    g.beginPath();
-    g.moveTo(-38, y);
-    g.lineTo(38, y);
-    g.stroke();
+    g.beginPath(); g.moveTo(-38, y); g.lineTo(38, y); g.stroke();
     return;
   }
-
   let rw = 34 + 34 * amp;
   let rh = 22 + 50 * amp;
-  if (viseme === 2) {
-    // OO / U round mouth
-    rw = 20 + 24 * amp;
-    rh = 24 + 42 * amp;
-  } else if (viseme === 3) {
-    // EE / I wide flat mouth
-    rw = 42 + 36 * amp;
-    rh = 12 + 24 * amp;
-  }
+  if (viseme === 2) { rw = 20 + 24 * amp; rh = 24 + 42 * amp; }
+  else if (viseme === 3) { rw = 42 + 36 * amp; rh = 12 + 24 * amp; }
 
   g.save();
   g.beginPath();
@@ -286,9 +249,7 @@ function drawSpeakingMouth(g, amp, viseme) {
   g.fillStyle = '#5a1e22';
   g.fill();
   g.clip();
-
   if (viseme === 1) {
-    // AA: upper teeth strip + warm pink tongue arc
     if (amp > 0.28) {
       g.fillStyle = '#fffaf0';
       roundRect(g, -rw * 0.72, y - rh - 4, rw * 1.44, Math.max(12, rh * 0.42), 8);
@@ -296,12 +257,9 @@ function drawSpeakingMouth(g, amp, viseme) {
     }
     if (amp > 0.35) {
       g.fillStyle = '#d9626b';
-      g.beginPath();
-      g.ellipse(0, y + rh * 0.76, rw * 0.72, rh * 0.56, 0, 0, 7);
-      g.fill();
+      g.beginPath(); g.ellipse(0, y + rh * 0.76, rw * 0.72, rh * 0.56, 0, 0, 7); g.fill();
     }
   } else if (viseme === 3) {
-    // EE: crisp upper teeth bar across wide smile opening
     g.fillStyle = '#fffaf0';
     g.fillRect(-rw, y - rh, rw * 2, rh * 0.92);
   }
@@ -309,9 +267,7 @@ function drawSpeakingMouth(g, amp, viseme) {
 
   g.strokeStyle = IK;
   g.lineWidth = 14;
-  g.beginPath();
-  g.ellipse(0, y, rw, rh, 0, 0, 7);
-  g.stroke();
+  g.beginPath(); g.ellipse(0, y, rw, rh, 0, 0, 7); g.stroke();
 }
 
 // ---------- Split-card unobstructed 3D news board ----------
@@ -320,35 +276,26 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
   c.width = 1024;
   c.height = 640;
   const g = c.getContext('2d');
-
-  // Solid dark slate background
   g.fillStyle = '#121620';
   g.fillRect(0, 0, c.width, c.height);
 
   if (artImg) {
-    // Top unobstructed panoramic art window (100% bright, zero dark scrim!)
     const wx = 24, wy = 24, ww = 976, wh = 374;
     g.save();
-    g.beginPath();
-    g.rect(wx, wy, ww, wh);
-    g.clip();
+    g.beginPath(); g.rect(wx, wy, ww, wh); g.clip();
     const scale = Math.max(ww / artImg.width, wh / artImg.height);
     const dw = artImg.width * scale;
     const dh = artImg.height * scale;
     g.drawImage(artImg, wx + (ww - dw) / 2, wy + (wh - dh) / 2, dw, dh);
     g.restore();
 
-    // Crisp accent divider line between image and text bar
     g.fillStyle = accent;
     g.fillRect(24, 398, 976, 5);
 
-    // Compact floating top-left badge pill with soft shadow
     g.save();
     g.font = `800 28px ${FONT_UI}`;
     const bW = Math.min(720, Math.max(220, g.measureText(badge).width + 44));
-    g.shadowColor = 'rgba(0,0,0,0.45)';
-    g.shadowBlur = 12;
-    g.shadowOffsetY = 4;
+    g.shadowColor = 'rgba(0,0,0,0.45)'; g.shadowBlur = 12; g.shadowOffsetY = 4;
     g.fillStyle = accent;
     roundRect(g, 40, 38, bW, 48, 24);
     g.fill();
@@ -357,14 +304,13 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
     g.font = `800 28px ${FONT_UI}`;
     g.fillText(badge, 62, 72);
 
-    // Discreet bottom-right photo credit pill (e.g. "Ảnh: VnExpress" / "Ảnh minh họa")
     if (artCredit) {
       g.save();
       g.font = `700 20px ${FONT_UI}`;
       const creditW = Math.min(420, g.measureText(artCredit).width + 28);
       const cx = 1000 - creditW - 14;
       const cy = 354;
-      g.fillStyle = 'rgba(14, 17, 24, 0.72)';
+      g.fillStyle = 'rgba(14, 17, 24, 0.74)';
       roundRect(g, cx, cy, creditW, 34, 17);
       g.fill();
       g.fillStyle = '#ffffff';
@@ -373,16 +319,12 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
       g.restore();
     }
 
-    // Bottom clean solid dark info panel
     g.fillStyle = '#121620';
     g.fillRect(24, 403, 976, 213);
-
-    // 1-line bold headline (auto-shrinks down to 32px so it never clips)
     g.fillStyle = '#ffffff';
     fitFontText(g, headline, 930, 44, 32, 800);
     g.fillText(headline, 48, 462);
 
-    // Up to 2 crisp bullets
     bullets.slice(0, 2).forEach((b, i) => {
       const txt = `• ${b}`;
       g.fillStyle = i === 0 ? accent : '#f0f4fc';
@@ -390,7 +332,6 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
       g.fillText(txt, 52, 524 + i * 50);
     });
   } else {
-    // Clean typographic fallback card (no art image)
     g.fillStyle = accent;
     g.font = `800 34px ${FONT_UI}`;
     const badgeW = Math.max(280, g.measureText(badge).width + 54);
@@ -403,10 +344,7 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
     g.font = `800 54px ${FONT_UI}`;
     const lines = wrapText(g, headline, 900, 2);
     let y = 220;
-    for (const ln of lines) {
-      g.fillText(ln, 56, y);
-      y += 66;
-    }
+    for (const ln of lines) { g.fillText(ln, 56, y); y += 66; }
 
     y += 28;
     bullets.slice(0, 3).forEach((b, i) => {
@@ -417,7 +355,6 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
     });
   }
 
-  // Outer accent border frame
   g.strokeStyle = accent;
   g.lineWidth = 12;
   g.strokeRect(14, 14, c.width - 28, c.height - 28);
@@ -428,8 +365,143 @@ function makeNewsBoardTexture(headline, bullets = [], badge = 'BẢN TIN SÁNG',
   return t;
 }
 
-// ---------- Screen-space animated Intro / Outro bumper overlay ----------
-function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, epData, mcCfg) {
+// ---------- Lighting moods per news story ----------
+function applyLightingMood(moodName, hemi, sun, scene, post, SR) {
+  const m = moodName || 'morning';
+  if (m === 'alert_red') {
+    hemi.color.set('#ffd4c8'); hemi.groundColor.set('#3c2a3a'); hemi.intensity = 0.95;
+    sun.color.set('#ff8a6b'); sun.intensity = 2.55;
+    scene.fog.color.set('#2a181c');
+    post.grade.uniforms.uWarm.value = 0.14;
+    SR.RIM.col.value.set('#ff6b57');
+  } else if (m === 'studio_blue') {
+    hemi.color.set('#d6ecff'); hemi.groundColor.set('#283d5c'); hemi.intensity = 1.05;
+    sun.color.set('#9fd0ff'); sun.intensity = 2.45;
+    scene.fog.color.set('#142238');
+    post.grade.uniforms.uWarm.value = -0.05;
+    SR.RIM.col.value.set('#66c8ff');
+  } else if (m === 'gold_warm') {
+    hemi.color.set('#fff0cc'); hemi.groundColor.set('#5a4a35'); hemi.intensity = 1.15;
+    sun.color.set('#ffd675'); sun.intensity = 2.9;
+    scene.fog.color.set('#382b18');
+    post.grade.uniforms.uWarm.value = 0.12;
+    SR.RIM.col.value.set('#ffd45a');
+  } else if (m === 'sunrise_2027') {
+    hemi.color.set('#ffe0b8'); hemi.groundColor.set('#42527a'); hemi.intensity = 1.15;
+    sun.color.set('#ffb86b'); sun.intensity = 2.9;
+    scene.fog.color.set('#c98863');
+    post.grade.uniforms.uWarm.value = 0.11;
+    SR.RIM.col.value.set('#ffd27a');
+  } else {
+    hemi.color.set('#ffe9cc'); hemi.groundColor.set('#6a8299'); hemi.intensity = 1.15;
+    sun.color.set('#ffd29a'); sun.intensity = 2.8;
+    scene.fog.color.set('#e6c89a');
+    post.grade.uniforms.uWarm.value = 0.08;
+    SR.RIM.col.value.set('#ffc27e');
+  }
+}
+
+// ---------- MC IK gestures ----------
+function applyGesture(SR, mc, gestureName, t, amp) {
+  if (!gestureName || !mc) return;
+  try {
+    if (gestureName === 'point_board') {
+      const target = V(0.32 + Math.sin(t * 3.5) * 0.04, 1.56 + amp * 0.07, -0.08);
+      SR.limb(mc, 'RightArm', 'RightForeArm', 'RightHand', target, V(0.7, -0.4, 0.2));
+    } else if (gestureName === 'open_hands') {
+      const dy = amp * 0.06 + Math.sin(t * 2.6) * 0.03;
+      SR.limb(mc, 'LeftArm', 'LeftForeArm', 'LeftHand', V(-0.30, 1.02 + dy, 0.34), V(-0.7, -0.5, -0.1));
+      SR.limb(mc, 'RightArm', 'RightForeArm', 'RightHand', V(0.56, 1.04 - dy, 0.34), V(0.7, -0.5, -0.1));
+    } else if (gestureName === 'lean_secret') {
+      const spine = mc.bone('Spine1');
+      if (spine) spine.rotation.x += 0.08;
+    }
+  } catch {}
+}
+
+// ---------- Screen-space animated Intro / Outro / Callouts / Moving Flow Arrows ----------
+function drawComicSpeedLines(ctx, W, H, strength, color = '#ffd400') {
+  ctx.save();
+  ctx.globalAlpha = strength * 0.45;
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 5;
+  const cx = W / 2, cy = H / 2;
+  const count = 24;
+  for (let i = 0; i < count; i++) {
+    const a = (i / count) * Math.PI * 2;
+    const r0 = 390 + (i % 3) * 55;
+    const r1 = 1150;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function drawFlowArrowsBar(ctx, W, nodes, t, accent, alpha = 1) {
+  if (!Array.isArray(nodes) || nodes.length < 2 || alpha <= 0.02) return;
+  const items = nodes.slice(0, 3);
+  const bx = 34, by = 152, bw = W - 68, bh = 58;
+  ctx.save();
+  ctx.globalAlpha = alpha;
+  ctx.fillStyle = 'rgba(14, 18, 28, 0.84)';
+  roundRect(ctx, bx, by, bw, bh, 29);
+  ctx.fill();
+  ctx.strokeStyle = accent;
+  ctx.lineWidth = 2.5;
+  roundRect(ctx, bx, by, bw, bh, 29);
+  ctx.stroke();
+
+  const slotW = (bw - 24) / items.length;
+  const gapArrow = 46;
+  const pillW = slotW - gapArrow * 0.72;
+  const cy = by + bh / 2;
+
+  items.forEach((lbl, i) => {
+    const xCenter = bx + 12 + slotW * (i + 0.5);
+    const px = xCenter - pillW / 2;
+    ctx.fillStyle = i === items.length - 1 ? accent : '#222b3e';
+    roundRect(ctx, px, by + 9, pillW, bh - 18, 20);
+    ctx.fill();
+    ctx.fillStyle = i === items.length - 1 ? '#14151a' : '#f4f7fc';
+    ctx.textAlign = 'center';
+    fitFontText(ctx, lbl, pillW - 18, 24, 16, 800);
+    ctx.fillText(lbl, xCenter, cy + 8);
+
+    // Animated traveling arrow connector between pills
+    if (i < items.length - 1) {
+      const x0 = px + pillW + 4;
+      const x1 = bx + 12 + slotW * (i + 1.5) - pillW / 2 - 4;
+      const midY = cy;
+      ctx.save();
+      ctx.strokeStyle = accent;
+      ctx.lineWidth = 4;
+      ctx.setLineDash([8, 6]);
+      ctx.lineDashOffset = -t * 48;
+      ctx.beginPath(); ctx.moveTo(x0, midY); ctx.lineTo(x1 - 8, midY); ctx.stroke();
+      ctx.restore();
+
+      const prog = (t * 1.9 + i * 0.4) % 1.0;
+      const ax = lerp(x0 + 2, x1 - 4, prog);
+      ctx.save();
+      ctx.fillStyle = '#ffffff';
+      ctx.shadowColor = accent;
+      ctx.shadowBlur = 10;
+      ctx.beginPath();
+      ctx.moveTo(ax + 10, midY);
+      ctx.lineTo(ax - 7, midY - 9);
+      ctx.lineTo(ax - 3, midY);
+      ctx.lineTo(ax - 7, midY + 9);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+  });
+  ctx.restore();
+}
+
+function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, dtScene, epData, mcCfg) {
   const showTitle = epData?.show_title || mcCfg.showTitle || 'TRÀ ĐÁ KINH TẾ';
   const disclaimer = epData?.disclaimer || mcCfg.disclaimer || 'Thông tin tham khảo • Không phải lời khuyên đầu tư';
   const accent = sc.accent || '#ffd400';
@@ -443,58 +515,40 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, epData, mcCfg) {
 
     ctx.save();
     ctx.globalAlpha = alpha;
-    // Slight warm dark vignette behind card
     ctx.fillStyle = 'rgba(10, 12, 18, 0.34)';
     ctx.fillRect(0, 0, W, H);
-
     const cx = 70, cy = 540 + yOff, cw = 940, ch = 640;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)';
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetY = 12;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.55)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12;
     ctx.fillStyle = 'rgba(18, 20, 28, 0.88)';
-    roundRect(ctx, cx, cy, cw, ch, 36);
-    ctx.fill();
+    roundRect(ctx, cx, cy, cw, ch, 36); ctx.fill();
     ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 6;
-    roundRect(ctx, cx, cy, cw, ch, 36);
-    ctx.stroke();
+    ctx.strokeStyle = accent; ctx.lineWidth = 6;
+    roundRect(ctx, cx, cy, cw, ch, 36); ctx.stroke();
 
-    // Top yellow pill badge
     const badgeTxt = sc.badge || 'BẢN TIN VIỆT NAM';
     ctx.font = `800 34px ${FONT_UI}`;
     const bw = Math.min(cw - 80, Math.max(360, ctx.measureText(badgeTxt).width + 64));
     ctx.fillStyle = accent;
-    roundRect(ctx, (W - bw) / 2, cy + 56, bw, 66, 33);
-    ctx.fill();
-    ctx.fillStyle = '#14151a';
-    ctx.textAlign = 'center';
+    roundRect(ctx, (W - bw) / 2, cy + 56, bw, 66, 33); ctx.fill();
+    ctx.fillStyle = '#14151a'; ctx.textAlign = 'center';
     ctx.fillText(badgeTxt, W / 2, cy + 101);
 
-    // Big channel brand title
     ctx.save();
-    ctx.shadowColor = 'rgba(255, 212, 0, 0.38)';
-    ctx.shadowBlur = 22;
+    ctx.shadowColor = 'rgba(255, 212, 0, 0.38)'; ctx.shadowBlur = 22;
     ctx.fillStyle = '#ffffff';
     fitFontText(ctx, showTitle, cw - 80, 84, 52, 800);
     ctx.fillText(showTitle, W / 2, cy + 235);
     ctx.restore();
 
-    // Animated expanding gold underline bar
     const barW = 560 * Math.min(1, u / 0.45);
     ctx.fillStyle = accent;
-    roundRect(ctx, (W - barW) / 2, cy + 266, barW, 10, 5);
-    ctx.fill();
+    roundRect(ctx, (W - barW) / 2, cy + 266, barW, 10, 5); ctx.fill();
 
-    // Subtitle headline (wrapped max 2 lines)
-    ctx.fillStyle = accent;
-    ctx.font = `800 42px ${FONT_UI}`;
-    const subLines = wrapText(ctx, sc.headline || '', cw - 96, 2);
-    subLines.forEach((ln, idx) => {
+    ctx.fillStyle = accent; ctx.font = `800 42px ${FONT_UI}`;
+    wrapText(ctx, sc.headline || '', cw - 96, 2).forEach((ln, idx) => {
       ctx.fillText(ln, W / 2, cy + 350 + idx * 54);
     });
 
-    // Topic pills row
     const pills = (sc.bullets || []).slice(0, 3);
     if (pills.length) {
       ctx.font = `800 30px ${FONT_UI}`;
@@ -506,28 +560,15 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, epData, mcCfg) {
         let px = (W - totalRowW) / 2;
         pills.forEach((p, idx) => {
           ctx.fillStyle = '#252a38';
-          roundRect(ctx, px, py, widths[idx], 60, 30);
-          ctx.fill();
-          ctx.strokeStyle = 'rgba(255, 212, 0, 0.45)';
-          ctx.lineWidth = 2;
-          roundRect(ctx, px, py, widths[idx], 60, 30);
-          ctx.stroke();
+          roundRect(ctx, px, py, widths[idx], 60, 30); ctx.fill();
+          ctx.strokeStyle = 'rgba(255, 212, 0, 0.45)'; ctx.lineWidth = 2;
+          roundRect(ctx, px, py, widths[idx], 60, 30); ctx.stroke();
           ctx.fillStyle = '#ffffff';
           ctx.fillText(p, px + widths[idx] / 2, py + 41);
           px += widths[idx] + gap;
         });
-      } else {
-        pills.forEach((p, idx) => {
-          const pw = Math.min(cw - 120, widths[idx]);
-          ctx.fillStyle = '#252a38';
-          roundRect(ctx, (W - pw) / 2, py - 50 + idx * 62, pw, 52, 26);
-          ctx.fill();
-          ctx.fillStyle = '#ffffff';
-          ctx.fillText(p, W / 2, py - 14 + idx * 62);
-        });
       }
     }
-
     ctx.restore();
     return;
   }
@@ -541,38 +582,25 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, epData, mcCfg) {
     ctx.globalAlpha = easeOut;
     ctx.fillStyle = 'rgba(10, 12, 18, 0.42)';
     ctx.fillRect(0, 0, W, H);
-
     const cx = 70, cy = 500 + yOff, cw = 940, ch = 760;
-    ctx.shadowColor = 'rgba(0, 0, 0, 0.58)';
-    ctx.shadowBlur = 32;
-    ctx.shadowOffsetY = 12;
+    ctx.shadowColor = 'rgba(0, 0, 0, 0.58)'; ctx.shadowBlur = 32; ctx.shadowOffsetY = 12;
     ctx.fillStyle = 'rgba(18, 20, 28, 0.90)';
-    roundRect(ctx, cx, cy, cw, ch, 36);
-    ctx.fill();
+    roundRect(ctx, cx, cy, cw, ch, 36); ctx.fill();
     ctx.shadowColor = 'transparent';
-    ctx.strokeStyle = accent;
-    ctx.lineWidth = 6;
-    roundRect(ctx, cx, cy, cw, ch, 36);
-    ctx.stroke();
+    ctx.strokeStyle = accent; ctx.lineWidth = 6;
+    roundRect(ctx, cx, cy, cw, ch, 36); ctx.stroke();
 
     ctx.textAlign = 'center';
-    // Brand header
-    ctx.fillStyle = accent;
-    ctx.font = `800 44px ${FONT_UI}`;
+    ctx.fillStyle = accent; ctx.font = `800 44px ${FONT_UI}`;
     ctx.fillText(showTitle, W / 2, cy + 96);
-
     ctx.fillStyle = 'rgba(255, 212, 0, 0.65)';
     ctx.fillRect(W / 2 - 140, cy + 124, 280, 4);
 
-    // Big question CTA
-    ctx.fillStyle = '#ffffff';
-    ctx.font = `800 56px ${FONT_UI}`;
-    const qLines = wrapText(ctx, sc.headline || 'BẠN NGHĨ SAO?', cw - 96, 2);
-    qLines.forEach((ln, idx) => {
+    ctx.fillStyle = '#ffffff'; ctx.font = `800 56px ${FONT_UI}`;
+    wrapText(ctx, sc.headline || 'BẠN NGHĨ SAO?', cw - 96, 2).forEach((ln, idx) => {
       ctx.fillText(ln, W / 2, cy + 230 + idx * 72);
     });
 
-    // Two bright CTA pills
     const ctas = (sc.bullets && sc.bullets.length ? sc.bullets : [
       'Bình luận ý kiến bên dưới',
       'Follow nghe tin VN mỗi sáng',
@@ -581,29 +609,29 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, epData, mcCfg) {
       const py = cy + 410 + idx * 108;
       const pw = cw - 110;
       ctx.fillStyle = idx === 0 ? accent : '#252a38';
-      roundRect(ctx, (W - pw) / 2, py, pw, 84, 42);
-      ctx.fill();
+      roundRect(ctx, (W - pw) / 2, py, pw, 84, 42); ctx.fill();
       if (idx !== 0) {
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)';
-        ctx.lineWidth = 3;
-        roundRect(ctx, (W - pw) / 2, py, pw, 84, 42);
-        ctx.stroke();
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.25)'; ctx.lineWidth = 3;
+        roundRect(ctx, (W - pw) / 2, py, pw, 84, 42); ctx.stroke();
       }
       ctx.fillStyle = idx === 0 ? '#14151a' : '#ffffff';
       fitFontText(ctx, txt, pw - 54, 34, 26, 800);
       ctx.fillText(txt, W / 2, py + 54);
     });
 
-    // Bottom legal disclaimer
     ctx.fillStyle = '#b8c0d4';
     fitFontText(ctx, disclaimer, cw - 80, 24, 18, 700);
     ctx.fillText(disclaimer, W / 2, cy + ch - 44);
-
     ctx.restore();
     return;
   }
 
-  // Normal news scenes: thin golden top progress bar + compact top-left channel tag
+  // Impact comic radial speed lines on dramatic beats
+  if (sc.impact && dtScene < 0.36) {
+    drawComicSpeedLines(ctx, W, H, 1 - dtScene / 0.36, accent);
+  }
+
+  // Top progress bar + compact brand pill
   ctx.save();
   const prog = totalDur > 0 ? Math.min(1, Math.max(0, t / totalDur)) : 0;
   ctx.fillStyle = 'rgba(255, 255, 255, 0.16)';
@@ -612,109 +640,66 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, epData, mcCfg) {
   ctx.fillRect(0, 0, W * prog, 8);
 
   ctx.font = `800 24px ${FONT_UI}`;
-  const tagW = Math.min(480, ctx.measureText(showTitle).width + 62);
-  ctx.fillStyle = 'rgba(18, 20, 28, 0.68)';
-  roundRect(ctx, 34, 34, tagW, 48, 24);
-  ctx.fill();
+  const tagW = Math.min(440, ctx.measureText(showTitle).width + 58);
+  ctx.fillStyle = 'rgba(18, 20, 28, 0.72)';
+  roundRect(ctx, 34, 30, tagW, 46, 23); ctx.fill();
   ctx.fillStyle = accent;
-  ctx.beginPath();
-  ctx.arc(60, 58, 8, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.fillStyle = '#ffffff';
-  ctx.textAlign = 'left';
-  ctx.fillText(showTitle, 78, 67);
+  ctx.beginPath(); ctx.arc(58, 53, 8, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'left';
+  ctx.fillText(showTitle, 76, 62);
   ctx.restore();
-}
 
-// ---------- 3D Set ----------
-function buildVNSet(scene) {
-  const G = new THREE.Group();
-  scene.add(G);
+  // Kinetic Stat Callout pill (upper-right safe zone, bouncing directional arrow!)
+  if (sc.callout && u >= 0.08 && u <= 0.88) {
+    const enter = Math.min(1, (u - 0.08) / 0.08);
+    const exit = u > 0.80 ? (u - 0.80) / 0.08 : 0;
+    const pop = (1 - Math.pow(1 - enter, 3)) * (1 - exit * exit);
+    const trend = sc.callout.trend || 'neutral';
+    const tCol = trend === 'up' ? '#2ee58d' : trend === 'down' ? '#ff5b4d' : '#ffd400';
+    const arrowGlyph = trend === 'up' ? '▲' : trend === 'down' ? '▼' : '●';
+    const bounceY = trend === 'neutral' ? 0 : Math.sin(t * 7.5) * 6 * (trend === 'up' ? -1 : 1);
 
-  const fc = document.createElement('canvas');
-  fc.width = fc.height = 256;
-  const fg = fc.getContext('2d');
-  for (let y = 0; y < 4; y++) {
-    for (let x = 0; x < 4; x++) {
-      fg.fillStyle = (x + y) % 2 === 0 ? '#c8a982' : '#b8946d';
-      fg.fillRect(x * 64, y * 64, 64, 64);
-      fg.strokeStyle = 'rgba(75,50,25,0.22)';
-      fg.lineWidth = 2;
-      fg.strokeRect(x * 64, y * 64, 64, 64);
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, pop);
+    const cw = 360, ch = 108;
+    const cx = W - cw - 34 + (1 - enter) * 60;
+    const cy = 26;
+    ctx.shadowColor = 'rgba(0,0,0,0.45)'; ctx.shadowBlur = 18; ctx.shadowOffsetY = 6;
+    ctx.fillStyle = 'rgba(14, 18, 28, 0.88)';
+    roundRect(ctx, cx, cy, cw, ch, 24); ctx.fill();
+    ctx.shadowColor = 'transparent';
+    ctx.strokeStyle = tCol; ctx.lineWidth = 4;
+    roundRect(ctx, cx, cy, cw, ch, 24); ctx.stroke();
+
+    // Animated bouncing trend arrow on left inside pill
+    ctx.fillStyle = tCol;
+    ctx.font = `800 44px ${FONT_UI}`;
+    ctx.textAlign = 'center';
+    ctx.fillText(arrowGlyph, cx + 44, cy + 68 + bounceY);
+
+    ctx.textAlign = 'left';
+    ctx.fillStyle = '#ffffff';
+    fitFontText(ctx, String(sc.callout.value || ''), cw - 92, 42, 26, 800);
+    ctx.fillText(String(sc.callout.value || ''), cx + 78, cy + 56);
+
+    ctx.fillStyle = tCol;
+    fitFontText(ctx, String(sc.callout.label || '').toUpperCase(), cw - 92, 20, 14, 800);
+    ctx.fillText(String(sc.callout.label || '').toUpperCase(), cx + 78, cy + 88);
+    ctx.restore();
+  }
+
+  // Animated cause-effect flow arrows bar (cleanly above 3D board; fades during board_hero zoom)
+  if (sc.flow_arrows) {
+    let flowAlpha = 1.0;
+    if (sc.shot === 'board_hero') {
+      flowAlpha = u < 0.14 ? 1 - u / 0.14 : u > 0.78 ? (u - 0.78) / 0.22 : 0.18;
     }
+    drawFlowArrowsBar(ctx, W, sc.flow_arrows, t, accent, flowAlpha);
   }
-  const fTex = new THREE.CanvasTexture(fc);
-  fTex.wrapS = fTex.wrapT = THREE.RepeatWrapping;
-  fTex.repeat.set(6, 5);
-  fTex.colorSpace = THREE.SRGBColorSpace;
-
-  const box = (w, h, d, mat, x, y, z, cast = false) => {
-    const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat);
-    m.position.set(x, y, z);
-    m.castShadow = cast;
-    m.receiveShadow = true;
-    G.add(m);
-    return m;
-  };
-  const std = (color, rough = 0.78) => new THREE.MeshStandardMaterial({ color, roughness: rough });
-
-  // Room shell
-  box(14, 0.1, 14, new THREE.MeshStandardMaterial({ map: fTex, roughness: 0.55 }), 0, -0.05, 0);
-  // Warm Hanoi-yellow back wall + muted teal wainscot
-  box(14, 3.3, 0.2, std('#e3b85e', 0.85), 0, 2.55, -3.2);
-  box(14, 1.0, 0.24, std('#3f6c64', 0.8), 0, 0.5, -3.18);
-  box(0.2, 4.4, 14, std('#d8aa54', 0.85), -6.5, 2.2, 0);
-  box(0.2, 4.4, 14, std('#d8aa54', 0.85), 6.5, 2.2, 0);
-  box(14, 0.1, 14, std('#f7f0e2', 0.9), 0, 4.35, 0);
-
-  // Wooden window frame on left wall showing warm sky glow
-  const sky = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.6, 2.0),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(1.05, 0.86, 0.62) })
-  );
-  sky.position.set(-2.85, 2.2, -3.05);
-  G.add(sky);
-  box(2.75, 0.12, 0.16, std('#5c3d24'), -2.85, 3.22, -3.04);
-  box(2.75, 0.12, 0.16, std('#5c3d24'), -2.85, 1.18, -3.04);
-  box(0.12, 2.1, 0.16, std('#5c3d24'), -4.18, 2.2, -3.04);
-  box(0.12, 2.1, 0.16, std('#5c3d24'), -1.52, 2.2, -3.04);
-  box(0.08, 2.0, 0.12, std('#5c3d24'), -2.85, 2.2, -3.03);
-
-  // Side sidewalk low stool / table ("bàn trà đá") with iced tea
-  const tableTop = box(0.62, 0.05, 0.48, std('#7a5330', 0.65), -0.58, 0.56, -0.05, true);
-  for (const [lx, lz] of [[-0.25, -0.18], [0.25, -0.18], [-0.25, 0.18], [0.25, 0.18]]) {
-    box(0.05, 0.56, 0.05, std('#5a3b20', 0.72), -0.58 + lx, 0.28, -0.05 + lz, true);
-  }
-  const tea = buildTraDa();
-  tea.position.set(-0.54, 0.585, -0.02);
-  G.add(tea);
-
-  // In-world news board centered ABOVE the MC's head for clean 9:16 framing
-  const boardMesh = new THREE.Mesh(
-    new THREE.PlaneGeometry(2.12, 1.32),
-    new THREE.MeshBasicMaterial({ map: makeNewsBoardTexture('Đang tải bản tin...') })
-  );
-  boardMesh.position.set(0.0, 2.48, -1.78);
-  boardMesh.rotation.y = 0;
-  G.add(boardMesh);
-  const frame = box(2.24, 1.44, 0.06, std('#2a1612', 0.6), 0.0, 2.48, -1.82, true);
-  frame.rotation.y = 0;
-
-  // Standing lamp prop behind left for warm depth
-  const pole = box(0.04, 1.8, 0.04, std('#3a2a1e', 0.6), -1.75, 0.9, -1.8, true);
-  const shade = new THREE.Mesh(
-    new THREE.CylinderGeometry(0.16, 0.28, 0.26, 20),
-    new THREE.MeshStandardMaterial({ color: '#f2c86b', emissive: '#e09d38', emissiveIntensity: 0.45 })
-  );
-  shade.position.set(-1.75, 1.85, -1.8);
-  G.add(shade);
-  void tableTop; void pole;
-
-  return { group: G, boardMesh };
 }
 
+// ---------- Main boot ----------
 (async () => {
-  // Ensure Vietnamese display font is loaded before rendering any CanvasTexture / HUD
   try {
     await document.fonts.load(`800 48px "VNDisplay"`);
     await document.fonts.ready;
@@ -734,15 +719,13 @@ function buildVNSet(scene) {
   renderer.toneMappingExposure = 0.56;
   document.body.appendChild(renderer.domElement);
 
-  // Offscreen 2D composite canvas (Three.js frame + animated Intro/Outro & brand HUD)
   const outCanvas = document.createElement('canvas');
-  outCanvas.width = W;
-  outCanvas.height = H;
+  outCanvas.width = W; outCanvas.height = H;
   const outCtx = outCanvas.getContext('2d');
 
   const scene = new THREE.Scene();
   scene.background = new THREE.Color('#1d1917');
-  scene.fog = new THREE.Fog('#e6c89a', 9, 24);
+  scene.fog = new THREE.Fog('#e6c89a', 9, 26);
 
   const camera = new THREE.PerspectiveCamera(44, W / H, 0.08, 60);
   camera.position.set(0.0, 1.56, 3.85);
@@ -772,10 +755,27 @@ function buildVNSet(scene) {
   const SR = await makeStickRig(scene, './assets/rigs/Xbot.glb');
   SR.setInkRes(W, H);
 
-  // Reusable dynamic 512x512 face texture for crisp syllable/viseme lip-sync & blinks
+  // Build all 6 animated 3D sets
+  const stageSets = buildAllSets(scene);
+
+  // Shared 3D news board centered above MC head
+  const boardMesh = new THREE.Mesh(
+    new THREE.PlaneGeometry(2.12, 1.32),
+    new THREE.MeshBasicMaterial({ map: makeNewsBoardTexture('Đang tải bản tin...') })
+  );
+  boardMesh.position.set(0.0, 2.48, -1.78);
+  scene.add(boardMesh);
+  const boardFrame = new THREE.Mesh(
+    new THREE.BoxGeometry(2.24, 1.44, 0.06),
+    new THREE.MeshStandardMaterial({ color: '#2a1612', roughness: 0.6 })
+  );
+  boardFrame.position.set(0.0, 2.48, -1.82);
+  boardFrame.castShadow = true;
+  scene.add(boardFrame);
+
+  // Dynamic 512x512 face texture for MC viseme lip-sync & blinks
   const faceCanvas = document.createElement('canvas');
-  faceCanvas.width = 512;
-  faceCanvas.height = 512;
+  faceCanvas.width = 512; faceCanvas.height = 512;
   const faceCtx = faceCanvas.getContext('2d');
   const dynamicFaceTex = new THREE.CanvasTexture(faceCanvas);
   dynamicFaceTex.colorSpace = THREE.SRGBColorSpace;
@@ -796,42 +796,37 @@ function buildVNSet(scene) {
     faceCtx.lineCap = 'round';
     faceCtx.lineJoin = 'round';
     drawUpperFace(faceCtx, safeMood, blink);
-    if (ampBin === 0) {
-      drawRestingMouth(faceCtx, safeMood);
-    } else {
-      drawSpeakingMouth(faceCtx, ampBin / 8, viseme);
-    }
+    if (ampBin === 0) drawRestingMouth(faceCtx, safeMood);
+    else drawSpeakingMouth(faceCtx, ampBin / 8, viseme);
     faceCtx.restore();
     dynamicFaceTex.needsUpdate = true;
   }
 
-  const stage = buildVNSet(scene);
+  // Static guest face texture helper
+  function makeGuestFaceTex(mood) {
+    const c = document.createElement('canvas');
+    c.width = 512; c.height = 512;
+    const g = c.getContext('2d');
+    g.save();
+    g.translate(256, 248);
+    g.scale(0.7, 0.6);
+    g.lineCap = 'round';
+    g.lineJoin = 'round';
+    drawUpperFace(g, mood, false);
+    drawRestingMouth(g, mood);
+    g.restore();
+    const tex = new THREE.CanvasTexture(c);
+    tex.colorSpace = THREE.SRGBColorSpace;
+    tex.anisotropy = 8;
+    return tex;
+  }
 
   const baseRig = {
-    headCol: '#ffffff',
-    headR: 0.30,
-    bodyW: 0.82,
-    headInk: 0.004,
-    headInkClean: true,
-    inkPx: 4.5,
-    headLift: 0.78,
-    headFwd: 0.55,
-    flatHead: true,
-    headShape: 'rround',
-    roundBottom: true,
-    limbK: 0.6,
-    head: 'ball',
-    face: () => {},
-    rick: true,
-    shoe: '#111',
-    sole: '#111',
-    armCol: '#3a2418',
-    legCol: '#2b2230',
-    shoeCol: '#3a2b26',
-    flatCloth: true,
-    noodle: true,
-    mitten: true,
-    capBack: true,
+    headCol: '#ffffff', headR: 0.30, bodyW: 0.82, headInk: 0.004, headInkClean: true,
+    inkPx: 4.5, headLift: 0.78, headFwd: 0.55, flatHead: true, headShape: 'rround',
+    roundBottom: true, limbK: 0.6, head: 'ball', face: () => {}, rick: true,
+    shoe: '#111', sole: '#111', armCol: '#3a2418', legCol: '#2b2230', shoeCol: '#3a2b26',
+    flatCloth: true, noodle: true, mitten: true, capBack: true,
   };
 
   let currentTopic = epData?.topic || Q.get('topic') || mcCfg.defaultTopic;
@@ -856,16 +851,11 @@ function buildVNSet(scene) {
     const outfit = mcCfg.outfits[topicKey] || mcCfg.outfits[mcCfg.defaultTopic];
     mc = SR.build({
       ...baseRig,
-      jacket: outfit.jacket,
-      jacket2: outfit.jacket2,
-      pattern: outfit.pattern || null,
-      details: outfit.details || ['polo'],
-      collarCol: outfit.collarCol || '#ffffff',
-      tieCol: outfit.tieCol || '#c8352f',
-      hankyCol: outfit.hankyCol || '#f2cf2c',
-      logoCol: outfit.logoCol || '#ffd400',
-      hat: outfit.hat ?? mcCfg.defaultHat,
-      hatCol: outfit.hatCol || '#d93a2b',
+      jacket: outfit.jacket, jacket2: outfit.jacket2,
+      pattern: outfit.pattern || null, details: outfit.details || ['polo'],
+      collarCol: outfit.collarCol || '#ffffff', tieCol: outfit.tieCol || '#c8352f',
+      hankyCol: outfit.hankyCol || '#f2cf2c', logoCol: outfit.logoCol || '#ffd400',
+      hat: outfit.hat ?? mcCfg.defaultHat, hatCol: outfit.hatCol || '#d93a2b',
       capBack: outfit.capBack ?? true,
     }, V(0.14, 0.0, 0.05), -0.06);
 
@@ -877,7 +867,6 @@ function buildVNSet(scene) {
     }
     setMood(currentMood);
 
-    // Signature điếu cày prop resting prominently beside iced-tea table or in hand
     dieuCayProp = buildDieuCay({ height: 0.78, radius: 0.032, withStand: true });
     if (mcCfg.dieuCayPlacement === 'hand') {
       const rightHand = mc.bone('RightHand');
@@ -891,22 +880,39 @@ function buildVNSet(scene) {
     }
   }
 
+  // Supporting 3D cast (hidden by default, activated per scene via sc.guest)
+  const guestFaces = Object.fromEntries(MOODS.map((m) => [m, makeGuestFaceTex(m)]));
+  const guestPresets = {
+    neighbor: { jacket: '#e07a2e', jacket2: '#b85c1b', pattern: ['plaid', '#c46822'], details: ['polo'], hat: 'nonla', hatCol: '#e3cf98', capBack: false },
+    trader: { jacket: '#23324d', jacket2: '#182338', pattern: ['pinstripe', '#354b70'], details: ['tie', 'vestBtn'], tieCol: '#ff4d5a', glasses: true, hat: 'cap', hatCol: '#1f293b', capBack: true },
+    captain: { jacket: '#e8b620', jacket2: '#b58a0e', details: ['hoodie'], hat: 'cap', hatCol: '#1f2430', capBack: false },
+  };
+  const guests = {};
+  const setGuestVisible = (g, visible) => {
+    if (!g) return;
+    g.root.visible = visible;
+    g.dyn?.forEach((d) => { if (d.mesh?.parent) d.mesh.parent.visible = visible; });
+    if (g._nd) Object.values(g._nd).forEach((n) => { n.m.visible = visible; });
+  };
+  Object.entries(guestPresets).forEach(([k, cfg]) => {
+    const g = SR.build({ ...baseRig, ...cfg }, V(-0.84, 0.0, -0.25), 0.42);
+    g.root.scale.setScalar(0.80);
+    g.root.rotation.order = 'YXZ';
+    if (g.faceMesh) {
+      g.faceMesh.material.map = guestFaces.suspicious;
+      g.faceMesh.material.needsUpdate = true;
+    }
+    setGuestVisible(g, false);
+    guests[k] = g;
+  });
+
   spawnMC(currentTopic);
 
   const scenes = epData?.scenes || [
     {
-      start: 0, end: 4, mood: 'smug', clip: 'agree',
-      headline: 'BẢN TIN ĐẦU NGÀY • DEMO',
-      bullets: ['MC Nam Lất Cất 3D', 'Điếu cày signature'],
-      badge: 'TRÀ ĐÁ KINH TẾ',
-      cam: [[0.0, 1.58, 3.95], [0.0, 1.52, -0.45], 44],
-    },
-    {
-      start: 4, end: 8, mood: 'shock', clip: 'headShake',
-      headline: 'VÍ TIỀN CÓ BIẾN ĐỘNG!',
-      bullets: ['VN-Index / Bank / Tỷ giá', 'Render GPU Colab Pro'],
-      badge: 'HOT TAKE',
-      cam: [[-0.25, 1.48, 3.72], [0.02, 1.50, -0.45], 43],
+      start: 0, end: 4, mood: 'smug', clip: 'agree', set: 'cafe', shot: 'medium',
+      headline: 'BẢN TIN ĐẦU NGÀY • DEMO', bullets: ['MC Nam Lất Cất 3D', '6 bối cảnh + mũi tên động'],
+      badge: 'TRÀ ĐÁ KINH TẾ', cam: [[0.0, 1.58, 3.95], [0.0, 1.52, -0.45], 44],
     },
   ];
   const TOTAL_DUR = epData?.duration || scenes[scenes.length - 1].end;
@@ -914,7 +920,6 @@ function buildVNSet(scene) {
   const VIS = Array.isArray(epData?.vis) ? epData.vis : null;
   const LIP_HZ = Number(epData?.lip_hz || 30);
 
-  // Preload all scene editorial illustrations
   const artCache = {};
   await Promise.all(
     scenes.filter((s) => s.art).map((s) => new Promise((resolve) => {
@@ -926,18 +931,52 @@ function buildVNSet(scene) {
     }))
   );
 
+  let activeSetName = '';
+  let activeLightName = '';
+
   function renderAt(t) {
     let sc = scenes[0];
-    for (const s of scenes) {
-      if (t >= s.start) sc = s;
-    }
-    const u = Math.min(1, Math.max(0, (t - sc.start) / Math.max(0.01, sc.end - sc.start)));
+    for (const s of scenes) { if (t >= s.start) sc = s; }
+    const dtScene = Math.max(0, t - sc.start);
+    const u = Math.min(1, dtScene / Math.max(0.01, sc.end - sc.start));
     const isBumper = sc.type === 'intro' || sc.type === 'outro_card';
 
-    // Real voice-driven syllable amp + Vietnamese vowel viseme + natural blink
+    // 1. Switch 3D set + lighting mood + điếu cày placement
+    const wantedSet = sc.set || 'cafe';
+    if (wantedSet !== activeSetName) {
+      activeSetName = stageSets.setActive(wantedSet);
+    }
+    stageSets.update(activeSetName, t, sc);
+    if (dieuCayProp && mcCfg.dieuCayPlacement !== 'hand') {
+      dieuCayProp.visible = activeSetName === 'cafe' || activeSetName === 'outlook_city';
+    }
+    const wantedLight = sc.light || 'morning';
+    if (wantedLight !== activeLightName) {
+      activeLightName = wantedLight;
+      applyLightingMood(wantedLight, hemi, sun, scene, post, SR);
+    }
+
+    // 2. Supporting guest toggle & pose
+    const activeGuestKey = sc.guest && guests[sc.guest] ? sc.guest : null;
+    Object.entries(guests).forEach(([k, g]) => {
+      const vis = k === activeGuestKey;
+      if (g.root.visible !== vis) setGuestVisible(g, vis);
+      if (vis) {
+        const gm = sc.guest_mood || 'suspicious';
+        if (g.faceMesh && g.faceMesh.material.map !== guestFaces[gm]) {
+          g.faceMesh.material.map = guestFaces[gm] || guestFaces.suspicious;
+          g.faceMesh.material.needsUpdate = true;
+        }
+        const gClip = SR.CLIPS[sc.guest_clip] ? sc.guest_clip : 'idle';
+        SR.clipAt(g, gClip, t * 0.85);
+        g.root.rotation.y = 0.42 + Math.sin(t * 1.1) * 0.06;
+        SR.updateLimbs(g);
+      }
+    });
+
+    // 3. Real voice-driven viseme lip-sync + natural blink
     const baseMood = sc.mood || 'deadpan';
-    let amp = 0;
-    let vis = 0;
+    let amp = 0, vis = 0;
     if (!isBumper && LIP && LIP.length) {
       const idx = Math.min(LIP.length - 1, Math.max(0, Math.floor(t * LIP_HZ)));
       amp = Number(LIP[idx]) || 0;
@@ -947,54 +986,97 @@ function buildVNSet(scene) {
     const isBlink = baseMood !== 'grin' && baseMood !== 'sigh' && blinkCycle > 3.55 && blinkCycle < 3.67;
     updateFaceTexture(baseMood, amp, vis, isBlink);
 
-    // Update 3D news board (keep previous headline on outro_card if board art missing)
+    // 4. Update 3D news board
     const boardKey = `${sc.headline}|${sc.art || ''}|${sc.badge || ''}|${sc.art_credit || ''}`;
-    if (stage.boardMesh.userData.lastTitle !== boardKey) {
-      stage.boardMesh.userData.lastTitle = boardKey;
-      stage.boardMesh.material.map?.dispose();
-      stage.boardMesh.material.map = makeNewsBoardTexture(
-        sc.headline || '',
-        sc.bullets || [],
-        sc.badge || 'BẢN TIN SÁNG',
-        sc.accent || '#ffd400',
-        sc.art ? artCache[sc.art] || null : null,
-        sc.art_credit || ''
+    if (boardMesh.userData.lastTitle !== boardKey) {
+      boardMesh.userData.lastTitle = boardKey;
+      boardMesh.material.map?.dispose();
+      boardMesh.material.map = makeNewsBoardTexture(
+        sc.headline || '', sc.bullets || [], sc.badge || 'BẢN TIN SÁNG',
+        sc.accent || '#ffd400', sc.art ? artCache[sc.art] || null : null, sc.art_credit || ''
       );
-      stage.boardMesh.material.needsUpdate = true;
+      boardMesh.material.needsUpdate = true;
     }
 
-    // Drive Mixamo clip deterministically (independent of 30fps vs 60fps!)
+    // 5. MC Mixamo clip + subtle sway + IK gesture + speech head nod
     const clipName = SR.CLIPS[sc.clip] ? sc.clip : 'idle';
     SR.clipAt(mc, clipName, t * 0.9);
     mc.root.rotation.y = -0.06 + Math.sin(t * 1.4) * 0.08;
     if (mc?.head) mc.head.rotation.x = amp * 0.045 * Math.sin(t * 14.0);
+    if (!isBumper && sc.gesture) applyGesture(SR, mc, sc.gesture, t, amp);
     SR.updateLimbs(mc);
 
-    // Dynamic camera moves (push-in on Intro, pull-out on Outro, gentle drift during body)
-    const [p0, tgt, fov] = sc.cam || [[0.0, 1.56, 3.85], [0.0, 1.50, -0.45], 44];
-    let camZ = p0[2] - u * 0.18;
-    let camFov = fov - u * 1.4;
+    // 6. Dynamic camera presets + RicksClips ease-out burst + Dutch tilt + impact shake
+    const burst = Math.pow(1 - Math.min(1, dtScene / 0.35), 3);
+    const shot = sc.shot || 'medium';
+    const baseCam = sc.cam || [[0.0, 1.56, 3.85], [0.0, 1.50, -0.45], 44];
+    let p = [...baseCam[0]];
+    let tgt = [...baseCam[1]];
+    let fov = baseCam[2];
+    let tilt = 0;
+
     if (sc.type === 'intro') {
-      camZ = p0[2] + (1 - u) * 0.95;
-      camFov = fov + (1 - u) * 7;
+      p = [0.0, 1.62, 4.35 + (1 - u) * 0.85];
+      tgt = [0.0, 1.52, -0.45];
+      fov = 46 + (1 - u) * 6;
     } else if (sc.type === 'outro_card') {
-      camZ = p0[2] + u * 0.65;
-      camFov = fov + u * 4;
+      p = [0.0, 1.60, 4.05 + u * 0.65];
+      tgt = [0.0, 1.52, -0.45];
+      fov = 45 + u * 4;
+    } else if (shot === 'closeup') {
+      p = [0.12 + burst * 0.14, 1.38, 2.38 + burst * 0.55 - u * 0.16];
+      tgt = [0.12, 1.28, 0.02];
+      fov = 36 - u * 1.2;
+      tilt = sc.tilt ?? 0.055;
+    } else if (shot === 'board_hero') {
+      const kIn = smoothstep(0.08, 0.22, u);
+      const kOut = smoothstep(0.76, 0.90, u);
+      const k = kIn * (1 - kOut);
+      p = [
+        lerp(baseCam[0][0], Math.sin(u * Math.PI * 2) * 0.08, k),
+        lerp(baseCam[0][1], 2.46, k),
+        lerp(baseCam[0][2], 2.35, k),
+      ];
+      tgt = [0.0, lerp(baseCam[1][1], 2.46, k), lerp(baseCam[1][2], -1.78, k)];
+      fov = lerp(baseCam[2], 50, k);
+    } else if (shot === 'low_angle') {
+      p = [-0.24, 0.88 + burst * 0.12, 3.40 - u * 0.20];
+      tgt = [0.02, 1.62, -0.55];
+      fov = 46;
+      tilt = sc.tilt ?? -0.025;
+    } else if (shot === 'side_3q') {
+      const sx = activeGuestKey ? -0.95 : 1.08;
+      p = [sx + Math.sin(t * 0.5) * 0.08, 1.50, 3.55 + burst * 0.35 - u * 0.18];
+      tgt = [activeGuestKey ? -0.18 : 0.0, 1.48, -0.45];
+      fov = 44;
+    } else if (shot === 'wide_set') {
+      p = [Math.sin(t * 0.45) * 0.22, 1.68, 4.60 + burst * 0.35 - u * 0.22];
+      tgt = [0.0, 1.60, -0.75];
+      fov = 48;
+    } else {
+      p[0] += Math.sin(t * 0.7) * 0.07;
+      p[1] += Math.sin(t * 0.45) * 0.03;
+      p[2] += burst * 0.28 - u * 0.18;
+      fov = fov - u * 1.4;
     }
-    camera.fov = camFov;
+
+    if (sc.impact && dtScene < 0.28) {
+      const s = 1 - dtScene / 0.28;
+      p[0] += Math.sin(dtScene * 95) * 0.04 * s;
+      p[1] += Math.cos(dtScene * 110) * 0.03 * s;
+    }
+
+    camera.fov = fov;
     camera.updateProjectionMatrix();
-    camera.position.set(
-      p0[0] + Math.sin(t * 0.7) * 0.07,
-      p0[1] + Math.sin(t * 0.45) * 0.03,
-      camZ
-    );
+    camera.position.set(p[0], p[1], p[2]);
     camera.lookAt(tgt[0], tgt[1], tgt[2]);
+    if (tilt) camera.rotateZ(tilt);
 
     post.grade.uniforms.uTime.value = t;
     post.render();
 
     outCtx.drawImage(renderer.domElement, 0, 0, W, H);
-    drawOverlayHUD(outCtx, W, H, t, TOTAL_DUR, sc, u, epData, mcCfg);
+    drawOverlayHUD(outCtx, W, H, t, TOTAL_DUR, sc, u, dtScene, epData, mcCfg);
     return outCanvas.toDataURL('image/jpeg', 0.96);
   }
 
@@ -1005,20 +1087,36 @@ function buildVNSet(scene) {
   if (MODE === 'viewer') {
     const { OrbitControls } = await import('three/addons/controls/OrbitControls.js');
     const ctrl = new OrbitControls(camera, renderer.domElement);
-    ctrl.target.set(0.1, 1.02, -0.2);
+    ctrl.target.set(0.0, 1.2, -0.4);
     ctrl.update();
 
     const hud = document.getElementById('hud');
     const topicSel = document.createElement('select');
     Object.keys(mcCfg.outfits).forEach((k) => {
       const opt = document.createElement('option');
-      opt.value = k;
-      opt.textContent = `Áo: ${mcCfg.outfits[k].label}`;
+      opt.value = k; opt.textContent = `Áo: ${mcCfg.outfits[k].label}`;
       if (k === currentTopic) opt.selected = true;
       topicSel.appendChild(opt);
     });
     topicSel.onchange = () => spawnMC(topicSel.value);
     hud.appendChild(topicSel);
+
+    const setSel = document.createElement('select');
+    stageSets.names.forEach((n) => {
+      const opt = document.createElement('option');
+      opt.value = n; opt.textContent = `Set: ${n}`;
+      setSel.appendChild(opt);
+    });
+    setSel.onchange = () => { activeSetName = stageSets.setActive(setSel.value); };
+    hud.appendChild(setSel);
+
+    const shotSel = document.createElement('select');
+    SHOTS.forEach((s) => {
+      const opt = document.createElement('option');
+      opt.value = s; opt.textContent = `Shot: ${s}`;
+      shotSel.appendChild(opt);
+    });
+    hud.appendChild(shotSel);
 
     MOODS.forEach((m) => {
       const b = document.createElement('button');
@@ -1027,14 +1125,15 @@ function buildVNSet(scene) {
       hud.appendChild(b);
     });
 
-    stage.boardMesh.material.map = makeNewsBoardTexture(
-      'XEM THỬ MC 3D • NAM LẤT CẤT',
-      ['Kéo chuột xoay 360°', 'Đổi áo theo chủ đề góc trái'],
+    boardMesh.material.map = makeNewsBoardTexture(
+      'XEM THỬ MC 3D • 6 BỐI CẢNH',
+      ['Đổi Set góc trên', 'Mũi tên chuyển động sẵn'],
       'VIEWER 3D'
     );
 
     const tick = (ms) => {
       const t = ms * 0.001;
+      stageSets.update(activeSetName || 'cafe', t, scenes[0]);
       SR.clipAt(mc, 'idle', t);
       SR.updateLimbs(mc);
       ctrl.update();
