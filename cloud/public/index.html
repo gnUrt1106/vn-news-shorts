@@ -1,0 +1,401 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Trà Đá Studio | Nền tảng biên tập video đa mảng</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@700;800&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="scrollRail" class="scroll-rail" aria-hidden="true"></div>
+  <canvas id="vortexBg" class="vortex-bg" aria-hidden="true"></canvas>
+  <canvas id="vortexSweep" class="vortex-sweep" aria-hidden="true"></canvas>
+
+  <!-- PRELOADER (<850ms, once per session) -->
+  <div id="preloader" class="preloader hidden" aria-hidden="true">
+    <div class="preloader-inner">
+      <div class="preloader-brand">TRÀ ĐÁ STUDIO</div>
+      <div class="preloader-count" id="preloaderCount">00</div>
+      <div class="preloader-bar"><span id="preloaderFill"></span></div>
+      <div class="preloader-sub">Đang khởi động không gian biên tập</div>
+    </div>
+  </div>
+
+  <!-- LANDING PAGE (PUBLIC) -->
+  <div id="viewLanding" class="view-screen hidden">
+    <header class="landing-nav">
+      <div class="brand">
+        <div class="brand-mark"><span class="brand-dot"></span></div>
+        <div>
+          <div class="brand-title">TRÀ ĐÁ STUDIO</div>
+          <div class="brand-sub">Biên tập video ngắn đa mảng</div>
+        </div>
+      </div>
+      <div class="landing-nav-actions">
+        <button class="btn btn-ghost" id="landingThemeBtn" type="button">Sáng</button>
+        <a class="btn btn-primary" href="/auth/google/start" id="landingLoginTopBtn">Đăng nhập Gmail</a>
+      </div>
+    </header>
+
+    <main class="landing-main">
+      <section class="hero">
+        <div class="hero-eyebrow">Vận hành nội bộ trên Cloudflare</div>
+        <h1 class="hero-title" data-nzn-title>Từ tin nóng sáng sớm đến video dọc hoàn chỉnh</h1>
+        <p class="hero-desc">Gom tin đa nguồn, chấm điểm độ nóng từ 0 đến 100, viết kịch bản 2 lượt bằng AI miễn phí (9Router, Gemini, OpenRouter, Groq, Workers AI) và gửi dựng GPU Colab cho nhiều kênh cùng lúc.</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary btn-lg" href="/auth/google/start" id="heroGoogleBtn">
+            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+            <span>Đăng nhập bằng Google</span>
+          </a>
+          <button class="btn btn-outline btn-lg hidden" id="heroDevLoginBtn" type="button">Vào thử chế độ nội bộ (Local Dev)</button>
+        </div>
+        <div id="landingAuthNotice" class="auth-notice hidden"></div>
+      </section>
+
+      <section class="landing-section">
+        <div class="section-label">Các mảng nội dung</div>
+        <div class="verticals-grid" id="landingChannelsGrid"></div>
+      </section>
+
+      <section class="landing-section">
+        <div class="section-label">Quy trình 3 bước</div>
+        <div class="workflow-grid">
+          <article class="wf-card">
+            <span class="wf-num">01</span>
+            <h3>Quét tin &amp; chấm điểm 0–100</h3>
+            <p>Tự động lấy tin từ báo lớn, đối chiếu Google Trends Việt Nam và gom cụm tin trùng để xếp hạng độ nóng theo 5 tiêu chí.</p>
+          </article>
+          <article class="wf-card">
+            <span class="wf-num">02</span>
+            <h3>Viết kịch bản 2 lượt &amp; xem trước</h3>
+            <p>Đọc sâu bài gốc trước khi viết lời đọc và chia cảnh 3D. Kết nối linh hoạt 9Router, Gemini, OpenRouter, Groq hoặc Workers AI.</p>
+          </article>
+          <article class="wf-card">
+            <span class="wf-num">03</span>
+            <h3>Dựng GPU Colab &amp; đăng kênh</h3>
+            <p>Gửi lệnh dựng qua GitHub Actions hoặc máy Mac, quản lý tập trung nhiều kênh và phân quyền đồng nghiệp bằng Gmail.</p>
+          </article>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- PENDING APPROVAL VIEW -->
+  <div id="viewPending" class="view-screen hidden">
+    <div class="pending-box">
+      <div class="brand-mark"><span class="brand-dot"></span></div>
+      <h1>Tài khoản đang chờ duyệt</h1>
+      <p id="pendingEmailText" class="muted-text"></p>
+      <p>Hệ thống chỉ mở cho thành viên được quản trị viên phê duyệt để bảo vệ hạn mức AI và GPU Colab. Vui lòng báo quản trị viên duyệt email của bạn trong tab <strong>Quản trị viên</strong>.</p>
+      <div class="btn-row" style="justify-content:center;">
+        <button class="btn btn-primary" id="pendingRefreshBtn" type="button">Kiểm tra lại</button>
+        <button class="btn btn-outline" id="pendingLogoutBtn" type="button">Đăng xuất</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MAIN MULTI-CHANNEL WORKSPACE -->
+  <div id="viewApp" class="view-screen hidden">
+    <header class="topbar" role="banner">
+      <div class="brand">
+        <div class="brand-mark"><span class="brand-dot"></span></div>
+        <div class="brand-text">
+          <div class="brand-title-row">
+            <span class="brand-title" id="wsBrandTitle">TRÀ ĐÁ STUDIO</span>
+            <span class="badge-studio" id="wsChannelBadge">MẢNG 01</span>
+          </div>
+          <div class="brand-sub" id="wsChannelTagline">Bản tin sâu kinh tế Việt Nam 9:16</div>
+        </div>
+      </div>
+
+      <div class="topbar-controls">
+        <button class="btn btn-ghost" id="wsThemeBtn" type="button">Sáng</button>
+        <div class="user-pill" id="userPill">
+          <span class="user-name" id="userDisplayName"></span>
+          <button class="btn btn-xs btn-outline" id="logoutBtn" type="button">Thoát</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- CHANNEL SWITCHER BAR -->
+    <nav class="channel-bar" id="channelSwitcherBar" aria-label="Chọn mảng nội dung"></nav>
+
+    <!-- CHANNEL WORKSPACE TABS -->
+    <nav class="tabs" id="channelTabs" role="tablist" aria-label="Các mục trong mảng">
+      <button class="tab active" data-tab="news" role="tab" aria-selected="true" type="button"><span data-nzn-label>Duyệt tin (0–100)</span></button>
+      <button class="tab" data-tab="studio" role="tab" aria-selected="false" type="button"><span data-nzn-label>Kịch bản &amp; 9:16</span></button>
+      <button class="tab" data-tab="publish" role="tab" aria-selected="false" type="button"><span data-nzn-label>Dựng &amp; Đăng</span></button>
+    </nav>
+
+    <main class="workspace">
+      <!-- TAB 1: NEWS + HEAT SCORE 0-100 -->
+      <section class="tab-panel active" id="panel-news">
+        <div class="masthead">
+          <div class="masthead-left">
+            <span class="index-num">01</span>
+            <div>
+              <div class="masthead-sub" id="newsChannelSub">Quét tin đa nguồn</div>
+              <h2 class="masthead-title" data-nzn-title>Duyệt tin &amp; Điểm nóng</h2>
+            </div>
+          </div>
+          <span class="masthead-sub">Thang điểm 0 đến 100 từ 5 tín hiệu</span>
+        </div>
+
+        <div class="toolbar">
+          <div class="toolbar-left">
+            <input type="date" id="newsDateInput" class="input" aria-label="Ngày bản tin" />
+            <button class="btn btn-primary" id="collectBtn" type="button">Quét tin &amp; chấm điểm</button>
+            <span class="muted-text" id="digestMeta">Chưa tải bản tin</span>
+          </div>
+          <div class="toolbar-right">
+            <input type="search" id="newsSearchInput" class="input" placeholder="Tìm tiêu đề, nguồn báo..." aria-label="Tìm kiếm tin tức" />
+          </div>
+        </div>
+
+        <div class="filter-bar">
+          <label class="filter-field">
+            <span>Sắp xếp</span>
+            <select id="sortSelect" class="input compact">
+              <option value="heat">Điểm nóng (0–100)</option>
+              <option value="newest">Mới nhất</option>
+              <option value="coverage">Nhiều báo cùng đưa</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>Độ nóng</span>
+            <select id="heatTierSelect" class="input compact">
+              <option value="0">Tất cả điểm</option>
+              <option value="80">Rất nóng (80+)</option>
+              <option value="60">Đáng chú ý (60+)</option>
+              <option value="40">Bình thường (40+)</option>
+            </select>
+          </label>
+          <label class="filter-field">
+            <span>Thời gian</span>
+            <select id="timeWindowSelect" class="input compact">
+              <option value="all">Tất cả</option>
+              <option value="6">6 giờ qua</option>
+              <option value="12">12 giờ qua</option>
+              <option value="24">24 giờ qua</option>
+            </select>
+          </label>
+          <label class="filter-check"><input type="checkbox" id="filterHasImg" /><span>Có ảnh</span></label>
+          <label class="filter-check"><input type="checkbox" id="filterHideUsed" /><span>Ẩn tin đã làm</span></label>
+        </div>
+
+        <div class="chip-row" id="pillarChips"></div>
+        <div class="news-grid" id="newsGrid">
+          <div class="empty-state">Bấm <strong>Quét tin &amp; chấm điểm</strong> để thu thập tin mới nhất kèm thang điểm 0–100.</div>
+        </div>
+      </section>
+
+      <!-- TAB 2: SCRIPT & 9:16 PREVIEW -->
+      <section class="tab-panel" id="panel-studio">
+        <div class="masthead">
+          <div class="masthead-left">
+            <span class="index-num">02</span>
+            <div>
+              <div class="masthead-sub">Biên tập nội dung</div>
+              <h2 class="masthead-title" data-nzn-title>Kịch bản &amp; Xem trước</h2>
+            </div>
+          </div>
+          <div class="masthead-actions">
+            <select id="episodeSelect" class="input compact" aria-label="Chọn số phát sóng"></select>
+            <button class="btn btn-outline" id="newEpBtn" type="button">+ Tập mới</button>
+            <button class="btn btn-primary" id="saveEpBtn" type="button">Lưu (Cmd+S)</button>
+          </div>
+        </div>
+
+        <div class="studio-status-row">
+          <span id="studioStatText" class="muted-text">Chưa chọn số phát sóng</span>
+          <span id="abbrWarnPill" class="pill-warn hidden"></span>
+          <button id="expandVoBtn" class="btn btn-xs btn-outline hidden" type="button">Tự sửa viết tắt</button>
+        </div>
+
+        <div class="studio-layout">
+          <aside class="pane">
+            <div class="pane-head"><span>Danh sách cảnh</span><button class="btn btn-xs btn-outline" id="addSceneBtn" type="button">+ Cảnh</button></div>
+            <div class="scene-list" id="sceneList"></div>
+          </aside>
+          <section class="pane" id="sceneEditor">
+            <div class="empty-state">Chọn một cảnh bên trái để sửa lời thoại và đồ hoạ.</div>
+          </section>
+          <aside class="pane preview-pane">
+            <div class="pane-head"><span>Xem trước 9:16</span><span id="previewIdx">0 / 0</span></div>
+            <div class="phone-frame"><div id="storyboardPreview" class="storyboard-preview"></div></div>
+            <div class="player-controls">
+              <button class="btn btn-xs btn-ghost" id="prevSceneBtn" type="button">Trước</button>
+              <button class="btn btn-xs btn-primary" id="playSceneBtn" type="button">Chạy thử</button>
+              <button class="btn btn-xs btn-ghost" id="nextSceneBtn" type="button">Sau</button>
+            </div>
+          </aside>
+        </div>
+      </section>
+
+      <!-- TAB 3: RENDER & PUBLISH -->
+      <section class="tab-panel" id="panel-publish">
+        <div class="masthead">
+          <div class="masthead-left">
+            <span class="index-num">03</span>
+            <div>
+              <div class="masthead-sub">Dựng GPU Colab &amp; Đăng kênh</div>
+              <h2 class="masthead-title" data-nzn-title>Dựng &amp; Đăng tự động</h2>
+            </div>
+          </div>
+          <span class="masthead-sub">GitHub Actions hoặc Mac Worker</span>
+        </div>
+
+        <div class="publish-grid">
+          <div class="card">
+            <h3>Gửi lệnh dựng video mới</h3>
+            <p class="muted-text">Chọn cách chạy GPU Colab. Khi chạy qua <strong>GitHub Actions</strong>, máy tính của bạn không cần mở.</p>
+            <div class="two-col">
+              <label class="field">
+                <span>Nơi điều phối</span>
+                <select id="jobRunnerSelect" class="input">
+                  <option value="github_actions">GitHub Actions (Cloud)</option>
+                  <option value="mac_worker">Mac Worker (Local)</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>Loại GPU Colab</span>
+                <select id="jobGpuSelect" class="input">
+                  <option value="L4">L4 (khuyến nghị)</option>
+                  <option value="T4">T4 (tiết kiệm)</option>
+                  <option value="A100">A100 (tốc độ cao)</option>
+                </select>
+              </label>
+            </div>
+            <div class="two-col">
+              <label class="field"><span>Giọng đọc</span><input id="jobVoiceInput" class="input" value="Minh Đức" /></label>
+              <label class="field"><span>Tốc độ đọc</span><input id="jobSpeedInput" class="input" type="number" step="0.05" value="1.15" /></label>
+            </div>
+            <div class="btn-row">
+              <button class="btn btn-primary" id="startJobBtn" type="button">Gửi lệnh dựng video</button>
+              <button class="btn btn-outline" id="refreshJobsBtn" type="button">Làm mới danh sách</button>
+            </div>
+            <div id="jobResultMsg" class="muted-text" style="margin-top:8px;"></div>
+          </div>
+
+          <div class="card">
+            <h3>Lịch sử yêu cầu dựng</h3>
+            <div id="jobsList" class="stack-list"><div class="muted-text">Chưa có yêu cầu nào.</div></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- TAB 4: ADMIN CONSOLE (ADMIN ONLY) -->
+      <section class="tab-panel" id="panel-admin">
+        <div class="masthead">
+          <div class="masthead-left">
+            <span class="index-num">04</span>
+            <div>
+              <div class="masthead-sub">Quản lý hệ thống nội bộ</div>
+              <h2 class="masthead-title" data-nzn-title>Quản trị viên</h2>
+            </div>
+          </div>
+          <button class="btn btn-outline" id="adminCronNowBtn" type="button">Chạy quét tin tất cả mảng</button>
+        </div>
+
+        <div class="admin-subtabs" role="tablist">
+          <button class="subtab active" data-asub="users" type="button">Thành viên</button>
+          <button class="subtab" data-asub="channels" type="button">Mảng nội dung</button>
+          <button class="subtab" data-asub="ai" type="button">Nhà cung cấp AI</button>
+          <button class="subtab" data-asub="system" type="button">Hệ thống &amp; Nhật ký</button>
+        </div>
+
+        <!-- ADMIN: USERS -->
+        <div class="admin-panel active" id="asub-users">
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Mời trước đồng nghiệp (theo Gmail)</h3>
+            <div class="inline-row">
+              <input id="inviteEmailInput" class="input" type="email" placeholder="dongnghiep@gmail.com" />
+              <input id="inviteNameInput" class="input" placeholder="Tên hiển thị" />
+              <select id="inviteRoleSelect" class="input">
+                <option value="editor">Biên tập viên (editor)</option>
+                <option value="viewer">Chỉ xem (viewer)</option>
+                <option value="admin">Quản trị viên (admin)</option>
+              </select>
+              <button class="btn btn-primary" id="inviteUserBtn" type="button">Thêm &amp; duyệt ngay</button>
+            </div>
+          </div>
+          <div class="card">
+            <h3>Danh sách thành viên</h3>
+            <div id="adminUsersList" class="stack-list"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN: CHANNELS -->
+        <div class="admin-panel" id="asub-channels">
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Tạo mảng nội dung mới</h3>
+            <div class="two-col">
+              <label class="field"><span>Tên mảng</span><input id="newChName" class="input" placeholder="Ví dụ: Công Nghệ Mỗi Ngày" /></label>
+              <label class="field"><span>Mô tả ngắn</span><input id="newChTagline" class="input" placeholder="Tin AI, công nghệ dễ hiểu 9:16" /></label>
+            </div>
+            <div class="three-col">
+              <label class="field"><span>Loại nguồn</span><select id="newChSourceType" class="input"><option value="rss">RSS báo chí</option><option value="manual">Nhập ý tưởng tay</option></select></label>
+              <label class="field"><span>Trạng thái</span><select id="newChStatus" class="input"><option value="active">Hoạt động ngay</option><option value="draft">Nháp (chờ bật)</option></select></label>
+              <label class="field"><span>Màu nhấn</span><input id="newChColor" class="input" type="color" value="#38BDF8" /></label>
+            </div>
+            <button class="btn btn-primary" id="createChannelBtn" type="button">Tạo mảng mới</button>
+          </div>
+          <div class="card">
+            <h3>Các mảng hiện có</h3>
+            <div id="adminChannelsList" class="stack-list"></div>
+          </div>
+        </div>
+
+        <!-- ADMIN: AI PROVIDERS -->
+        <div class="admin-panel" id="asub-ai">
+          <div class="card" style="margin-bottom:14px;">
+            <h3>Kết nối AI miễn phí (9Router, Gemini, OpenRouter, Groq, Workers AI)</h3>
+            <p class="muted-text">Bấm <strong>Tải model mới nhất</strong> để lấy trực tiếp danh sách model đang hoạt động từ API, không lo tên model bị cũ. Với <strong>9Router</strong>, khi chạy trên Cloudflare cần trỏ Base URL tới địa chỉ public (Cloudflare Tunnel hoặc domain riêng), vì cloud không nhìn thấy <code>localhost:20128</code> trên máy cá nhân.</p>
+          </div>
+          <div id="adminProvidersList" class="provider-grid"></div>
+        </div>
+
+        <!-- ADMIN: SYSTEM & AUDIT -->
+        <div class="admin-panel" id="asub-system">
+          <div class="publish-grid">
+            <div class="card">
+              <h3>Trạng thái cấu hình bảo mật</h3>
+              <div id="adminIntegrationsList" class="stack-list"></div>
+              <div class="field" style="margin-top:12px;">
+                <span>Google OAuth Redirect URI (dán vào Google Cloud Console)</span>
+                <div class="inline-row">
+                  <input id="adminGoogleUri" class="input" readonly />
+                  <button class="btn btn-outline" id="copyGoogleUriBtn" type="button">Sao chép</button>
+                </div>
+              </div>
+            </div>
+            <div class="card">
+              <h3>Nhật ký hoạt động gần đây</h3>
+              <div id="adminAuditList" class="stack-list" style="max-height:380px;overflow:auto;"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- STICKY DOCK (TAB 1) -->
+    <div class="selection-dock" id="selectionDock">
+      <div class="dock-left">
+        <span class="dock-count"><strong id="selectedCount">0</strong> tin đã chọn</span>
+        <select id="dockProviderSelect" class="input compact" aria-label="Chọn nhà cung cấp AI"></select>
+        <input id="dockNoteInput" class="input dock-note" placeholder="Ghi chú góc nhìn riêng (tuỳ chọn)..." aria-label="Ghi chú góc nhìn" />
+      </div>
+      <div class="dock-actions">
+        <button class="btn btn-outline" id="clearSelBtn" type="button">Bỏ chọn</button>
+        <button class="btn btn-primary" id="gen2PassBtn" type="button">Viết kịch bản 2 lượt</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toastStack" aria-live="polite"></div>
+  <script type="module" src="/app.js"></script>
+</body>
+</html>

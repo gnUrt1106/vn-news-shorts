@@ -1,0 +1,119 @@
+name: Colab GPU Render Job
+
+on:
+  workflow_dispatch:
+    inputs:
+      job_id:
+        description: "Job ID from Cloudflare Studio"
+        required: true
+      channel_slug:
+        description: "Channel slug"
+        required: true
+      episode_code:
+        description: "Episode code (e.g. 2026-12-26)"
+        required: true
+      callback_url:
+        description: "Cloudflare Worker callback URL"
+        required: true
+      gpu:
+        description: "Colab GPU type (L4, T4, A100)"
+        default: "L4"
+      voice:
+        description: "VieNeu voice preset"
+        default: "Minh Đức"
+      speed:
+        description: "Speech speed"
+        default: "1.15"
+
+jobs:
+  render-colab:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install google-colab-cli
+        run: pip install --quiet google-colab-cli
+
+      - name: Restore Colab auth session
+        env:
+          COLAB_AUTH_B64: ${{ secrets.COLAB_AUTH_B64 }}
+        run: |
+          if [ -z "$COLAB_AUTH_B64" ]; then
+            echo "Thiếu secret COLAB_AUTH_B64. Xuất từ máy Mac bằng: tar -czf - -C ~ .config/colab-cli | base64"
+            exit 1
+          fi
+          mkdir -p "$HOME/.config"
+          echo "$COLAB_AUTH_B64" | base64 -d | tar -xzf - -C "$HOME"
+
+      - name: Report running status
+        env:
+          WORKER_SHARED_SECRET: ${{ secrets.WORKER_SHARED_SECRET }}
+        run: |
+          curl -sS -X POST "${{ inputs.callback_url }}" \
+            -H "Authorization: Bearer $WORKER_SHARED_SECRET" \
+            -H "Content-Type: application/json" \
+            -d '{"status":"running","log_line":"GitHub Actions đã bắt đầu khởi tạo Colab GPU."}' || true
+
+      - name: Run headless Colab GPU render
+        env:
+          GH_TOKEN: ${{ github.token }}
+          HF_TOKEN: ${{ secrets.HF_TOKEN }}
+          WORKER_SHARED_SECRET: ${{ secrets.WORKER_SHARED_SECRET }}
+        run: |
+          SESSION="vn-${{ inputs.episode_code }}-${{ github.run_number }}"
+          cat > /tmp/_job_cfg.json <<EOF
+          {
+            "repo_url": "https://github.com/${{ github.repository }}.git",
+            "episode_id": "${{ inputs.episode_code }}",
+            "voice": "${{ inputs.voice }}",
+            "speed": ${{ inputs.speed }},
+            "fps": 30,
+            "width": 1080,
+            "height": 1920,
+            "cap_y": 0.63,
+            "whisper_model": "large-v3",
+            "board_image_model": "black-forest-labs/FLUX.1-schnell",
+            "add_bgm_sfx": true,
+            "fast_render": true,
+            "render_workers": 4,
+            "crf": 16,
+            "use_swiftshader": false,
+            "gh_token": "$GH_TOKEN",
+            "hf_token": "$HF_TOKEN"
+          }
+          EOF
+          trap 'colab stop -s "$SESSION" || true' EXIT
+          colab new -s "$SESSION" --gpu "${{ inputs.gpu }}"
+          colab upload -s "$SESSION" /tmp/_job_cfg.json /content/_job_cfg.json
+          colab exec -s "$SESSION" -f pipeline/colab_render_job.py --timeout 0
+          mkdir -p out
+          colab download -s "$SESSION" "/content/vn-news-shorts/outputs/${{ inputs.episode_code }}/final_${{ inputs.episode_code }}_30fps.mp4" "out/final_${{ inputs.episode_code }}_30fps.mp4"
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ inputs.episode_code }}-${{ inputs.job_id }}
+          path: out/*.mp4
+          retention-days: 7
+
+      - name: Notify completion
+        if: always()
+        env:
+          WORKER_SHARED_SECRET: ${{ secrets.WORKER_SHARED_SECRET }}
+        run: |
+          if [ "${{ job.status }}" = "success" ]; then
+            BODY='{"status":"done","log_line":"Hoàn tất dựng video trên Colab GPU! File MP4 đã lưu trong GitHub Actions Artifacts."}'
+          else
+            BODY='{"status":"failed","error_message":"GitHub Actions job thất bại. Xem log trên GitHub Actions."}'
+          fi
+          curl -sS -X POST "${{ inputs.callback_url }}" \
+            -H "Authorization: Bearer $WORKER_SHARED_SECRET" \
+            -H "Content-Type: application/json" \
+            -d "$BODY" || true
