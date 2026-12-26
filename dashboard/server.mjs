@@ -170,6 +170,412 @@ function detectAbbreviations(text, glossary) {
   return found;
 }
 
+function expandTextWithGlossary(text, glossary) {
+  if (!text) return '';
+  let out = String(text).replace(/(?<![0-9A-Za-zÀ-ỹ])USD\/VND(?![0-9A-Za-zÀ-ỹ])/g, 'đô la Mỹ trên Việt Nam đồng');
+  const keys = Object.keys(glossary || {}).sort((a, b) => b.length - a.length);
+  for (const abbr of keys) {
+    const escaped = abbr.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const re = new RegExp(`(?<![0-9A-Za-zÀ-ỹ])${escaped}(?![0-9A-Za-zÀ-ỹ])`, 'g');
+    out = out.replace(re, glossary[abbr]);
+  }
+  return out;
+}
+
+function parseColabDefaults() {
+  const out = {};
+  try {
+    if (!fs.existsSync(COLAB_NB_PATH)) return out;
+    const nb = JSON.parse(fs.readFileSync(COLAB_NB_PATH, 'utf8'));
+    const cell1 = nb.cells?.find((c) => c.cell_type === 'code' && (c.source || []).some((l) => l.includes('EPISODE_ID =')));
+    if (!cell1) return out;
+    for (const line of cell1.source || []) {
+      const m = line.match(/^(EPISODE_ID|VOICE_PRESET|SPEECH_SPEED|RENDER_WORKERS|WHISPER_MODEL|BOARD_IMAGE_MODEL)\s*=\s*(.+?)(?:\s*#@param|$)/);
+      if (m) out[m[1]] = m[2].trim().replace(/^["']|["']$/g, '');
+    }
+  } catch {}
+  return out;
+}
+
+async function runPipelineHealth() {
+  const settings = loadSettings();
+  const checks = [];
+
+  const runProbe = async (cmd, args, timeout = 8000) => {
+    try {
+      const { stdout, stderr } = await execFileAsync(cmd, args, { cwd: PROJECT_ROOT, timeout });
+      return { ok: true, out: (stdout || stderr || '').trim() };
+    } catch (err) {
+      return { ok: false, out: (err.stdout || err.stderr || err.message || '').trim() };
+    }
+  };
+
+  const [pyRes, ffRes, fpRes, gitRes, gdriveVerRes, gdriveQuotaRes, ignoreRes] = await Promise.all([
+    runProbe('python3', ['--version']),
+    runProbe('ffmpeg', ['-version']),
+    runProbe('ffprobe', ['-version']),
+    getGitInfo(),
+    runProbe('gdrive', ['--version']),
+    runProbe('gdrive', ['readonly', 'quota'], 12000),
+    runProbe('git', ['check-ignore', '.env.studio.json']),
+  ]);
+  const originRes = await runProbe('git', ['remote', 'get-url', 'origin']);
+
+  checks.push({
+    id: 'runtime_node_py',
+    label: 'Node.js & Python Runtime',
+    status: pyRes.ok ? 'ok' : 'fail',
+    summary: `Node ${process.version} • ${pyRes.ok ? pyRes.out.split('\n')[0] : 'Thiếu Python3'}`,
+    detail: pyRes.ok ? 'Sẵn sàng chạy server & công cụ Python.' : pyRes.out,
+  });
+
+  const ffLine = ffRes.ok ? ffRes.out.split('\n')[0].replace(/Copyright.*$/i, '').trim() : 'Thiếu ffmpeg';
+  const fpOk = fpRes.ok;
+  checks.push({
+    id: 'ffmpeg_suite',
+    label: 'FFmpeg & FFprobe',
+    status: ffRes.ok && fpOk ? 'ok' : 'fail',
+    summary: ffRes.ok && fpOk ? ffLine : 'Thiếu ffmpeg/ffprobe để crop ảnh 896×448',
+    detail: fpOk ? 'FFprobe kiểm tra kích thước ảnh & codec MP4 sẵn sàng.' : fpRes.out,
+  });
+
+  checks.push({
+    id: 'git_repo',
+    label: 'Git Repository & Remote',
+    status: gitRes.error ? 'fail' : gitRes.dirtyCount > 0 ? 'warn' : 'ok',
+    summary: gitRes.error
+      ? 'Lỗi đọc Git'
+      : `${gitRes.branch} • ${gitRes.latestCommit.slice(0, 48)}${gitRes.dirtyCount ? ` • ${gitRes.dirtyCount} thay đổi chưa commit` : ''}`,
+    detail: originRes.ok ? `Remote: ${originRes.out}` : 'Chưa cấu hình remote origin.',
+  });
+
+  if (!gdriveVerRes.ok) {
+    checks.push({
+      id: 'gdrive_cli',
+      label: 'Google Drive CLI & Quota',
+      status: 'warn',
+      summary: 'Không tìm thấy gdrive CLI',
+      detail: 'Chưa thể kiểm tra quota Drive tự động từ Dashboard.',
+    });
+  } else if (gdriveQuotaRes.ok) {
+    const quotaCompact = gdriveQuotaRes.out.split('\n').map((l) => l.trim()).filter(Boolean).join(' • ');
+    checks.push({
+      id: 'gdrive_cli',
+      label: 'Google Drive CLI & Quota',
+      status: 'ok',
+      summary: quotaCompact || 'Kết nối Google Drive OK',
+      detail: gdriveVerRes.out.split('\n')[0],
+    });
+  } else {
+    checks.push({
+      id: 'gdrive_cli',
+      label: 'Google Drive CLI & Quota',
+      status: 'warn',
+      summary: 'Đã cài CLI nhưng không đọc được quota',
+      detail: gdriveQuotaRes.out.slice(0, 200),
+    });
+  }
+
+  const colab = parseColabDefaults();
+  checks.push({
+    id: 'colab_defaults',
+    label: 'Cấu hình Colab Render Mặc Định',
+    status: colab.EPISODE_ID ? 'ok' : 'warn',
+    summary: colab.EPISODE_ID
+      ? `Ep ${colab.EPISODE_ID} • ${colab.VOICE_PRESET || '?'} @ ${colab.SPEECH_SPEED || '?'}x • ${colab.RENDER_WORKERS || '?'} workers`
+      : 'Không đọc được Cell 1 render_colab.ipynb',
+    detail: `Whisper: ${colab.WHISPER_MODEL || '?'} • Art fallback: ${colab.BOARD_IMAGE_MODEL || '?'}`,
+  });
+
+  const hasRig = fs.existsSync(path.join(ENGINE_DIR, 'assets', 'rigs', 'Xbot.glb'));
+  const hasThree = fs.existsSync(path.join(ENGINE_DIR, 'node_modules', 'three'));
+  const hasFont = fs.existsSync(path.join(ENGINE_DIR, 'film', 'BeVietnamPro-ExtraBold.ttf'));
+  checks.push({
+    id: 'engine_3d_local',
+    label: '3D Engine Preview (Local Mac)',
+    status: hasRig && hasThree && hasFont ? 'ok' : 'warn',
+    summary: hasRig && hasThree
+      ? 'Sẵn sàng xem Three.js 3D thật ngay trong trình duyệt'
+      : 'Đang dùng chế độ Storyboard (render 3D chạy trên Colab)',
+    detail: `Xbot.glb: ${hasRig ? 'OK' : 'thiếu'} • Three.js: ${hasThree ? 'OK' : 'thiếu'} • BeVietnamPro: ${hasFont ? 'OK' : 'thiếu'}`,
+  });
+
+  const agConnected = Boolean(process.env.ANTIGRAVITY_LS_ADDRESS && process.env.ANTIGRAVITY_CSRF_TOKEN);
+  const gemConfigured = Boolean(settings.geminiApiKey || process.env.GEMINI_API_KEY);
+  checks.push({
+    id: 'ai_connectors',
+    label: 'Kết nối AI Biên Tập',
+    status: agConnected || gemConfigured ? 'ok' : 'warn',
+    summary: `Antigravity: ${agConnected ? 'CONNECTED' : 'Copy Mode'} • Gemini API: ${gemConfigured ? maskKey(settings.geminiApiKey || process.env.GEMINI_API_KEY) : 'Chưa đặt'}`,
+    detail: `Model Gemini: ${settings.geminiModel || 'gemini-2.5-flash'} • Mặc định: ${settings.defaultVoice} @ ${settings.defaultSpeed}x`,
+  });
+
+  checks.push({
+    id: 'secret_safety',
+    label: 'Bảo mật Secret (.gitignore)',
+    status: ignoreRes.ok ? 'ok' : 'fail',
+    summary: ignoreRes.ok ? '.env.studio.json đã được gitignore an toàn' : 'Cảnh báo: .env.studio.json chưa có trong .gitignore!',
+    detail: 'API key chỉ lưu cục bộ trên máy, không push lên GitHub.',
+  });
+
+  return { ok: true, checkedAt: new Date().toISOString(), checks };
+}
+
+async function runPipelineTests(episodeId) {
+  const tAll = Date.now();
+  const targetEp = episodeId || listEpisodes()[0] || '2026-12-26';
+  const glossary = loadGlossary();
+  const results = [];
+
+  const runTimed = async (id, name, fn) => {
+    const t0 = Date.now();
+    try {
+      const r = await fn();
+      results.push({ id, name, durationMs: Date.now() - t0, ...r });
+    } catch (err) {
+      results.push({
+        id,
+        name,
+        status: 'fail',
+        durationMs: Date.now() - t0,
+        summary: err.message || 'Lỗi không xác định',
+        details: (err.stderr || err.stdout || '').trim().slice(0, 1200),
+      });
+    }
+  };
+
+  // 1. Python & JS Syntax Check
+  await runTimed('syntax_py_js', 'Kiểm tra cú pháp Python & JavaScript', async () => {
+    await execFileAsync('python3', [
+      '-m', 'py_compile',
+      'tools/tts_vieneu.py', 'tools/captions.py', 'tools/collect_news.py',
+      'tools/audio_mix.py', 'tools/gen_board_art.py',
+    ], { cwd: PROJECT_ROOT, timeout: 15000 });
+
+    const vnMcSrc = fs.readFileSync(path.join(ENGINE_DIR, 'vn_mc.js'));
+    const setsSrc = fs.readFileSync(path.join(ENGINE_DIR, 'sets.js'));
+    await new Promise((res, rej) => {
+      const cp = execFile('node', ['--input-type=module', '--check'], { cwd: PROJECT_ROOT }, (e, _so, se) => e ? rej(new Error(`vn_mc.js: ${se}`)) : res());
+      cp.stdin.end(vnMcSrc);
+    });
+    await new Promise((res, rej) => {
+      const cp = execFile('node', ['--input-type=module', '--check'], { cwd: PROJECT_ROOT }, (e, _so, se) => e ? rej(new Error(`sets.js: ${se}`)) : res());
+      cp.stdin.end(setsSrc);
+    });
+    await execFileAsync('node', ['--check', 'engine/render.cjs'], { cwd: PROJECT_ROOT });
+    await execFileAsync('node', ['--check', 'dashboard/server.mjs'], { cwd: PROJECT_ROOT });
+    await execFileAsync('node', ['--check', 'dashboard/app.js'], { cwd: PROJECT_ROOT });
+    return {
+      status: 'pass',
+      summary: '5 file Python + 5 file JS/MJS đều sạch lỗi cú pháp.',
+      details: 'tools/*.py • engine/vn_mc.js • engine/sets.js • engine/render.cjs • dashboard/{server.mjs,app.js}',
+    };
+  });
+
+  // 2. Script-Locked TTS Alignment & Voice Resolution
+  await runTimed('tts_alignment', 'Test khoá phụ đề 100% chuẩn Script & khớp giọng Minh Đức', async () => {
+    const pyScript = `
+import sys, types
+sys.modules.setdefault('numpy', types.ModuleType('numpy'))
+sys.modules.setdefault('soundfile', types.ModuleType('soundfile'))
+sys.path.insert(0, 'tools')
+import tts_vieneu as t
+
+cases = [
+    ("Gốc rễ dòng tiền nằm ở ngân hàng.", [
+        {"w":"rễ","t":1.10,"e":1.30},{"w":"ròng","t":1.30,"e":1.50},{"w":"tiền","t":1.50,"e":1.75},
+        {"w":"nằm","t":1.75,"e":1.95},{"w":"ở","t":1.95,"e":2.05},{"w":"ngân","t":2.05,"e":2.25},{"w":"hàng.","t":2.25,"e":2.55}
+    ], 1.0, 2.6),
+    ("hơn 482 tỷ", [
+        {"w":"dẫn","t":3.0,"e":3.2},{"w":"82","t":3.2,"e":3.5},{"w":"tỷ","t":3.5,"e":3.7}
+    ], 3.0, 3.8),
+    ("chênh lệch cho vay", [
+        {"w":"tranh","t":4.0,"e":4.25},{"w":"lệch","t":4.25,"e":4.5},{"w":"cho","t":4.5,"e":4.65},{"w":"vay","t":4.65,"e":4.9}
+    ], 4.0, 5.0),
+    ("nên tâm lý còn dè chừng.", [
+        {"w":"nên","t":5.0,"e":5.2},{"w":"tâm","t":5.2,"e":5.4},{"w":"lý","t":5.4,"e":5.6},
+        {"w":"còn","t":5.6,"e":5.8},{"w":"rẻ","t":5.8,"e":6.0},{"w":"chừng.","t":6.0,"e":6.3}
+    ], 5.0, 6.4),
+]
+logs = []
+for txt, asr, s0, s1 in cases:
+    st = {}
+    out = t.align_script_words_to_whisper(txt, asr, s0, s1, stats=st)
+    got = " ".join(x["w"] for x in out)
+    assert got == txt, f"Mismatch {got!r} != {txt!r}"
+    for i, x in enumerate(out):
+        assert s0 <= x["t"] <= s1 and x["e"] >= x["t"]
+        if i > 0:
+            assert x["t"] >= out[i-1]["t"]
+    logs.append(f"OK ({st['matched']}/{st['total']} matched): {got}")
+
+class FakeTTS:
+    def list_preset_voices(self):
+        return [("Nam Bắc News", "minh_duc"), ("Nam Nam", "adam_bua")]
+    def get_preset_voice(self, vid):
+        return {"id": vid}
+assert t.resolve_voice(FakeTTS(), "Minh Đức") == {"id": "minh_duc"}
+logs.append("OK voice resolve: Minh Đức -> minh_duc")
+print("\\n".join(logs))
+`;
+    const { stdout } = await execFileAsync('python3', ['-c', pyScript], { cwd: PROJECT_ROOT, timeout: 15000 });
+    return {
+      status: 'pass',
+      summary: 'Khớp 4/4 case lỗi ASR thật + resolve giọng Minh Đức thành công.',
+      details: stdout.trim(),
+    };
+  });
+
+  // 3. Caption Scene Boundary & Punctuation Test
+  await runTimed('caption_boundaries', 'Test ngắt dòng phụ đề theo cảnh & dấu câu', async () => {
+    const pyScript = `
+import sys, types
+pil = types.ModuleType('PIL')
+pil.Image = object; pil.ImageDraw = object; pil.ImageFont = object
+sys.modules.setdefault('PIL', pil)
+sys.path.insert(0, 'tools')
+import captions as c
+
+lines = [
+    {"id":"s1","start":0.0,"end":2.0,"words":[
+        {"w":"giá","t":0.2,"e":0.5},{"w":"vàng.","t":0.5,"e":0.9},
+        {"w":"Đáng","t":1.0,"e":1.3},{"w":"chú","t":1.3,"e":1.6},{"w":"ý","t":1.6,"e":1.9}
+    ]},
+    {"id":"s2","start":2.1,"end":3.5,"words":[
+        {"w":"Bù","t":2.1,"e":2.4},{"w":"lại","t":2.4,"e":2.7}
+    ]},
+]
+items = c.build_caption_items(lines)
+chunks = []
+for t0, t1, ch, idx in items:
+    ws = [x["w"] for x in ch]
+    assert not ("vàng." in ws and "Đáng" in ws)
+    assert not ("ý" in ws and "Bù" in ws)
+    assert t1 > t0
+    if idx == 0:
+        chunks.append(" ".join(ws))
+print("Chunks:", " | ".join(chunks))
+`;
+    const { stdout } = await execFileAsync('python3', ['-c', pyScript], { cwd: PROJECT_ROOT, timeout: 10000 });
+    return {
+      status: 'pass',
+      summary: 'Không trộn chữ giữa các cảnh, tự tách cụm sau dấu câu.',
+      details: stdout.trim(),
+    };
+  });
+
+  // 4. Episode Guardrails Audit
+  await runTimed('episode_guardrails', `Kiểm duyệt Guardrails tập ${targetEp}`, async () => {
+    const epPath = path.join(CONTENT_DIR, `${targetEp}.json`);
+    if (!fs.existsSync(epPath)) throw new Error(`Không tìm thấy content/${targetEp}.json`);
+    const ep = JSON.parse(fs.readFileSync(epPath, 'utf8'));
+    const stats = computeEpisodeStats(ep, targetEp, glossary);
+    const issues = [];
+    const scenes = ep.scenes || [];
+    const lines = ep.script?.lines || [];
+    const hasIntro = scenes.some((s) => s.type === 'intro');
+    const hasOutroCard = scenes.some((s) => s.type === 'outro_card');
+    if (!hasIntro) issues.push('Thiếu bumper type:"intro"');
+    if (!hasOutroCard) issues.push('Thiếu end-card type:"outro_card"');
+
+    const lineIds = new Set(lines.map((l) => l.id));
+    const spokenIds = scenes.filter((s) => s.type !== 'intro' && s.type !== 'outro_card').map((s) => s.id);
+    const missingLine = spokenIds.filter((id) => !lineIds.has(id));
+    if (missingLine.length) issues.push(`Cảnh chưa có vo: ${missingLine.join(', ')}`);
+
+    if (stats.abbreviationsFound.length) {
+      issues.push(`Có từ viết tắt trong vo: ${stats.abbreviationsFound.join(', ')}`);
+    }
+    const badGlyphs = scenes.filter((s) => Array.isArray(s.flow_arrows) && s.flow_arrows.some((x) => /[⇄↔]/.test(String(x)))).map((s) => s.id);
+    if (badGlyphs.length) issues.push(`Ký tự mũi tên dễ lỗi font (⇄/↔) tại: ${badGlyphs.join(', ')}`);
+
+    if (!stats.hasDisclaimer) issues.push('Thiếu câu miễn trừ trách nhiệm đầu tư');
+    const smokeTerms = [];
+    const smokeRe = /(khói thuốc|hút thuốc|rít điếu|châm lửa)/i;
+    for (const l of lines) if (smokeRe.test(l.vo || '')) smokeTerms.push(l.id);
+    if (smokeTerms.length) issues.push(`Cảnh báo TikTok safety (từ khoá khói/hút) tại: ${smokeTerms.join(', ')}`);
+
+    const status = issues.length === 0 ? 'pass' : (smokeTerms.length || !stats.hasDisclaimer ? 'fail' : 'warn');
+    return {
+      status,
+      summary: issues.length === 0
+        ? `Đạt toàn bộ RULES.md • ${stats.wordCount} từ • ~${stats.estDuration}s (~${stats.estFrames} frame)`
+        : `${issues.length} lưu ý cần rà soát`,
+      details: issues.length ? issues.join('\n') : `Intro: OK • Outro Card: OK • Disclaimer: OK • 0 viết tắt • 0 từ khoá rủi ro TikTok`,
+    };
+  });
+
+  // 5. Photo Dimensions Check (ffprobe 896x448)
+  await runTimed('photo_dimensions', `Kiểm tra ảnh báo 896×448 tập ${targetEp}`, async () => {
+    const epPath = path.join(CONTENT_DIR, `${targetEp}.json`);
+    if (!fs.existsSync(epPath)) throw new Error(`Không tìm thấy content/${targetEp}.json`);
+    const ep = JSON.parse(fs.readFileSync(epPath, 'utf8'));
+    const spoken = (ep.scenes || []).filter((s) => s.type !== 'intro' && s.type !== 'outro_card');
+    let okCount = 0;
+    const lines = [];
+    const missing = [];
+    for (const sc of spoken) {
+      const p = path.join(IMAGES_DIR, targetEp, `${sc.id}.jpg`);
+      if (!fs.existsSync(p)) {
+        missing.push(sc.id);
+        lines.push(`MISSING: ${sc.id}.jpg (fallback FLUX/Nano Banana)`);
+        continue;
+      }
+      const { stdout } = await execFileAsync('ffprobe', [
+        '-v', 'error', '-select_streams', 'v:0',
+        '-show_entries', 'stream=width,height',
+        '-of', 'csv=p=0:s=x', p,
+      ], { timeout: 6000 });
+      const dim = stdout.trim();
+      const kb = (fs.statSync(p).size / 1024).toFixed(0);
+      if (dim === '896x448') {
+        okCount += 1;
+        lines.push(`OK: ${sc.id}.jpg (${dim}, ${kb} KB)`);
+      } else {
+        lines.push(`SIZE WARN: ${sc.id}.jpg (${dim}, ${kb} KB — chuẩn là 896x448)`);
+      }
+    }
+    return {
+      status: okCount === spoken.length ? 'pass' : (okCount > 0 ? 'warn' : 'fail'),
+      summary: `${okCount}/${spoken.length} cảnh có ảnh chuẩn 896×448${missing.length ? ` • ${missing.length} cảnh dùng FLUX/AI` : ''}`,
+      details: lines.join('\n'),
+    };
+  });
+
+  // 6. TTS Glossary Dry-Run
+  await runTimed('tts_glossary_dryrun', `Dry-run mở rộng từ điển TTS (${Object.keys(glossary).length} mục)`, async () => {
+    const epPath = path.join(CONTENT_DIR, `${targetEp}.json`);
+    if (!fs.existsSync(epPath)) throw new Error(`Không tìm thấy content/${targetEp}.json`);
+    const ep = JSON.parse(fs.readFileSync(epPath, 'utf8'));
+    const expanded = [];
+    for (const l of ep.script?.lines || []) {
+      const after = expandTextWithGlossary(l.vo || '', glossary);
+      if (after !== (l.vo || '')) expanded.push(`[${l.id}] sẽ tự mở rộng khi đọc TTS`);
+    }
+    return {
+      status: 'pass',
+      summary: expanded.length
+        ? `${expanded.length} dòng sẽ tự mở rộng viết tắt qua config/tts_glossary.json`
+        : 'Toàn bộ lời đọc đã là tiếng Việt đầy đủ, sẵn sàng gửi thẳng VieNeu-TTS.',
+      details: expanded.length ? expanded.join('\n') : `Đã kiểm tra ${ep.script?.lines?.length || 0} dòng vo với ${Object.keys(glossary).length} mục glossary.`,
+    };
+  });
+
+  const passed = results.filter((r) => r.status === 'pass').length;
+  const warned = results.filter((r) => r.status === 'warn').length;
+  const failed = results.filter((r) => r.status === 'fail').length;
+  return {
+    ok: true,
+    episodeId: targetEp,
+    passed,
+    warned,
+    failed,
+    total: results.length,
+    durationMs: Date.now() - tAll,
+    results,
+  };
+}
+
 function computeEpisodeStats(ep, episodeId, glossary) {
   const lines = ep?.script?.lines || [];
   const scenes = ep?.scenes || [];
@@ -230,11 +636,17 @@ function computeEpisodeStats(ep, episodeId, glossary) {
 
 function listEpisodes() {
   if (!fs.existsSync(CONTENT_DIR)) return [];
+  const dateRe = /^\d{4}-\d{2}-\d{2}$/;
   return fs.readdirSync(CONTENT_DIR)
     .filter((f) => f.endsWith('.json') && f !== '_synced.json')
-    .sort()
-    .reverse()
-    .map((f) => f.slice(0, -5));
+    .map((f) => f.slice(0, -5))
+    .sort((a, b) => {
+      const aDate = dateRe.test(a);
+      const bDate = dateRe.test(b);
+      if (aDate && !bDate) return -1;
+      if (!aDate && bDate) return 1;
+      return b.localeCompare(a);
+    });
 }
 
 function listDigests() {
@@ -547,6 +959,130 @@ function updateColabNotebookDefaults({ episodeId, voice, speed }) {
 async function handleApi(req, res, urlObj) {
   const pathname = urlObj.pathname;
   const method = req.method || 'GET';
+
+  if (method === 'GET' && pathname === '/api/pipeline/health') {
+    return sendJson(res, 200, await runPipelineHealth());
+  }
+
+  if (method === 'POST' && pathname === '/api/pipeline/test') {
+    const body = await readJsonBody(req);
+    const epId = body.episodeId ? safeId(body.episodeId) : undefined;
+    return sendJson(res, 200, await runPipelineTests(epId));
+  }
+
+  if (method === 'POST' && pathname === '/api/pipeline/test-gemini') {
+    const body = await readJsonBody(req);
+    const settings = loadSettings();
+    const apiKey = String(body.apiKey || '').trim() || settings.geminiApiKey || process.env.GEMINI_API_KEY || '';
+    const model = String(body.model || '').trim() || settings.geminiModel || 'gemini-2.5-flash';
+    if (!apiKey) return sendError(res, 400, 'Chưa có Gemini API Key để test.');
+    const t0 = Date.now();
+    const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
+    const resp = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        contents: [{ role: 'user', parts: [{ text: 'Reply strictly with OK' }] }],
+        generationConfig: { maxOutputTokens: 16 },
+      }),
+    });
+    const latencyMs = Date.now() - t0;
+    if (!resp.ok) {
+      const errTxt = await resp.text();
+      return sendError(res, resp.status, `Gemini lỗi HTTP ${resp.status}: ${errTxt.slice(0, 220)}`, { latencyMs });
+    }
+    const data = await resp.json();
+    const reply = (data?.candidates?.[0]?.content?.parts?.[0]?.text || '').trim();
+    return sendJson(res, 200, { ok: true, model, latencyMs, reply: reply || 'OK' });
+  }
+
+  if (method === 'POST' && pathname === '/api/episode/auto-expand-vo') {
+    const body = await readJsonBody(req);
+    const id = safeId(body.episodeId);
+    const p = path.join(CONTENT_DIR, `${id}.json`);
+    if (!fs.existsSync(p)) return sendError(res, 404, `Không tìm thấy episode ${id}`);
+    const ep = JSON.parse(fs.readFileSync(p, 'utf8'));
+    const glossary = loadGlossary();
+    const changes = [];
+    for (const line of ep.script?.lines || []) {
+      const before = String(line.vo || '');
+      const after = expandTextWithGlossary(before, glossary);
+      if (after !== before) {
+        line.vo = after;
+        changes.push({ id: line.id, before, after });
+      }
+    }
+    fs.writeFileSync(p, JSON.stringify(ep, null, 2) + '\n', 'utf8');
+    const stats = computeEpisodeStats(ep, id, glossary);
+    return sendJson(res, 200, { ok: true, id, episode: ep, stats, changes });
+  }
+
+  if (method === 'POST' && pathname === '/api/episode/create-blank') {
+    const body = await readJsonBody(req);
+    const id = safeId(body.episodeId, new Date().toISOString().slice(0, 10));
+    const p = path.join(CONTENT_DIR, `${id}.json`);
+    if (fs.existsSync(p)) return sendError(res, 409, `Tập ${id} đã tồn tại.`);
+    const title = String(body.title || `Bản tin sâu VN ${id}`).trim();
+    const settings = loadSettings();
+    const episode = {
+      id,
+      show_title: 'TRÀ ĐÁ KINH TẾ',
+      title,
+      note: `Tập mới tạo ${id} — kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`,
+      topic: 'vnindex',
+      voice: settings.defaultVoice || 'Minh Đức',
+      speed: Number(settings.defaultSpeed || 1.15),
+      fps: 30,
+      duration: 38,
+      script: {
+        lines: [
+          { id: 'hook', vo: 'Sáng nay ngồi trà đá điểm nhanh tin kinh tế nóng nhất ảnh hưởng trực tiếp tới ví tiền người Việt.' },
+          { id: 'scene_1', vo: 'Nội dung tin chính số một sẽ được biên tập tại đây bằng tiếng Việt đầy đủ, không viết tắt.' },
+          { id: 'outro', vo: 'Anh em nghĩ sao về diễn biến này? Bình luận góc nhìn bên dưới nha!' },
+        ],
+      },
+      scenes: [
+        {
+          id: 'intro', type: 'intro', duration: 2.2, set: 'cafe', shot: 'wide_set', light: 'morning',
+          mood: 'grin', clip: 'agree', badge: `BẢN TIN SÂU VN • ${id}`,
+          headline: 'KINH TẾ VIỆT NAM TOÀN CẢNH', bullets: ['VN-Index', 'Ngân hàng', 'Vĩ mô'],
+          accent: '#f59e0b', cam: [[0, 1.62, 4.05], [0, 1.52, -0.45], 45],
+        },
+        {
+          id: 'hook', start: 0, end: 10, set: 'cafe', shot: 'low_angle', light: 'morning',
+          guest: 'neighbor', guest_mood: 'grin', gesture: 'open_hands', mood: 'smug', clip: 'agree',
+          badge: 'MỞ ĐẦU', headline: title.toUpperCase().slice(0, 56), bullets: ['Cập nhật nhanh đầu ngày'],
+          accent: '#f59e0b', art_credit: 'Ảnh minh họa', art_prompt: 'Morning Vietnamese iced tea glass on wooden stool, golden sunrise skyline, no text',
+          cam: [[0, 1.62, 4.05], [0, 1.52, -0.45], 45],
+        },
+        {
+          id: 'scene_1', start: 10, end: 25, set: 'trading_floor', shot: 'medium', light: 'studio_blue',
+          gesture: 'point_board', mood: 'talk', clip: 'agree',
+          badge: 'TIÊU ĐIỂM 1', headline: 'TIÊU ĐỀ TIN CHÍNH SỐ 1', bullets: ['Số liệu chính', 'Tác động ví tiền'],
+          flow_arrows: ['Sự kiện', 'Nguyên nhân', 'Ví tiền VN'],
+          callout: { value: '0%', label: 'MỨC BIẾN ĐỘNG', trend: 'neutral' },
+          accent: '#38bdf8', art_credit: 'Ảnh minh họa', art_prompt: 'Clean editorial financial illustration, no text',
+          cam: [[0.2, 1.56, 3.75], [0, 1.5, -0.45], 44],
+        },
+        {
+          id: 'outro', start: 25, end: 35, set: 'cafe', shot: 'medium', light: 'morning',
+          guest: 'neighbor', guest_mood: 'grin', gesture: 'open_hands', mood: 'grin', clip: 'agree',
+          badge: 'TRÀ ĐÁ BÌNH LUẬN', headline: 'BẠN NGHĨ SAO?', bullets: ['Bình luận góc nhìn bên dưới', 'Follow mỗi sáng'],
+          accent: '#f59e0b', art_credit: 'Ảnh minh họa', art_prompt: 'Morning Saigon cafe table with iced tea, no text',
+          cam: [[0, 1.58, 4.08], [0, 1.52, -0.45], 45],
+        },
+        {
+          id: 'outro_card', type: 'outro_card', duration: 2.8, set: 'cafe', shot: 'wide_set', light: 'morning',
+          guest: 'neighbor', guest_mood: 'grin', mood: 'grin', clip: 'agree',
+          badge: 'TRÀ ĐÁ KINH TẾ', headline: 'BẠN NGHĨ SAO?', bullets: ['Bình luận góc nhìn bên dưới', 'Follow mỗi sáng'],
+          accent: '#f59e0b', cam: [[0, 1.58, 4.08], [0, 1.52, -0.45], 45],
+        },
+      ],
+    };
+    fs.writeFileSync(p, JSON.stringify(episode, null, 2) + '\n', 'utf8');
+    const stats = computeEpisodeStats(episode, id, loadGlossary());
+    return sendJson(res, 200, { ok: true, id, episode, stats });
+  }
 
   if (method === 'GET' && pathname === '/api/status') {
     const settings = loadSettings();

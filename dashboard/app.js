@@ -1,4 +1,4 @@
-// Frontend logic for TRÀ ĐÁ KINH TẾ — Local News & Video Studio Dashboard
+// Frontend logic for TRÀ ĐÁ KINH TẾ — Broadcast Studio & Pipeline Lab (v2.1)
 const state = {
   status: null,
   digestDate: '',
@@ -12,6 +12,9 @@ const state = {
   activeSceneIdx: 0,
   dirty: false,
   show3d: false,
+  activeTab: 'news',
+  playTimer: null,
+  lastFocusBeforeModal: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -24,12 +27,26 @@ function esc(s) {
     .replace(/"/g, '&quot;');
 }
 
+const ICONS = {
+  check: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"/></svg>',
+  plus: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>',
+  ext: '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><polyline points="15 3 21 3 21 9"/><line x1="10" y1="14" x2="21" y2="3"/></svg>',
+  img: '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.086-3.086a2 2 0 0 0-2.828 0L6 21"/></svg>',
+  file: '<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>',
+  play: '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>',
+  pause: '<svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><rect x="6" y="4" width="4" height="16"/><rect x="14" y="4" width="4" height="16"/></svg>',
+  up: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="18 15 12 9 6 15"/></svg>',
+  down: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="6 9 12 15 18 9"/></svg>',
+  trash: '<svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/></svg>',
+};
+
 function toast(msg, kind = 'info') {
   const el = document.createElement('div');
   el.className = `toast ${kind}`;
+  el.setAttribute('role', 'status');
   el.textContent = msg;
   $('toastStack').appendChild(el);
-  setTimeout(() => el.remove(), 4200);
+  setTimeout(() => el.remove(), 4400);
 }
 
 async function api(url, opts = {}) {
@@ -60,11 +77,23 @@ function detectAbbrsClient(text) {
     const re = new RegExp(`(?<![0-9A-Za-zÀ-ỹ])${escaped}(?![0-9A-Za-zÀ-ỹ])`);
     if (re.test(text || '')) found.push(abbr);
   }
+  if (/(?<![0-9A-Za-zÀ-ỹ])USD\/VND(?![0-9A-Za-zÀ-ỹ])/.test(text || '') && !found.includes('USD/VND')) {
+    found.push('USD/VND');
+  }
   return found;
 }
 
 function getLineById(id) {
   return state.episode?.script?.lines?.find((l) => l.id === id) || null;
+}
+
+function sceneDurationEst(sc) {
+  if (sc.type === 'intro') return Number(sc.duration || 2.2);
+  if (sc.type === 'outro_card') return Number(sc.duration || 2.8);
+  const line = getLineById(sc.id);
+  const words = String(line?.vo || '').trim().split(/\s+/).filter(Boolean).length;
+  const speed = Number($('speedSelect').value || 1.15);
+  return Math.max(2, Math.round(words / (3.89 * speed)));
 }
 
 function computeLiveWordStats() {
@@ -83,14 +112,37 @@ function updateLiveStatPill() {
     return;
   }
   const { words, dur, frames } = computeLiveWordStats();
-  $('liveStatPill').textContent = `${words} từ • ~${dur}s (~${frames} frame)${state.dirty ? ' • Chưa lưu' : ''}`;
+  $('liveStatPill').textContent = `${words} từ • ~${dur}s (~${frames}f)${state.dirty ? ' • Chưa lưu' : ''}`;
+  if ($('totalDurMini')) $('totalDurMini').textContent = `~${dur}s`;
+}
+
+function stopPlayback() {
+  if (state.playTimer) {
+    clearInterval(state.playTimer);
+    state.playTimer = null;
+  }
+  if ($('playPreviewBtn')) {
+    $('playPreviewBtn').innerHTML = `${ICONS.play}<span>Chạy thử</span>`;
+  }
 }
 
 function setActiveTab(tabName) {
-  document.querySelectorAll('.tab').forEach((b) => b.classList.toggle('active', b.dataset.tab === tabName));
+  state.activeTab = tabName;
+  if (tabName !== 'studio') stopPlayback();
+  document.querySelectorAll('.tab').forEach((b) => {
+    const active = b.dataset.tab === tabName;
+    b.classList.toggle('active', active);
+    b.setAttribute('aria-selected', String(active));
+    if (active) {
+      b.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+  });
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tabName}`));
+  $('selectionDock').classList.toggle('hidden', tabName !== 'news');
+
   if (tabName === 'publish') renderPublishChecklist();
   if (tabName === 'studio') renderStudio();
+  if (tabName === 'pipeline') loadPipelineHealth();
 }
 
 function fillSelectOptions(el, items, selectedVal, labelFn = (x) => x) {
@@ -100,12 +152,27 @@ function fillSelectOptions(el, items, selectedVal, labelFn = (x) => x) {
   }).join('');
 }
 
+function openModal(id) {
+  state.lastFocusBeforeModal = document.activeElement;
+  const modal = $(id);
+  modal.classList.remove('hidden');
+  const firstInput = modal.querySelector('input, select, textarea, button:not([aria-label="Đóng hộp thoại"])');
+  if (firstInput) firstInput.focus();
+}
+
+function closeModal(id) {
+  $(id).classList.add('hidden');
+  if (state.lastFocusBeforeModal && typeof state.lastFocusBeforeModal.focus === 'function') {
+    state.lastFocusBeforeModal.focus();
+  }
+}
+
 // ---------- Boot & Status ----------
 async function refreshStatus() {
   const st = await api('/api/status');
   state.status = st;
   const git = st.git || {};
-  $('gitBadge').textContent = `${git.branch || 'main'} @ ${git.latestCommit || ''} ${git.dirtyCount ? `(${git.dirtyCount} sửa)` : ''}`;
+  $('gitBadge').textContent = `${git.branch || 'main'} @ ${git.latestCommit || ''}${git.dirtyCount ? ` (${git.dirtyCount} sửa)` : ''}`;
   $('openColabLink').href = st.colabUrl;
   $('openDriveLink').href = st.driveUrl;
 
@@ -116,13 +183,13 @@ async function refreshStatus() {
   $('geminiModelSelect').value = st.geminiModel || 'gemini-2.5-flash';
   $('geminiKeyHint').textContent = st.geminiConfigured
     ? `Đã cấu hình Gemini Key (${st.keyHint})`
-    : 'Chưa cấu hình key — bấm nút "Gửi sang Antigravity" hoặc dán key miễn phí từ Google AI Studio.';
+    : 'Chưa cấu hình key — dùng nút "Gửi sang Antigravity" hoặc dán key từ Google AI Studio.';
 
   const agCard = $('antigravityConnStatus');
   agCard.className = `conn-card ${st.antigravityConnected ? 'on' : ''}`;
   agCard.innerHTML = st.antigravityConnected
-    ? '<strong>🟢 Antigravity Local Server: ĐÃ KẾT NỐI</strong><br/>Bấm "Gửi sang Antigravity" sẽ mở thẳng hội thoại mới tự viết kịch bản &amp; kéo ảnh.'
-    : '<strong>🟡 Antigravity Local Server: Chế độ Copy Prompt</strong><br/>Bấm "Gửi sang Antigravity" sẽ lưu request JSON và hiện prompt để dán 1 chạm vào chat.';
+    ? '<strong>Antigravity Local Server: ĐÃ KẾT NỐI</strong><br/>Bấm "Gửi sang Antigravity" sẽ mở thẳng hội thoại mới viết kịch bản và kéo ảnh.'
+    : '<strong>Antigravity Local Server: Chế độ Copy Prompt</strong><br/>Bấm "Gửi sang Antigravity" sẽ lưu request JSON và hiện prompt để dán 1 chạm vào chat.';
 
   const eps = st.episodes || [];
   if (!state.episodeId && eps.length) state.episodeId = eps[0];
@@ -135,6 +202,19 @@ async function refreshStatus() {
 }
 
 // ---------- Tab 1: Digest & Selection ----------
+function updatePillarCounts() {
+  const counts = { all: state.digestItems.length, vnindex: 0, banking_trade: 0, import_export: 0, tariffs: 0, geopolitics_vn: 0 };
+  for (const it of state.digestItems) {
+    if (it.pillar && Object.prototype.hasOwnProperty.call(counts, it.pillar)) {
+      counts[it.pillar] += 1;
+    }
+  }
+  Object.entries(counts).forEach(([k, v]) => {
+    const el = $(`cnt-${k}`);
+    if (el) el.textContent = v;
+  });
+}
+
 async function loadDigest(date) {
   state.digestDate = date;
   try {
@@ -147,6 +227,13 @@ async function loadDigest(date) {
     state.digestItems = [];
     $('digestMeta').textContent = `Chưa có digest ngày ${date}`;
   }
+  updatePillarCounts();
+  renderNewsGrid();
+}
+
+function toggleNewsSelection(key) {
+  if (state.selectedIds.has(key)) state.selectedIds.delete(key);
+  else state.selectedIds.add(key);
   renderNewsGrid();
 }
 
@@ -172,10 +259,10 @@ function renderNewsGrid() {
     const key = it.url || it.title;
     const isSel = state.selectedIds.has(key);
     const thumb = it.image_url
-      ? `<img class="news-thumb" src="${esc(it.image_url)}" alt="" loading="lazy" onerror="this.style.display='none'" />`
-      : `<div class="news-thumb-placeholder">Chưa có ảnh thumbnail</div>`;
+      ? `<div class="news-thumb-wrap"><img class="news-thumb" src="${esc(it.image_url)}" alt="${esc(it.title || 'Ảnh tin tức')}" loading="lazy" /></div>`
+      : `<div class="news-thumb-wrap"><div class="news-thumb-placeholder">${ICONS.img}<span>Chưa có ảnh thumbnail</span></div></div>`;
     return `
-      <article class="news-card ${isSel ? 'selected' : ''}" data-key="${esc(key)}">
+      <article class="news-card ${isSel ? 'selected' : ''}" data-key="${esc(key)}" tabindex="0" role="checkbox" aria-checked="${isSel}">
         ${thumb}
         <div class="news-body">
           <div class="news-meta">
@@ -185,20 +272,30 @@ function renderNewsGrid() {
           <div class="news-title">${esc(it.title || '')}</div>
           <div class="news-summary">${esc(it.summary || '')}</div>
           <div class="news-foot">
-            <a href="${esc(it.url || '#')}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">Đọc gốc ↗</a>
-            <span class="check-indicator">${isSel ? '✓ Đã chọn' : '+ Chọn đưa vào clip'}</span>
+            <a href="${esc(it.url || '#')}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">Đọc gốc ${ICONS.ext}</a>
+            <span class="check-indicator">${isSel ? `${ICONS.check} Đã chọn` : `${ICONS.plus} Chọn tin`}</span>
           </div>
         </div>
       </article>
     `;
   }).join('');
 
+  grid.querySelectorAll('img.news-thumb').forEach((img) => {
+    img.addEventListener('error', () => {
+      const wrap = img.parentElement;
+      if (wrap) {
+        wrap.innerHTML = `<div class="news-thumb-placeholder">${ICONS.img}<span>Không tải được ảnh nguồn</span></div>`;
+      }
+    }, { once: true });
+  });
+
   grid.querySelectorAll('.news-card').forEach((card) => {
-    card.addEventListener('click', () => {
-      const k = card.dataset.key;
-      if (state.selectedIds.has(k)) state.selectedIds.delete(k);
-      else state.selectedIds.add(k);
-      renderNewsGrid();
+    card.addEventListener('click', () => toggleNewsSelection(card.dataset.key));
+    card.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' || e.key === ' ') {
+        e.preventDefault();
+        toggleNewsSelection(card.dataset.key);
+      }
     });
   });
   $('selectedCount').textContent = state.selectedIds.size;
@@ -226,21 +323,25 @@ async function loadEpisode(id) {
 
 function renderStudio() {
   if (!state.episode) return;
-  $('studioEpTitle').textContent = `${state.episodeId} — ${state.episode.title || ''}`;
   const scenes = state.episode.scenes || [];
+  const { words, dur, frames } = computeLiveWordStats();
+  $('studioEpTitle').textContent = `${state.episodeId} — ${state.episode.title || ''}`;
+  $('studioEpMeta').textContent = `${scenes.length} cảnh • ${words} từ • ~${dur}s (~${frames} frame @ 30fps)`;
   $('sceneCountLabel').textContent = scenes.length;
 
-  // Global abbreviation warning
   const abbrs = [];
   (state.episode.script?.lines || []).forEach((l) => {
     detectAbbrsClient(l.vo).forEach((a) => { if (!abbrs.includes(a)) abbrs.push(a); });
   });
   const warnEl = $('abbrWarnPill');
+  const expandBtn = $('autoExpandVoBtn');
   if (abbrs.length) {
-    warnEl.textContent = `⚠ Có viết tắt trong lời đọc: ${abbrs.join(', ')}`;
+    warnEl.textContent = `Viết tắt trong lời đọc: ${abbrs.join(', ')}`;
     warnEl.classList.remove('hidden');
+    expandBtn.classList.remove('hidden');
   } else {
     warnEl.classList.add('hidden');
+    expandBtn.classList.add('hidden');
   }
 
   const photoStatus = state.stats?.photoStatus || {};
@@ -249,17 +350,19 @@ function renderStudio() {
     const hasPhoto = Boolean(photoStatus[sc.id]?.exists);
     const line = getLineById(sc.id);
     const hasAbbr = line ? detectAbbrsClient(line.vo).length > 0 : false;
+    const estS = sceneDurationEst(sc);
     return `
-      <button class="scene-item ${i === state.activeSceneIdx ? 'active' : ''}" data-idx="${i}">
+      <button class="scene-item ${i === state.activeSceneIdx ? 'active' : ''}" data-idx="${i}" type="button">
         <div class="scene-item-top">
           <span>#${i + 1} ${esc(sc.id)}</span>
-          <span>${esc(sc.set || 'cafe')}</span>
+          <span>~${estS}s</span>
         </div>
         <div class="scene-item-title">${esc(sc.headline || sc.badge || sc.id)}</div>
         <div class="scene-item-badges">
+          <span class="mini-badge dur">${esc(sc.set || 'cafe')}</span>
           <span class="mini-badge">${esc(sc.shot || 'medium')}</span>
-          ${!isBumper ? `<span class="mini-badge ${hasPhoto ? 'ok' : 'warn'}">${hasPhoto ? 'Ảnh ✓' : 'Thiếu ảnh'}</span>` : '<span class="mini-badge ok">Bumper</span>'}
-          ${hasAbbr ? '<span class="mini-badge warn">Viết tắt!</span>' : ''}
+          ${!isBumper ? `<span class="mini-badge ${hasPhoto ? 'ok' : 'warn'}">${hasPhoto ? '896×448' : 'Thiếu ảnh'}</span>` : '<span class="mini-badge ok">Bumper</span>'}
+          ${hasAbbr ? '<span class="mini-badge warn">Viết tắt</span>' : ''}
         </div>
       </button>
     `;
@@ -281,7 +384,7 @@ function renderSceneEditor() {
   const scenes = state.episode?.scenes || [];
   const sc = scenes[state.activeSceneIdx];
   if (!sc) {
-    pane.innerHTML = '<div class="empty-state">Chưa có cảnh nào. Bấm "+ Thêm cảnh".</div>';
+    pane.innerHTML = '<div class="empty-state">Chưa có cảnh nào. Bấm <strong>Thêm cảnh</strong>.</div>';
     return;
   }
   const isBumper = sc.type === 'intro' || sc.type === 'outro_card';
@@ -295,11 +398,11 @@ function renderSceneEditor() {
 
   pane.innerHTML = `
     <div class="editor-section-head">
-      <span>Đang sửa cảnh #${state.activeSceneIdx + 1}: <code>${esc(sc.id)}</code></span>
+      <span>Cảnh #${state.activeSceneIdx + 1}: <code>${esc(sc.id)}</code> (~${sceneDurationEst(sc)}s)</span>
       <div style="display:flex;gap:6px;">
-        <button class="btn btn-xs btn-outline" id="moveUpBtn" ${state.activeSceneIdx === 0 ? 'disabled' : ''}>↑</button>
-        <button class="btn btn-xs btn-outline" id="moveDownBtn" ${state.activeSceneIdx >= scenes.length - 1 ? 'disabled' : ''}>↓</button>
-        <button class="btn btn-xs btn-danger" id="delSceneBtn">Xoá cảnh</button>
+        <button class="btn btn-xs btn-outline" id="moveUpBtn" type="button" ${state.activeSceneIdx === 0 ? 'disabled' : ''} aria-label="Chuyển cảnh lên">${ICONS.up}</button>
+        <button class="btn btn-xs btn-outline" id="moveDownBtn" type="button" ${state.activeSceneIdx >= scenes.length - 1 ? 'disabled' : ''} aria-label="Chuyển cảnh xuống">${ICONS.down}</button>
+        <button class="btn btn-xs btn-danger" id="delSceneBtn" type="button">${ICONS.trash}<span>Xoá</span></button>
       </div>
     </div>
 
@@ -307,7 +410,7 @@ function renderSceneEditor() {
       <label class="field">
         <span>Lời thoại MC đọc (<code>vo</code> — viết FULL tiếng Việt, không viết tắt)</span>
         <textarea id="edVo" class="input" rows="4">${esc(line?.vo || '')}</textarea>
-        ${voAbbr.length ? `<div class="abbr-alert">Phát hiện từ viết tắt: <strong>${esc(voAbbr.join(', '))}</strong> — nên viết đầy đủ để giọng đọc tự nhiên nhất.</div>` : ''}
+        ${voAbbr.length ? `<div class="abbr-alert"><span>Phát hiện từ viết tắt: <strong>${esc(voAbbr.join(', '))}</strong></span><button class="btn btn-xs btn-outline" id="inlineExpandBtn" type="button">Mở rộng ngay</button></div>` : ''}
       </label>
     ` : `<div class="muted-text" style="margin-bottom:10px;">Cảnh bumper <strong>${esc(sc.type)}</strong> (không có lời thoại đọc).</div>`}
 
@@ -322,7 +425,7 @@ function renderSceneEditor() {
     </label>
 
     <div class="editor-section">
-      <div class="editor-section-head"><span>🎥 Đạo diễn 3D (Bối cảnh • Góc máy • Diễn xuất)</span></div>
+      <div class="editor-section-head"><span>Đạo diễn 3D — Bối cảnh, Góc máy &amp; Diễn xuất</span></div>
       <div class="three-col">
         <label class="field"><span>Bối cảnh (set)</span><select id="edSet" class="input">${(st.sets || []).map((v) => `<option ${v === sc.set ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
         <label class="field"><span>Góc máy (shot)</span><select id="edShot" class="input">${(st.shots || []).map((v) => `<option ${v === sc.shot ? 'selected' : ''}>${esc(v)}</option>`).join('')}</select></label>
@@ -336,14 +439,14 @@ function renderSceneEditor() {
     </div>
 
     <div class="editor-section">
-      <div class="editor-section-head"><span>📊 Số liệu góc trên (callout) &amp; Thanh mũi tên động (flow_arrows)</span></div>
+      <div class="editor-section-head"><span>Motion Graphics — Callout góc trên &amp; Mũi tên tiến trình</span></div>
       <div class="three-col">
         <label class="field"><span>Giá trị</span><input id="edCallVal" class="input" placeholder="1.573" value="${esc(callout.value || '')}" /></label>
         <label class="field"><span>Nhãn</span><input id="edCallLbl" class="input" placeholder="VN-INDEX" value="${esc(callout.label || '')}" /></label>
         <label class="field"><span>Xu hướng</span><select id="edCallTrend" class="input">
-          <option value="up" ${callout.trend === 'up' ? 'selected' : ''}>▲ Tăng</option>
-          <option value="down" ${callout.trend === 'down' ? 'selected' : ''}>▼ Giảm</option>
-          <option value="neutral" ${!callout.trend || callout.trend === 'neutral' ? 'selected' : ''}>● Trung tính</option>
+          <option value="up" ${callout.trend === 'up' ? 'selected' : ''}>Tăng (▲)</option>
+          <option value="down" ${callout.trend === 'down' ? 'selected' : ''}>Giảm (▼)</option>
+          <option value="neutral" ${!callout.trend || callout.trend === 'neutral' ? 'selected' : ''}>Trung tính (●)</option>
         </select></label>
       </div>
       <div class="three-col">
@@ -355,13 +458,13 @@ function renderSceneEditor() {
 
     ${!isBumper ? `
       <div class="editor-section">
-        <div class="editor-section-head"><span>🖼 Ảnh bảng tin 896×448</span></div>
+        <div class="editor-section-head"><span>Ảnh bảng tin 896×448</span></div>
         <div class="photo-box">
-          ${photo?.webPath ? `<img src="${esc(photo.webPath)}?v=${Date.now()}" alt="Ảnh bảng tin" />` : '<div class="photo-empty">Chưa có ảnh thật — dán URL ảnh báo hoặc link bài viết bên dưới để tự tải &amp; crop 896×448.</div>'}
+          ${photo?.webPath ? `<img src="${esc(photo.webPath)}?v=${Date.now()}" alt="Ảnh bảng tin cảnh ${esc(sc.id)}" />` : '<div class="photo-empty">Chưa có ảnh thật — dán URL ảnh báo hoặc link bài viết bên dưới để tải &amp; crop 896×448.</div>'}
         </div>
         <div class="inline-fetch" style="margin-bottom:8px;">
-          <input id="edPhotoUrl" class="input" placeholder="Dán link ảnh hoặc link bài báo (VnExpress, Tuổi Trẻ, VnEconomy...)" />
-          <button class="btn btn-cyan" id="fetchImgBtn">📥 Kéo &amp; Crop</button>
+          <input id="edPhotoUrl" class="input" placeholder="Dán link ảnh hoặc link bài báo (VnExpress, Tuổi Trẻ, VnEconomy...)" aria-label="URL ảnh hoặc bài báo" />
+          <button class="btn btn-cyan" id="fetchImgBtn" type="button">Kéo &amp; Crop</button>
         </div>
         <div class="two-col">
           <label class="field"><span>Nguồn ảnh (<code>art_credit</code>)</span><input id="edArtCredit" class="input" value="${esc(sc.art_credit || '')}" /></label>
@@ -377,6 +480,9 @@ function renderSceneEditor() {
     renderPreview();
   };
 
+  if ($('inlineExpandBtn')) {
+    $('inlineExpandBtn').addEventListener('click', autoExpandVo);
+  }
   if (!isBumper && $('edVo')) {
     $('edVo').addEventListener('input', (e) => {
       let ln = getLineById(sc.id);
@@ -434,7 +540,7 @@ function renderSceneEditor() {
         });
         if (!state.stats.photoStatus) state.stats.photoStatus = {};
         state.stats.photoStatus[sc.id] = { exists: true, webPath: res.webPath };
-        toast('Đã tải & crop ảnh 896×448 thành công!', 'ok');
+        toast('Đã tải và crop ảnh 896×448 thành công!', 'ok');
         renderStudio();
       } catch (err) {
         toast(err.message, 'err');
@@ -473,19 +579,25 @@ function renderSceneEditor() {
 }
 
 function renderPreview() {
-  const sc = state.episode?.scenes?.[state.activeSceneIdx];
+  const scenes = state.episode?.scenes || [];
+  const sc = scenes[state.activeSceneIdx];
   const boardEl = $('storyboardPreview');
   const iframe = $('threePreviewIframe');
   if (!sc) return;
 
+  const pct = scenes.length > 1 ? (state.activeSceneIdx / (scenes.length - 1)) * 100 : 100;
+  $('playerProgressFill').style.width = `${pct.toFixed(1)}%`;
+  $('playerIndexLabel').textContent = `${state.activeSceneIdx + 1} / ${scenes.length}`;
+
   if (state.show3d) {
     if (!state.status?.engineReady) {
-      toast('Máy local chưa tải Xbot.glb / node_modules. Chạy scripts/fetch-assets.sh + npm install trong engine/ để bật 3D thật!', 'err');
+      toast('Máy local chưa tải Xbot.glb / node_modules. Render 3D chạy trên Colab; dùng chế độ Storyboard ở local!', 'err');
       state.show3d = false;
+      $('toggle3dPreviewBtn').querySelector('span').textContent = 'Xem 3D thật';
     } else {
       boardEl.classList.add('hidden');
       iframe.classList.remove('hidden');
-      const midT = ((Number(sc.start || 0) + Number(sc.end || (sc.start || 0) + 2)) / 2);
+      const midT = (Number(sc.start || 0) + Number(sc.end || (sc.start || 0) + 2)) / 2;
       const targetSrc = `/engine/mc.html?episode=${encodeURIComponent(state.episodeId)}&t=${midT.toFixed(2)}`;
       if (!iframe.src.includes(`/engine/mc.html?episode=${encodeURIComponent(state.episodeId)}`)) {
         iframe.src = targetSrc;
@@ -498,13 +610,13 @@ function renderPreview() {
 
   iframe.classList.add('hidden');
   boardEl.classList.remove('hidden');
-  const accent = sc.accent || '#ffd400';
+  const accent = sc.accent || '#F59E0B';
   const lightBg = {
-    morning: 'linear-gradient(180deg, #2d3850 0%, #5c4b34 65%, #1d222e 100%)',
-    alert_red: 'linear-gradient(180deg, #2d141a 0%, #4d1b22 65%, #141016 100%)',
-    studio_blue: 'linear-gradient(180deg, #0d1d33 0%, #173459 65%, #0c1422 100%)',
-    gold_warm: 'linear-gradient(180deg, #332714 0%, #59411b 65%, #1a1610 100%)',
-    sunrise_2027: 'linear-gradient(180deg, #3c3a62 0%, #a56c54 65%, #24212e 100%)',
+    morning: 'linear-gradient(180deg, #22304a 0%, #5c4b34 66%, #131926 100%)',
+    alert_red: 'linear-gradient(180deg, #2d141a 0%, #4d1b22 66%, #110d14 100%)',
+    studio_blue: 'linear-gradient(180deg, #0d1d33 0%, #173459 66%, #0b1320 100%)',
+    gold_warm: 'linear-gradient(180deg, #332714 0%, #59411b 66%, #16120c 100%)',
+    sunrise_2027: 'linear-gradient(180deg, #3c3a62 0%, #a56c54 66%, #1f1b2b 100%)',
   }[sc.light || 'morning'] || 'linear-gradient(180deg, #1b2436 0%, #0f1522 100%)';
 
   const photo = state.stats?.photoStatus?.[sc.id];
@@ -514,9 +626,9 @@ function renderPreview() {
     ? `${esc(sampleWords[0])} <em>${esc(sampleWords[1] || '')}</em> ${esc(sampleWords[2] || '')}`
     : '';
   const flow = Array.isArray(sc.flow_arrows) && sc.flow_arrows.length >= 2
-    ? `<div class="pv-flow" style="border-color:${esc(accent)}">${sc.flow_arrows.slice(0, 3).map((x, idx, arr) => `<span class="${idx === arr.length - 1 ? 'last' : ''}" style="${idx === arr.length - 1 ? `background:${esc(accent)}` : ''}">${esc(x)}</span>`).join('▸')}</div>`
+    ? `<div class="pv-flow" style="border-color:${esc(accent)}">${sc.flow_arrows.slice(0, 3).map((x, idx, arr) => `<span class="${idx === arr.length - 1 ? 'last' : ''}" style="${idx === arr.length - 1 ? `background:${esc(accent)}` : ''}">${esc(x)}</span>`).join('›')}</div>`
     : '';
-  const trendColor = sc.callout?.trend === 'up' ? '#2ee58d' : sc.callout?.trend === 'down' ? '#ff5b4d' : '#ffd400';
+  const trendColor = sc.callout?.trend === 'up' ? '#22C55E' : sc.callout?.trend === 'down' ? '#EF4444' : '#FBBF24';
   const trendArrow = sc.callout?.trend === 'up' ? '▲' : sc.callout?.trend === 'down' ? '▼' : '●';
   const calloutHtml = sc.callout?.value
     ? `<div class="pv-callout" style="border-color:${trendColor}"><div class="pv-callout-val">${trendArrow} ${esc(sc.callout.value)}</div><div class="pv-callout-lbl" style="color:${trendColor}">${esc(sc.callout.label || '')}</div></div>`
@@ -532,17 +644,35 @@ function renderPreview() {
       <div class="pv-board-body">
         <div class="pv-badge" style="background:${esc(accent)}">${esc(sc.badge || '')}</div>
         <div class="pv-headline">${esc(sc.headline || '')}</div>
-        <ul class="pv-bullets">${(sc.bullets || []).slice(0, 2).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
+        <ul class="pv-bullets">${(sc.bullets || []).slice(0, 3).map((b) => `<li>${esc(b)}</li>`).join('')}</ul>
       </div>
     </div>
     ${captionHtml ? `<div class="pv-caption">${captionHtml}</div>` : ''}
     <div class="pv-stage-meta">
-      <span class="pv-stage-chip">Set: ${esc(sc.set || 'cafe')}</span>
-      <span class="pv-stage-chip">Shot: ${esc(sc.shot || 'medium')}</span>
-      <span class="pv-stage-chip">Mood: ${esc(sc.mood || 'talk')}</span>
-      ${sc.guest ? `<span class="pv-stage-chip">Guest: ${esc(sc.guest)}</span>` : ''}
+      <span class="pv-stage-chip">${esc(sc.set || 'cafe')}</span>
+      <span class="pv-stage-chip">${esc(sc.shot || 'medium')}</span>
+      <span class="pv-stage-chip">${esc(sc.mood || 'talk')}</span>
+      ${sc.guest ? `<span class="pv-stage-chip">+ ${esc(sc.guest)}</span>` : ''}
     </div>
   `;
+}
+
+async function autoExpandVo() {
+  if (!state.episodeId) return;
+  try {
+    const res = await api('/api/episode/auto-expand-vo', {
+      method: 'POST',
+      body: JSON.stringify({ episodeId: state.episodeId }),
+    });
+    state.episode = res.episode;
+    state.stats = res.stats;
+    state.dirty = false;
+    updateLiveStatPill();
+    renderStudio();
+    toast(res.changes.length ? `Đã tự mở rộng viết tắt ở ${res.changes.length} dòng thoại!` : 'Không còn từ viết tắt nào cần sửa.', 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
 }
 
 async function saveCurrentEpisode() {
@@ -579,33 +709,101 @@ function renderPublishChecklist() {
   const hasDisc = state.stats?.hasDisclaimer;
 
   const rows = [
-    {
-      cls: abbrs.length === 0 ? 'ok' : 'bad',
-      label: 'Không còn từ viết tắt trong lời đọc (vo)',
-      val: abbrs.length === 0 ? 'PASS (0 viết tắt)' : `Phát hiện: ${abbrs.join(', ')}`,
-    },
-    {
-      cls: words >= 420 && words <= 720 ? 'ok' : 'warn',
-      label: 'Độ dài kịch bản bản tin sâu (420–720 từ)',
-      val: `${words} từ (~${dur}s / ~${frames} frame)`,
-    },
-    {
-      cls: photoReady >= spoken.length ? 'ok' : 'warn',
-      label: 'Ảnh bảng tin thật 896×448 sẵn sàng',
-      val: `${photoReady}/${spoken.length} cảnh`,
-    },
-    {
-      cls: hasDisc ? 'ok' : 'bad',
-      label: 'Có dòng miễn trừ trách nhiệm tài chính',
-      val: hasDisc ? 'Có ✓' : 'Thiếu!',
-    },
-    {
-      cls: state.dirty ? 'warn' : 'ok',
-      label: 'Đã lưu toàn bộ chỉnh sửa cục bộ',
-      val: state.dirty ? 'Chưa lưu!' : 'Đã lưu ✓',
-    },
+    { cls: abbrs.length === 0 ? 'ok' : 'bad', label: 'Không còn từ viết tắt trong lời đọc (vo)', val: abbrs.length === 0 ? 'PASS (0 viết tắt)' : `Phát hiện: ${abbrs.join(', ')}` },
+    { cls: words >= 420 && words <= 720 ? 'ok' : 'warn', label: 'Độ dài bản tin sâu (420–720 từ)', val: `${words} từ (~${dur}s / ~${frames}f)` },
+    { cls: photoReady >= spoken.length ? 'ok' : 'warn', label: 'Ảnh bảng tin thật 896×448 sẵn sàng', val: `${photoReady}/${spoken.length} cảnh` },
+    { cls: hasDisc ? 'ok' : 'bad', label: 'Có dòng miễn trừ trách nhiệm tài chính', val: hasDisc ? 'Đạt' : 'Thiếu' },
+    { cls: state.dirty ? 'warn' : 'ok', label: 'Đã lưu toàn bộ chỉnh sửa cục bộ', val: state.dirty ? 'Chưa lưu' : 'Đã lưu' },
   ];
   $('qaChecklist').innerHTML = rows.map((r) => `<li class="qa-item ${r.cls}"><span>${esc(r.label)}</span><strong>${esc(r.val)}</strong></li>`).join('');
+}
+
+// ---------- Tab 4: Pipeline Health & Self-Test ----------
+async function loadPipelineHealth() {
+  try {
+    const res = await api('/api/pipeline/health');
+    const checks = res.checks || [];
+    const hasFail = checks.some((c) => c.status === 'fail');
+    const hasWarn = checks.some((c) => c.status === 'warn');
+    const dot = $('headerHealthDot');
+    dot.className = `status-dot ${hasFail ? 'fail' : hasWarn ? 'warn' : 'ok'}`;
+
+    $('healthGrid').innerHTML = checks.map((c) => `
+      <article class="health-card ${esc(c.status)}">
+        <div class="health-card-top">
+          <span class="health-label">${esc(c.label)}</span>
+          <span class="state-badge ${esc(c.status)}">${esc(c.status)}</span>
+        </div>
+        <div class="health-summary">${esc(c.summary)}</div>
+        <div class="health-detail">${esc(c.detail || '')}</div>
+      </article>
+    `).join('');
+  } catch (err) {
+    $('healthGrid').innerHTML = `<div class="empty-state">Lỗi kiểm tra health: ${esc(err.message)}</div>`;
+  }
+}
+
+async function runPipelineSelfTests() {
+  const btn = $('runSelfTestBtn');
+  btn.disabled = true;
+  const orig = btn.innerHTML;
+  btn.innerHTML = '<span>Đang chạy 6 bài test...</span>';
+  $('testResultsList').innerHTML = '<div class="empty-state">Đang thực thi syntax check, alignment test, caption boundary, guardrails và ffprobe...</div>';
+  try {
+    const res = await api('/api/pipeline/test', {
+      method: 'POST',
+      body: JSON.stringify({ episodeId: state.episodeId }),
+    });
+    const pill = $('testSummaryPill');
+    pill.classList.remove('hidden', 'warn', 'fail');
+    if (res.failed > 0) pill.classList.add('fail');
+    else if (res.warned > 0) pill.classList.add('warn');
+    pill.textContent = `${res.passed}/${res.total} PASS${res.warned ? ` • ${res.warned} WARN` : ''}${res.failed ? ` • ${res.failed} FAIL` : ''} • ${res.durationMs}ms`;
+
+    const tabBadge = $('pipelineTabBadge');
+    tabBadge.classList.remove('hidden', 'warn', 'fail');
+    if (res.failed > 0) { tabBadge.classList.add('fail'); tabBadge.textContent = `${res.failed} FAIL`; }
+    else if (res.warned > 0) { tabBadge.classList.add('warn'); tabBadge.textContent = `${res.passed}/${res.total}`; }
+    else { tabBadge.textContent = `${res.passed}/${res.total}`; }
+
+    $('testResultsList').innerHTML = (res.results || []).map((t, idx) => `
+      <details class="test-card" ${t.status !== 'pass' || idx === 1 ? 'open' : ''}>
+        <summary>
+          <div class="test-card-left">
+            <span class="state-badge ${esc(t.status)}">${esc(t.status)}</span>
+            <span>${esc(t.name)}</span>
+          </div>
+          <div class="test-card-meta">
+            <span class="muted-text">${esc(t.summary)}</span>
+            <span class="mini-badge dur">${t.durationMs}ms</span>
+          </div>
+        </summary>
+        <pre class="test-details-body">${esc(t.details || '')}</pre>
+      </details>
+    `).join('');
+    toast(`Self-test hoàn tất: ${res.passed}/${res.total} PASS (${res.durationMs}ms)`, res.failed ? 'err' : 'ok');
+  } catch (err) {
+    $('testResultsList').innerHTML = `<div class="empty-state">Lỗi chạy test: ${esc(err.message)}</div>`;
+    toast(err.message, 'err');
+  } finally {
+    btn.disabled = false;
+    btn.innerHTML = orig;
+  }
+}
+
+async function testGeminiConnection(overrideKey = '') {
+  try {
+    const res = await api('/api/pipeline/test-gemini', {
+      method: 'POST',
+      body: JSON.stringify({
+        apiKey: overrideKey,
+        model: $('geminiModelSelect').value,
+      }),
+    });
+    toast(`Gemini OK (${res.model}) — phản hồi "${res.reply}" trong ${res.latencyMs}ms`, 'ok');
+  } catch (err) {
+    toast(err.message, 'err');
+  }
 }
 
 // ---------- Wire Events ----------
@@ -613,8 +811,14 @@ function wireEvents() {
   document.querySelectorAll('.tab').forEach((btn) => {
     btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
   });
+  $('healthQuickBtn').addEventListener('click', () => setActiveTab('pipeline'));
+  $('jumpPipelineTestBtn').addEventListener('click', () => { setActiveTab('pipeline'); runPipelineSelfTests(); });
+
   $('episodeSelect').addEventListener('change', (e) => loadEpisode(e.target.value));
-  $('speedSelect').addEventListener('change', () => updateLiveStatPill());
+  $('speedSelect').addEventListener('change', () => {
+    updateLiveStatPill();
+    if (state.activeTab === 'studio') renderStudio();
+  });
 
   $('pillarChips').querySelectorAll('.chip').forEach((ch) => {
     ch.addEventListener('click', () => {
@@ -636,20 +840,23 @@ function wireEvents() {
 
   $('collectNewsBtn').addEventListener('click', async () => {
     const date = $('newsDateInput').value || todayStr();
-    $('collectNewsBtn').disabled = true;
-    $('collectNewsBtn').textContent = '⏳ Đang cào 20 tin...';
+    const btn = $('collectNewsBtn');
+    const orig = btn.innerHTML;
+    btn.disabled = true;
+    btn.innerHTML = '<span>Đang cào 20 tin...</span>';
     try {
       const res = await api('/api/collect', { method: 'POST', body: JSON.stringify({ date, limit: 20 }) });
       state.digestDate = date;
       state.digestItems = res.digest?.items || [];
       $('digestMeta').textContent = `Vừa cào xong ${state.digestItems.length} tin mới ngày ${date}`;
       toast(`Đã gom ${state.digestItems.length} tin kinh tế VN!`, 'ok');
+      updatePillarCounts();
       renderNewsGrid();
     } catch (err) {
       toast(`Cào tin thất bại: ${err.message}`, 'err');
     } finally {
-      $('collectNewsBtn').disabled = false;
-      $('collectNewsBtn').textContent = '🔄 Cào 20 tin mới hôm nay';
+      btn.disabled = false;
+      btn.innerHTML = orig;
     }
   });
 
@@ -683,7 +890,8 @@ function wireEvents() {
     const items = getSelectedItems();
     if (!items.length) return toast('Tick chọn ít nhất 1 tin trước nhé!', 'err');
     $('genGeminiBtn').disabled = true;
-    $('genGeminiBtn').textContent = '⏳ Gemini đang viết...';
+    const orig = $('genGeminiBtn').textContent;
+    $('genGeminiBtn').textContent = 'Gemini đang viết...';
     try {
       const res = await api('/api/ai/generate-script', {
         method: 'POST',
@@ -705,7 +913,7 @@ function wireEvents() {
       toast(err.message, 'err');
     } finally {
       $('genGeminiBtn').disabled = false;
-      $('genGeminiBtn').textContent = '✨ Viết bằng Gemini';
+      $('genGeminiBtn').textContent = orig;
     }
   });
 
@@ -726,11 +934,11 @@ function wireEvents() {
         }),
       });
       if (res.mode === 'launched') {
-        toast(`Đã mở hội thoại Antigravity mới (${res.conversationId}) đang viết kịch bản!`, 'ok');
+        toast(`Đã mở hội thoại Antigravity mới (${res.conversationId})!`, 'ok');
       } else {
-        $('promptModalNote').textContent = `Đã lưu danh sách tin tại ${res.requestFile}. (${res.reason || 'Copy prompt bên dưới dán vào Antigravity chat.'})`;
+        $('promptModalNote').textContent = `Đã lưu request tại ${res.requestFile}. (${res.reason || 'Copy prompt bên dưới dán vào Antigravity.'})`;
         $('promptModalText').value = res.prompt;
-        $('promptModal').classList.remove('hidden');
+        openModal('promptModal');
       }
     } catch (err) {
       toast(err.message, 'err');
@@ -739,6 +947,7 @@ function wireEvents() {
     }
   });
 
+  $('autoExpandVoBtn').addEventListener('click', autoExpandVo);
   $('addSceneBtn').addEventListener('click', () => {
     if (!state.episode) return;
     const sid = `scene_${Date.now().toString().slice(-4)}`;
@@ -746,7 +955,7 @@ function wireEvents() {
     state.episode.scenes.splice(insertAt, 0, {
       id: sid, start: 0, end: 12, set: 'cafe', shot: 'medium', light: 'morning',
       mood: 'talk', clip: 'agree', badge: 'TIN BỔ SUNG', headline: 'TIÊU ĐỀ MỚI',
-      bullets: ['Ý chính 1', 'Ý chính 2'], accent: '#ffd400', cam: [[0, 1.56, 3.8], [0, 1.5, -0.45], 44],
+      bullets: ['Ý chính 1', 'Ý chính 2'], accent: '#F59E0B', cam: [[0, 1.56, 3.8], [0, 1.5, -0.45], 44],
     });
     if (!state.episode.script) state.episode.script = { lines: [] };
     state.episode.script.lines.push({ id: sid, vo: 'Nội dung lời thoại mới ở đây.' });
@@ -760,12 +969,42 @@ function wireEvents() {
     if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 's') {
       e.preventDefault();
       saveCurrentEpisode();
+    } else if (e.key === 'Escape') {
+      ['settingsModal', 'promptModal', 'newEpModal'].forEach((id) => {
+        if (!$(id).classList.contains('hidden')) closeModal(id);
+      });
     }
+  });
+
+  // Preview Player controls
+  $('prevSceneBtn').addEventListener('click', () => {
+    stopPlayback();
+    if (!state.episode?.scenes?.length) return;
+    state.activeSceneIdx = (state.activeSceneIdx - 1 + state.episode.scenes.length) % state.episode.scenes.length;
+    renderStudio();
+  });
+  $('nextSceneBtn').addEventListener('click', () => {
+    stopPlayback();
+    if (!state.episode?.scenes?.length) return;
+    state.activeSceneIdx = (state.activeSceneIdx + 1) % state.episode.scenes.length;
+    renderStudio();
+  });
+  $('playPreviewBtn').addEventListener('click', () => {
+    if (state.playTimer) {
+      stopPlayback();
+      return;
+    }
+    if (!state.episode?.scenes?.length) return;
+    $('playPreviewBtn').innerHTML = `${ICONS.pause}<span>Dừng</span>`;
+    state.playTimer = setInterval(() => {
+      state.activeSceneIdx = (state.activeSceneIdx + 1) % state.episode.scenes.length;
+      renderStudio();
+    }, 1800);
   });
 
   $('toggle3dPreviewBtn').addEventListener('click', () => {
     state.show3d = !state.show3d;
-    $('toggle3dPreviewBtn').textContent = state.show3d ? '🖼 Về Storyboard' : '🌐 Xem 3D thật (Three.js)';
+    $('toggle3dPreviewBtn').querySelector('span').textContent = state.show3d ? 'Về Storyboard' : 'Xem 3D thật';
     renderPreview();
   });
 
@@ -786,11 +1025,11 @@ function wireEvents() {
           commitMessage: $('commitMsgInput').value,
         }),
       });
-      $('publishLogBox').textContent = `✓ Đã push ${res.commitHash}\n${res.output || ''}`;
-      toast(`Đã push lên GitHub (${res.commitHash}) — mở Colab Run All được rồi!`, 'ok');
+      $('publishLogBox').textContent = `PUSHED ${res.commitHash}\n${res.output || ''}`;
+      toast(`Đã push lên GitHub (${res.commitHash})!`, 'ok');
       await refreshStatus();
     } catch (err) {
-      $('publishLogBox').textContent = `✗ Lỗi: ${err.message}`;
+      $('publishLogBox').textContent = `ERROR: ${err.message}`;
       toast(err.message, 'err');
     } finally {
       $('publishGitBtn').disabled = false;
@@ -800,7 +1039,7 @@ function wireEvents() {
   $('checkDriveBtn').addEventListener('click', async () => {
     if (!state.episodeId) return;
     $('checkDriveBtn').disabled = true;
-    $('driveFilesArea').textContent = 'Đang hỏi Google Drive...';
+    $('driveFilesArea').textContent = 'Đang kiểm tra Google Drive...';
     try {
       const res = await api(`/api/drive/outputs/${encodeURIComponent(state.episodeId)}`);
       if (!res.found) {
@@ -808,20 +1047,26 @@ function wireEvents() {
       } else {
         const rows = (res.files || []).map((f) => {
           const mb = f.size ? `${(Number(f.size) / (1024 * 1024)).toFixed(1)} MB` : '';
-          return `<div class="drive-file-row"><span>📄 ${esc(f.name)}</span><span class="muted-text">${esc(mb)} • ${esc((f.modifiedTime || '').replace('T', ' ').slice(0, 19))}</span></div>`;
+          return `<div class="drive-file-row"><span>${ICONS.file} ${esc(f.name)}</span><span class="muted-text">${esc(mb)} • ${esc((f.modifiedTime || '').replace('T', ' ').slice(0, 19))}</span></div>`;
         }).join('');
         $('driveFilesArea').innerHTML = `<div class="drive-file-list">${rows || '<span class="muted-text">Thư mục trống.</span>'}</div>`;
       }
     } catch (err) {
-      $('driveFilesArea').innerHTML = `<span style="color:var(--coral)">${esc(err.message)}</span>`;
+      $('driveFilesArea').innerHTML = `<span style="color:#FCA5A5">${esc(err.message)}</span>`;
     } finally {
       $('checkDriveBtn').disabled = false;
     }
   });
 
-  // Settings modal
-  $('openSettingsBtn').addEventListener('click', () => $('settingsModal').classList.remove('hidden'));
-  $('closeSettingsBtn').addEventListener('click', () => $('settingsModal').classList.add('hidden'));
+  // Tab 4 actions
+  $('refreshHealthBtn').addEventListener('click', loadPipelineHealth);
+  $('runSelfTestBtn').addEventListener('click', runPipelineSelfTests);
+  $('quickTestGeminiBtn').addEventListener('click', () => testGeminiConnection());
+
+  // Settings Modal
+  $('openSettingsBtn').addEventListener('click', () => openModal('settingsModal'));
+  $('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
+  $('testGeminiModalBtn').addEventListener('click', () => testGeminiConnection($('geminiKeyInput').value));
   $('saveSettingsBtn').addEventListener('click', async () => {
     try {
       await api('/api/settings', {
@@ -834,9 +1079,9 @@ function wireEvents() {
         }),
       });
       $('geminiKeyInput').value = '';
-      $('settingsModal').classList.add('hidden');
+      closeModal('settingsModal');
       await refreshStatus();
-      toast('Đã lưu cài đặt AI & mặc định!', 'ok');
+      toast('Đã lưu cài đặt AI và mặc định!', 'ok');
     } catch (err) {
       toast(err.message, 'err');
     }
@@ -851,7 +1096,35 @@ function wireEvents() {
     }
   });
 
-  $('closePromptModalBtn').addEventListener('click', () => $('promptModal').classList.add('hidden'));
+  // New Episode Modal
+  $('openNewEpBtn').addEventListener('click', () => {
+    $('newEpIdInput').value = todayStr();
+    $('newEpTitleInput').value = `Bản tin sâu VN ${todayStr()}`;
+    openModal('newEpModal');
+  });
+  $('closeNewEpBtn').addEventListener('click', () => closeModal('newEpModal'));
+  $('cancelNewEpBtn').addEventListener('click', () => closeModal('newEpModal'));
+  $('createNewEpConfirmBtn').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/episode/create-blank', {
+        method: 'POST',
+        body: JSON.stringify({
+          episodeId: $('newEpIdInput').value.trim(),
+          title: $('newEpTitleInput').value.trim(),
+        }),
+      });
+      closeModal('newEpModal');
+      await refreshStatus();
+      await loadEpisode(res.id);
+      setActiveTab('studio');
+      toast(`Đã tạo tập mới ${res.id}!`, 'ok');
+    } catch (err) {
+      toast(err.message, 'err');
+    }
+  });
+
+  // Prompt modal
+  $('closePromptModalBtn').addEventListener('click', () => closeModal('promptModal'));
   $('copyPromptBtn').addEventListener('click', async () => {
     await navigator.clipboard.writeText($('promptModalText').value);
     toast('Đã copy prompt! Dán vào Antigravity chat nhé.', 'ok');
@@ -863,6 +1136,7 @@ function wireEvents() {
   await refreshStatus();
   await loadDigest(state.digestDate);
   if (state.episodeId) await loadEpisode(state.episodeId);
+  loadPipelineHealth();
 })().catch((err) => {
   toast(`Lỗi khởi tạo Studio: ${err.message}`, 'err');
 });

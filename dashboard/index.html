@@ -3,138 +3,206 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>TRÀ ĐÁ KINH TẾ — Local News & Video Studio</title>
+  <title>TRÀ ĐÁ KINH TẾ — Broadcast Studio &amp; Pipeline Lab</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
-  <header class="topbar">
+  <header class="topbar" role="banner">
     <div class="brand">
-      <span class="brand-dot"></span>
-      <div>
-        <div class="brand-title">TRÀ ĐÁ KINH TẾ <span class="badge-studio">STUDIO</span></div>
-        <div class="brand-sub" id="gitBadge">Đang kết nối repo...</div>
+      <div class="brand-mark" aria-hidden="true">
+        <span class="brand-dot"></span>
+      </div>
+      <div class="brand-text">
+        <div class="brand-title-row">
+          <span class="brand-title">TRÀ ĐÁ KINH TẾ</span>
+          <span class="badge-studio">STUDIO v2.1</span>
+        </div>
+        <div class="brand-sub" id="gitBadge">Đang kết nối repository...</div>
       </div>
     </div>
 
     <div class="topbar-controls">
-      <label class="ctrl-group">
-        <span>Tập (Episode)</span>
-        <select id="episodeSelect"></select>
-      </label>
-      <label class="ctrl-group">
+      <div class="ctrl-inline">
+        <label class="ctrl-group" for="episodeSelect">
+          <span>Tập (Episode)</span>
+          <select id="episodeSelect"></select>
+        </label>
+        <button class="btn btn-icon-only btn-ghost" id="openNewEpBtn" type="button" title="Tạo tập mới" aria-label="Tạo tập mới">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+        </button>
+      </div>
+
+      <label class="ctrl-group" for="voiceSelect">
         <span>Giọng AI</span>
         <select id="voiceSelect"></select>
       </label>
-      <label class="ctrl-group">
+
+      <label class="ctrl-group" for="speedSelect">
         <span>Tốc độ</span>
         <select id="speedSelect"></select>
       </label>
-      <div class="stat-pill" id="liveStatPill" title="Ước tính theo tốc độ đọc VieNeu hiện tại">
+
+      <div class="stat-pill" id="liveStatPill" title="Ước tính thời lượng theo tốc độ đọc VieNeu hiện tại">
         0 từ • ~0s
       </div>
-      <button class="btn btn-ghost" id="openSettingsBtn" title="Cài đặt Gemini API & Antigravity">
-        ⚙️ Cài đặt AI
+
+      <button class="btn btn-ghost" id="healthQuickBtn" type="button" title="Xem trạng thái pipeline">
+        <span class="status-dot" id="headerHealthDot" aria-hidden="true"></span>
+        <span>Health</span>
+      </button>
+
+      <button class="btn btn-ghost" id="openSettingsBtn" type="button" aria-label="Cài đặt AI và Studio">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c0 .66.26 1.3.73 1.77.47.47 1.11.73 1.77.73H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Cài đặt AI</span>
       </button>
     </div>
   </header>
 
-  <nav class="tabs">
-    <button class="tab active" data-tab="news">📰 Duyệt 20 Tin Sáng</button>
-    <button class="tab" data-tab="studio">🎬 Studio Kịch Bản &amp; Preview</button>
-    <button class="tab" data-tab="publish">🚀 Xuất Bản &amp; Render Colab</button>
+  <nav class="tabs" role="tablist" aria-label="Studio Workspace">
+    <button class="tab active" role="tab" id="tab-btn-news" aria-selected="true" aria-controls="panel-news" data-tab="news" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+      <span>Duyệt Tin Sáng</span>
+    </button>
+    <button class="tab" role="tab" id="tab-btn-studio" aria-selected="false" aria-controls="panel-studio" data-tab="studio" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+      <span>Studio Kịch Bản &amp; Preview</span>
+    </button>
+    <button class="tab" role="tab" id="tab-btn-publish" aria-selected="false" aria-controls="panel-publish" data-tab="publish" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+      <span>Xuất Bản &amp; Colab Render</span>
+    </button>
+    <button class="tab" role="tab" id="tab-btn-pipeline" aria-selected="false" aria-controls="panel-pipeline" data-tab="pipeline" type="button">
+      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span>Kiểm Tra Pipeline &amp; Test</span>
+      <span class="tab-pill hidden" id="pipelineTabBadge"></span>
+    </button>
   </nav>
 
   <main class="workspace">
-    <!-- TAB 1: DAILY NEWS REVIEW -->
-    <section class="tab-panel active" id="panel-news">
+    <!-- TAB 1: NEWS DESK -->
+    <section class="tab-panel active" role="tabpanel" id="panel-news" aria-labelledby="tab-btn-news">
       <div class="toolbar">
         <div class="toolbar-left">
+          <label class="sr-only" for="newsDateInput">Chọn ngày bản tin</label>
           <input type="date" id="newsDateInput" class="input" />
-          <button class="btn btn-primary" id="collectNewsBtn">🔄 Cào 20 tin mới hôm nay</button>
+          <button class="btn btn-primary" id="collectNewsBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Cào 20 tin mới hôm nay</span>
+          </button>
           <span class="muted-text" id="digestMeta">Chưa tải digest</span>
         </div>
         <div class="toolbar-right">
-          <input type="search" id="newsSearchInput" class="input search-input" placeholder="Tìm nhanh tiêu đề, nguồn, từ khoá..." />
+          <div class="search-wrap">
+            <svg class="search-icon" viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+            <input type="search" id="newsSearchInput" class="input search-input" placeholder="Tìm nhanh tiêu đề, nguồn, từ khoá..." aria-label="Tìm kiếm tin tức" />
+          </div>
         </div>
       </div>
 
-      <div class="chip-row" id="pillarChips">
-        <button class="chip active" data-pillar="all">Tất cả</button>
-        <button class="chip" data-pillar="vnindex">VN-Index</button>
-        <button class="chip" data-pillar="banking_trade">Ngân hàng &amp; Lãi suất</button>
-        <button class="chip" data-pillar="import_export">Xuất nhập khẩu</button>
-        <button class="chip" data-pillar="tariffs">Thuế quan</button>
-        <button class="chip" data-pillar="geopolitics_vn">Địa chính trị → VN</button>
+      <div class="chip-row" id="pillarChips" role="group" aria-label="Lọc theo trụ cột nội dung">
+        <button class="chip active" data-pillar="all" type="button">Tất cả <span class="chip-count" id="cnt-all">0</span></button>
+        <button class="chip" data-pillar="vnindex" type="button">VN-Index <span class="chip-count" id="cnt-vnindex">0</span></button>
+        <button class="chip" data-pillar="banking_trade" type="button">Ngân hàng &amp; Lãi suất <span class="chip-count" id="cnt-banking_trade">0</span></button>
+        <button class="chip" data-pillar="import_export" type="button">Xuất nhập khẩu <span class="chip-count" id="cnt-import_export">0</span></button>
+        <button class="chip" data-pillar="tariffs" type="button">Thuế quan <span class="chip-count" id="cnt-tariffs">0</span></button>
+        <button class="chip" data-pillar="geopolitics_vn" type="button">Địa chính trị → VN <span class="chip-count" id="cnt-geopolitics_vn">0</span></button>
       </div>
 
       <div class="news-grid" id="newsGrid">
         <div class="empty-state">Bấm <strong>Cào 20 tin mới hôm nay</strong> hoặc chọn ngày có sẵn để bắt đầu duyệt tin.</div>
       </div>
-
-      <div class="selection-dock" id="selectionDock">
-        <div class="dock-left">
-          <span class="dock-count"><strong id="selectedCount">0</strong> tin đã chọn</span>
-          <input type="text" id="extraNotesInput" class="input dock-note" placeholder="Ghi chú góc nhìn riêng (tuỳ chọn, vd: nhấn mạnh ảnh hưởng lãi vay mua nhà)..." />
-        </div>
-        <div class="dock-actions">
-          <button class="btn btn-outline" id="clearSelectBtn">Bỏ chọn</button>
-          <button class="btn btn-cyan" id="genGeminiBtn">✨ Viết bằng Gemini</button>
-          <button class="btn btn-gold" id="genAntigravityBtn">🚀 Gửi sang Antigravity</button>
-          <button class="btn btn-emerald" id="scaffoldBtn">⚡ Tạo khung JSON + Kéo ảnh</button>
-        </div>
-      </div>
     </section>
 
     <!-- TAB 2: SCRIPT STUDIO & 9:16 PREVIEW -->
-    <section class="tab-panel" id="panel-studio">
+    <section class="tab-panel" role="tabpanel" id="panel-studio" aria-labelledby="tab-btn-studio">
       <div class="studio-bar">
         <div class="studio-bar-left">
-          <strong id="studioEpTitle">Chưa chọn episode</strong>
+          <div class="studio-title-block">
+            <h1 class="studio-ep-title" id="studioEpTitle">Chưa chọn episode</h1>
+            <span class="muted-text" id="studioEpMeta"></span>
+          </div>
           <span class="pill-warn hidden" id="abbrWarnPill"></span>
         </div>
         <div class="studio-bar-right">
-          <button class="btn btn-outline" id="addSceneBtn">+ Thêm cảnh</button>
-          <button class="btn btn-primary" id="saveEpisodeBtn">💾 Lưu Episode (Cmd+S)</button>
+          <button class="btn btn-outline hidden" id="autoExpandVoBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            <span>Sửa viết tắt tự động</span>
+          </button>
+          <button class="btn btn-outline" id="addSceneBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+            <span>Thêm cảnh</span>
+          </button>
+          <button class="btn btn-primary" id="saveEpisodeBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
+            <span>Lưu Episode (Cmd+S)</span>
+          </button>
         </div>
       </div>
 
       <div class="studio-layout">
-        <aside class="scene-list-pane">
-          <div class="pane-head">Danh sách cảnh (<span id="sceneCountLabel">0</span>)</div>
+        <aside class="scene-list-pane" aria-label="Timeline các cảnh">
+          <div class="pane-head">
+            <span>Timeline (<span id="sceneCountLabel">0</span>)</span>
+            <span class="muted-text" id="totalDurMini">~0s</span>
+          </div>
           <div class="scene-list" id="sceneList"></div>
         </aside>
 
-        <section class="scene-editor-pane" id="sceneEditorPane">
+        <section class="scene-editor-pane" id="sceneEditorPane" aria-label="Chỉnh sửa cảnh">
           <div class="empty-state">Chọn 1 cảnh bên trái để sửa lời thoại, ảnh báo, bối cảnh 3D và mũi tên chuyển động.</div>
         </section>
 
-        <aside class="preview-pane">
+        <aside class="preview-pane" aria-label="Xem trước video dọc 9:16">
           <div class="preview-head">
             <span>Preview 9:16</span>
-            <button class="btn btn-xs btn-outline" id="toggle3dPreviewBtn">🌐 Xem 3D thật (Three.js)</button>
+            <button class="btn btn-xs btn-outline" id="toggle3dPreviewBtn" type="button">
+              <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+              <span>Xem 3D thật</span>
+            </button>
           </div>
           <div class="phone-frame" id="phoneFrame">
             <div class="storyboard-preview" id="storyboardPreview"></div>
             <iframe class="three-iframe hidden" id="threePreviewIframe" title="Three.js 3D Preview"></iframe>
           </div>
-          <div class="preview-foot muted-text" id="previewFootNote">
-            Chế độ storyboard tức thì • Bật "Xem 3D thật" để soi Three.js trực tiếp.
+          <div class="player-bar">
+            <div class="player-progress-track" aria-hidden="true">
+              <div class="player-progress-fill" id="playerProgressFill"></div>
+            </div>
+            <div class="player-controls">
+              <button class="btn btn-xs btn-ghost" id="prevSceneBtn" type="button" aria-label="Cảnh trước">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="19 20 9 12 19 4 19 20"/><line x1="5" y1="19" x2="5" y2="5"/></svg>
+              </button>
+              <button class="btn btn-xs btn-primary" id="playPreviewBtn" type="button">
+                <svg viewBox="0 0 24 24" width="13" height="13" fill="currentColor" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+                <span>Chạy thử</span>
+              </button>
+              <button class="btn btn-xs btn-ghost" id="nextSceneBtn" type="button" aria-label="Cảnh sau">
+                <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 4 15 12 5 20 5 4"/><line x1="19" y1="5" x2="19" y2="19"/></svg>
+              </button>
+              <span class="player-index muted-text" id="playerIndexLabel">0 / 0</span>
+            </div>
           </div>
         </aside>
       </div>
     </section>
 
     <!-- TAB 3: PUBLISH & COLAB RENDER -->
-    <section class="tab-panel" id="panel-publish">
+    <section class="tab-panel" role="tabpanel" id="panel-publish" aria-labelledby="tab-btn-publish">
       <div class="publish-grid">
         <div class="card">
-          <h2>✅ Pre-flight QA Checklist</h2>
+          <div class="card-head-row">
+            <h2>Pre-flight QA Checklist</h2>
+            <button class="btn btn-xs btn-outline" id="jumpPipelineTestBtn" type="button">Mở Self-Test Lab</button>
+          </div>
           <ul class="qa-list" id="qaChecklist"></ul>
         </div>
 
         <div class="card">
-          <h2>🚀 Xuất Bản Lên GitHub &amp; Render Colab Pro</h2>
-          <p class="muted-text">Tự động cập nhật thông số mặc định trong <code>colab/render_colab.ipynb</code>, commit &amp; push episode + ảnh báo lên <code>origin/main</code> để bạn mở Colab bấm <strong>Run All</strong>.</p>
+          <h2>Xuất Bản Lên GitHub &amp; Render Colab Pro</h2>
+          <p class="muted-text">Tự cập nhật mặc định trong <code>colab/render_colab.ipynb</code>, commit &amp; push episode + ảnh báo lên <code>origin/main</code> để mở Colab bấm <strong>Run All</strong>.</p>
 
           <label class="checkbox-row">
             <input type="checkbox" id="updateColabDefaultsChk" checked />
@@ -147,49 +215,117 @@
           </label>
 
           <div class="btn-row">
-            <button class="btn btn-primary" id="publishGitBtn">⬆️ Commit &amp; Push lên GitHub</button>
-            <a class="btn btn-gold" id="openColabLink" href="#" target="_blank" rel="noreferrer">⚡ Mở Google Colab Pro</a>
-            <a class="btn btn-outline" id="openDriveLink" href="#" target="_blank" rel="noreferrer">📁 Mở thư mục Drive</a>
+            <button class="btn btn-primary" id="publishGitBtn" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
+              <span>Commit &amp; Push lên GitHub</span>
+            </button>
+            <a class="btn btn-gold" id="openColabLink" href="#" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+              <span>Mở Google Colab Pro</span>
+            </a>
+            <a class="btn btn-outline" id="openDriveLink" href="#" target="_blank" rel="noreferrer">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              <span>Mở thư mục Drive</span>
+            </a>
           </div>
           <pre class="log-box hidden" id="publishLogBox"></pre>
         </div>
 
         <div class="card full-span">
           <div class="card-head-row">
-            <h2>☁️ Kiểm tra file trên Google Drive</h2>
-            <button class="btn btn-cyan" id="checkDriveBtn">🔍 Kiểm tra output tập hiện tại</button>
+            <h2>Kiểm tra file thành phẩm trên Google Drive</h2>
+            <button class="btn btn-cyan" id="checkDriveBtn" type="button">
+              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              <span>Kiểm tra output tập hiện tại</span>
+            </button>
           </div>
           <div id="driveFilesArea" class="muted-text">Bấm nút kiểm tra để xem <code>contact_sheet.jpg</code> và <code>final_*.mp4</code> đã lên Google Drive chưa.</div>
         </div>
       </div>
     </section>
+
+    <!-- TAB 4: PIPELINE HEALTH & SELF-TEST LAB -->
+    <section class="tab-panel" role="tabpanel" id="panel-pipeline" aria-labelledby="tab-btn-pipeline">
+      <div class="card pipeline-hero">
+        <div>
+          <h2>Trung tâm kiểm tra Pipeline &amp; Self-Test</h2>
+          <p class="muted-text">Quét nhanh môi trường (Node, Python, FFmpeg, Git, Drive Quota, Colab Defaults, AI Connectors) và chạy 6 bài test tự động trên tập đang mở.</p>
+        </div>
+        <div class="btn-row" style="margin-top:0;">
+          <button class="btn btn-outline" id="refreshHealthBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+            <span>Làm mới Health</span>
+          </button>
+          <button class="btn btn-cyan" id="quickTestGeminiBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m12 3-1.912 5.813a2 2 0 0 1-1.275 1.275L3 12l5.813 1.912a2 2 0 0 1 1.275 1.275L12 21l1.912-5.813a2 2 0 0 1 1.275-1.275L21 12l-5.813-1.912a2 2 0 0 1-1.275-1.275L12 3Z"/></svg>
+            <span>Test Gemini API</span>
+          </button>
+          <button class="btn btn-primary" id="runSelfTestBtn" type="button">
+            <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+            <span>Chạy toàn bộ Self-Test Pipeline</span>
+          </button>
+        </div>
+      </div>
+
+      <h3 class="section-heading">Sức khoẻ hệ thống &amp; tích hợp</h3>
+      <div class="health-grid" id="healthGrid">
+        <div class="empty-state">Đang quét trạng thái hệ thống...</div>
+      </div>
+
+      <div class="test-section-head">
+        <h3 class="section-heading" style="margin:0;">Kết quả Automated Self-Test Suite</h3>
+        <div class="test-summary-pill hidden" id="testSummaryPill"></div>
+      </div>
+      <div class="test-list" id="testResultsList">
+        <div class="empty-state">Bấm <strong>Chạy toàn bộ Self-Test Pipeline</strong> để kiểm tra cú pháp, khoá phụ đề script, ranh giới câu, guardrails nội dung, độ phân giải ảnh 896×448 và glossary TTS.</div>
+      </div>
+    </section>
   </main>
 
+  <!-- STICKY SELECTION DOCK (TAB 1 ONLY) -->
+  <div class="selection-dock" id="selectionDock">
+    <div class="dock-left">
+      <span class="dock-count"><strong id="selectedCount">0</strong> tin đã chọn</span>
+      <input type="text" id="extraNotesInput" class="input dock-note" placeholder="Ghi chú góc nhìn riêng (tuỳ chọn, vd: nhấn mạnh ảnh hưởng lãi vay mua nhà)..." aria-label="Ghi chú góc nhìn riêng" />
+    </div>
+    <div class="dock-actions">
+      <button class="btn btn-outline" id="clearSelectBtn" type="button">Bỏ chọn</button>
+      <button class="btn btn-cyan" id="genGeminiBtn" type="button">Viết bằng Gemini</button>
+      <button class="btn btn-gold" id="genAntigravityBtn" type="button">Gửi sang Antigravity</button>
+      <button class="btn btn-emerald" id="scaffoldBtn" type="button">Tạo khung + Kéo ảnh</button>
+    </div>
+  </div>
+
   <!-- AI SETTINGS MODAL -->
-  <div class="modal-backdrop hidden" id="settingsModal">
+  <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
     <div class="modal">
       <div class="modal-head">
-        <h3>⚙️ Cài đặt AI &amp; Studio</h3>
-        <button class="btn btn-ghost btn-xs" id="closeSettingsBtn">✕</button>
+        <h3 id="settingsModalTitle">Cài đặt AI &amp; Mặc định Studio</h3>
+        <button class="btn btn-ghost btn-icon-only" id="closeSettingsBtn" type="button" aria-label="Đóng hộp thoại">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <div class="conn-card" id="antigravityConnStatus"></div>
 
         <label class="field">
           <span>Gemini API Key <small class="muted-text">(lưu cục bộ tại <code>.env.studio.json</code>, gitignored)</small></span>
-          <input type="password" id="geminiKeyInput" class="input" placeholder="AIzaSy... (bỏ trống để giữ key cũ)" />
+          <input type="password" id="geminiKeyInput" class="input" placeholder="AIzaSy... (bỏ trống để giữ key cũ)" autocomplete="off" />
           <small class="muted-text" id="geminiKeyHint"></small>
         </label>
 
-        <label class="field">
-          <span>Gemini Model</span>
-          <select id="geminiModelSelect" class="input">
-            <option value="gemini-2.5-flash">gemini-2.5-flash (nhanh, rẻ)</option>
-            <option value="gemini-2.5-pro">gemini-2.5-pro (viết sâu hơn)</option>
-          </select>
-        </label>
+        <div class="inline-row-between">
+          <label class="field" style="flex:1;margin-bottom:0;">
+            <span>Gemini Model</span>
+            <select id="geminiModelSelect" class="input">
+              <option value="gemini-2.5-flash">gemini-2.5-flash (nhanh, tiết kiệm)</option>
+              <option value="gemini-2.5-pro">gemini-2.5-pro (viết sâu hơn)</option>
+            </select>
+          </label>
+          <button class="btn btn-cyan" id="testGeminiModalBtn" type="button" style="align-self:flex-end;">Test kết nối</button>
+        </div>
 
-        <div class="two-col">
+        <div class="two-col" style="margin-top:12px;">
           <label class="field">
             <span>Giọng đọc mặc định</span>
             <select id="settingsVoiceSelect" class="input"></select>
@@ -201,30 +337,58 @@
         </div>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-outline" id="clearGeminiKeyBtn">Xoá Gemini Key</button>
-        <button class="btn btn-primary" id="saveSettingsBtn">💾 Lưu cài đặt</button>
+        <button class="btn btn-outline" id="clearGeminiKeyBtn" type="button">Xoá Gemini Key</button>
+        <button class="btn btn-primary" id="saveSettingsBtn" type="button">Lưu cài đặt</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- NEW EPISODE MODAL -->
+  <div class="modal-backdrop hidden" id="newEpModal" role="dialog" aria-modal="true" aria-labelledby="newEpModalTitle">
+    <div class="modal">
+      <div class="modal-head">
+        <h3 id="newEpModalTitle">Tạo tập bản tin mới</h3>
+        <button class="btn btn-ghost btn-icon-only" id="closeNewEpBtn" type="button" aria-label="Đóng hộp thoại">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
+      </div>
+      <div class="modal-body">
+        <label class="field">
+          <span>Mã tập / Ngày (<code>YYYY-MM-DD</code> hoặc slug)</span>
+          <input type="text" id="newEpIdInput" class="input" placeholder="2026-12-27" />
+        </label>
+        <label class="field">
+          <span>Tiêu đề dự kiến</span>
+          <input type="text" id="newEpTitleInput" class="input" placeholder="Bản tin sâu VN sáng 27/12" />
+        </label>
+      </div>
+      <div class="modal-foot">
+        <button class="btn btn-outline" id="cancelNewEpBtn" type="button">Huỷ</button>
+        <button class="btn btn-primary" id="createNewEpConfirmBtn" type="button">Tạo tập trống</button>
       </div>
     </div>
   </div>
 
   <!-- ANTIGRAVITY PROMPT FALLBACK MODAL -->
-  <div class="modal-backdrop hidden" id="promptModal">
+  <div class="modal-backdrop hidden" id="promptModal" role="dialog" aria-modal="true" aria-labelledby="promptModalTitle">
     <div class="modal">
       <div class="modal-head">
-        <h3>🚀 Prompt gửi sang Antigravity</h3>
-        <button class="btn btn-ghost btn-xs" id="closePromptModalBtn">✕</button>
+        <h3 id="promptModalTitle">Prompt gửi sang Antigravity</h3>
+        <button class="btn btn-ghost btn-icon-only" id="closePromptModalBtn" type="button" aria-label="Đóng hộp thoại">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+        </button>
       </div>
       <div class="modal-body">
         <p class="muted-text" id="promptModalNote"></p>
         <textarea id="promptModalText" class="input" rows="8" readonly></textarea>
       </div>
       <div class="modal-foot">
-        <button class="btn btn-gold" id="copyPromptBtn">📋 Copy prompt</button>
+        <button class="btn btn-gold" id="copyPromptBtn" type="button">Copy prompt</button>
       </div>
     </div>
   </div>
 
-  <div class="toast-stack" id="toastStack"></div>
+  <div class="toast-stack" id="toastStack" aria-live="polite" aria-atomic="true"></div>
   <script type="module" src="/app.js"></script>
 </body>
 </html>
