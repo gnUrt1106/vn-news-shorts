@@ -4,6 +4,14 @@ import {
   createVortexBackground,
   createVortexTransition,
 } from './nzn-motion.js';
+import {
+  runVipPreloader,
+  initScrollFocusReveal,
+  initObliqueOrbitShowcase,
+} from './landing-motion.js';
+
+let focusRevealCtrl = null;
+let orbitCtrl = null;
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -132,34 +140,20 @@ function toggleTheme() {
   if (vortexSweep) vortexSweep.trigger(360);
 }
 
-function runPreloader() {
-  const el = $('preloader');
-  if (!el || sessionStorage.getItem('trada-preloaded') === '1' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    return;
-  }
-  sessionStorage.setItem('trada-preloaded', '1');
-  el.classList.remove('hidden');
-  const t0 = performance.now();
-  const dur = 680;
-  const tick = (now) => {
-    const p = Math.min(1, (now - t0) / dur);
-    const val = Math.round(p * p * (3 - 2 * p) * 100);
-    $('preloaderCount').textContent = String(val).padStart(2, '0');
-    $('preloaderFill').style.width = `${val}%`;
-    if (p < 1) {
-      requestAnimationFrame(tick);
-    } else {
-      el.classList.add('is-done');
-      setTimeout(() => el.classList.add('hidden'), 280);
-    }
-  };
-  requestAnimationFrame(tick);
-}
+function runPreloader() {}
 
 function showView(name) {
   $('viewLanding').classList.toggle('hidden', name !== 'landing');
   $('viewPending').classList.toggle('hidden', name !== 'pending');
   $('viewApp').classList.toggle('hidden', name !== 'app');
+  if (name !== 'landing' && focusRevealCtrl) {
+    focusRevealCtrl.destroy();
+    focusRevealCtrl = null;
+  }
+  if (name !== 'landing' && orbitCtrl) {
+    orbitCtrl.destroy();
+    orbitCtrl = null;
+  }
 }
 
 function getActiveChannel() {
@@ -168,50 +162,160 @@ function getActiveChannel() {
 
 // ---------------- LANDING & AUTH ----------------
 
+const SHOWCASE_CATALOG = [
+  {
+    slug: 'tra-da-kinh-te',
+    index: '01',
+    name: 'Trà Đá Kinh Tế',
+    category: 'Kinh tế & Dòng tiền',
+    motif: 'econ',
+    accent: '#FF3C64',
+    statusType: 'active',
+    statusLabel: 'Đang phát sóng',
+    desc: 'Bản tin kinh tế Việt Nam, chứng khoán, ngân hàng và xuất nhập khẩu được kể lại ngắn gọn, đời thường.',
+    highlights: [
+      'Phân tích đủ số liệu, nguyên nhân và tác động thực tế tới ví tiền.',
+      'Phát sóng khung giờ sáng mỗi ngày trên TikTok và YouTube Shorts.',
+    ],
+    format: 'Video dọc 9:16 • 2 đến 3 phút',
+    cadence: 'Mỗi sáng',
+  },
+  {
+    slug: 'co-the-ban-chua-biet',
+    index: '02',
+    name: 'Có Thể Bạn Chưa Biết',
+    category: 'Tri thức ngắn',
+    motif: 'facts',
+    accent: '#38BDF8',
+    statusType: 'draft',
+    statusLabel: 'Sắp ra mắt',
+    desc: 'Những câu chuyện khoa học, lịch sử và sự thật thú vị quanh cuộc sống được gói gọn trong 60 giây.',
+    highlights: [
+      'Mở đầu bằng câu hỏi gây tò mò, có kiểm chứng nguồn rõ ràng.',
+      'Minh hoạ chuyển động trực quan, dễ xem khi lướt nhanh.',
+    ],
+    format: 'Video dọc 9:16 • 60 đến 90 giây',
+    cadence: '3 đến 5 tập mỗi tuần',
+  },
+  {
+    slug: 'nhip-cong-nghe',
+    index: '03',
+    name: 'Nhịp Công Nghệ',
+    category: 'Công nghệ & Số',
+    motif: 'tech',
+    accent: '#22C55E',
+    statusType: 'draft',
+    statusLabel: 'Định hướng',
+    desc: 'Cập nhật xu hướng công nghệ mới, thiết bị và công cụ làm việc theo cách dễ tiếp cận nhất.',
+    highlights: [
+      'Tập trung vào ứng dụng thực tế thay vì thuật ngữ khó hiểu.',
+      'Giúp người xem bắt kịp thay đổi nhanh của đời sống số.',
+    ],
+    format: 'Video dọc 9:16 • 60 đến 120 giây',
+    cadence: 'Dự kiến',
+  },
+  {
+    slug: 'ban-do-the-gioi',
+    index: '04',
+    name: 'Bản Đồ Thế Giới',
+    category: 'Địa lý & Thương mại',
+    motif: 'world',
+    accent: '#F59E0B',
+    statusType: 'draft',
+    statusLabel: 'Định hướng',
+    desc: 'Kể chuyện thế giới thông qua bản đồ trực quan, các tuyến vận tải biển và những biến động toàn cầu.',
+    highlights: [
+      'Mũi tên chuyển động rõ ràng nối các quốc gia và chuỗi cung ứng.',
+      'Liên hệ trực tiếp tới bức tranh khu vực Đông Nam Á.',
+    ],
+    format: 'Video dọc 9:16 • 90 đến 150 giây',
+    cadence: 'Dự kiến',
+  },
+  {
+    slug: 'tai-chinh-doi-song',
+    index: '05',
+    name: 'Tài Chính Đời Sống',
+    category: 'Chi tiêu & Tiết kiệm',
+    motif: 'life',
+    accent: '#C7CBD4',
+    statusType: 'draft',
+    statusLabel: 'Định hướng',
+    desc: 'Kiến thức quản lý chi tiêu, lãi suất, lạm phát và tiết kiệm cá nhân gần gũi cho người trẻ.',
+    highlights: [
+      'Ví dụ sát đời sống thường ngày, tránh lý thuyết khô khan.',
+      'Luôn giữ tinh thần tham khảo, không tư vấn đầu tư cá nhân.',
+    ],
+    format: 'Video dọc 9:16 • 60 đến 90 giây',
+    cadence: 'Dự kiến',
+  },
+];
+
 async function renderLanding() {
   showView('landing');
-  const params = new URLSearchParams(location.search);
-  const authErr = params.get('auth_error');
-  if (authErr) {
-    const msgMap = {
-      oauth_not_configured: 'Google OAuth chưa được cấu hình biến GOOGLE_CLIENT_ID và GOOGLE_CLIENT_SECRET trên Cloudflare.',
-      invalid_state: 'Phiên đăng nhập không hợp lệ, vui lòng thử lại.',
-      token_exchange_failed: 'Không đổi được mã đăng nhập Google.',
-      email_unverified: 'Email Google chưa được xác minh.',
-    };
-    $('landingAuthNotice').textContent = msgMap[authErr] || 'Đăng nhập chưa thành công, vui lòng thử lại.';
-    $('landingAuthNotice').classList.remove('hidden');
-  }
+  const noticeEl = $('landingAuthNotice');
+  noticeEl.classList.add('hidden');
+  noticeEl.textContent = '';
 
+  let landingData = null;
   try {
-    const data = await api('/api/public/landing');
-    if (data.devBypassEnabled) {
-      $('heroDevLoginBtn').classList.remove('hidden');
-    }
-    const grid = $('landingChannelsGrid');
-    grid.innerHTML = (data.channels || [])
-      .map((ch, idx) => `
-        <article class="vertical-card">
-          <span class="vertical-num">${String(idx + 1).padStart(2, '0')}</span>
-          <span class="status-chip ${ch.status === 'active' ? '' : 'draft'}">${ch.status === 'active' ? 'Đang hoạt động' : 'Dự kiến mở'}</span>
-          <h3>${esc(ch.name)}</h3>
-          <p>${esc(ch.tagline || '')}</p>
-        </article>
-      `)
-      .join('') + `
-      <article class="vertical-card">
-        <span class="vertical-num">+</span>
-        <span class="status-chip draft">Mở rộng</span>
-        <h3>Thêm mảng mới bất kỳ lúc nào</h3>
-        <p>Quản trị viên tạo thêm mảng mới ngay trong giao diện, cấu hình nguồn tin, prompt và giọng đọc riêng.</p>
-      </article>`;
+    landingData = await api('/api/public/landing');
   } catch (err) {
     toast(err.message, 'err');
   }
-  if (window.innerWidth > 640) {
-    const titleEl = $('viewLanding').querySelector('[data-nzn-title]');
-    if (titleEl) playTextBlockEnter(titleEl, { maxEnterMs: 320, holdMs: 35 });
+
+  // Fix stale ?auth_error=oauth_not_configured once Google OAuth is actually enabled
+  const params = new URLSearchParams(location.search);
+  const authErr = params.get('auth_error');
+  if (authErr) {
+    const isStaleOauthErr = authErr === 'oauth_not_configured' && landingData?.googleOAuthReady;
+    if (!isStaleOauthErr) {
+      const msgMap = {
+        oauth_not_configured: 'Chức năng đăng nhập Google đang được quản trị viên kích hoạt.',
+        invalid_state: 'Phiên đăng nhập vừa hết hạn, vui lòng bấm đăng nhập lại.',
+        token_exchange_failed: 'Không hoàn tất được xác thực Google, vui lòng thử lại.',
+        email_unverified: 'Email Google chưa được xác minh.',
+      };
+      noticeEl.textContent = msgMap[authErr] || 'Đăng nhập chưa thành công, vui lòng thử lại.';
+      noticeEl.classList.remove('hidden');
+    }
+    window.history.replaceState({}, '', '/');
   }
+
+  if (landingData?.devBypassEnabled) {
+    $('heroDevLoginBtn').classList.remove('hidden');
+  }
+
+  // Merge live DB statuses into orbital showcase items
+  const liveBySlug = new Map((landingData?.channels || []).map((c) => [c.slug, c]));
+  const orbitItems = SHOWCASE_CATALOG.map((item) => {
+    const live = liveBySlug.get(item.slug);
+    if (!live) return item;
+    return {
+      ...item,
+      name: live.name || item.name,
+      statusType: live.status === 'active' ? 'active' : 'draft',
+      statusLabel: live.status === 'active' ? 'Đang phát sóng' : 'Sắp ra mắt',
+    };
+  });
+
+  if (focusRevealCtrl) focusRevealCtrl.destroy();
+  focusRevealCtrl = initScrollFocusReveal($('viewLanding'));
+
+  if (orbitCtrl) orbitCtrl.destroy();
+  orbitCtrl = initObliqueOrbitShowcase({
+    sectionEl: $('showcaseOrbit'),
+    stageEl: $('orbitStage'),
+    annotationEl: $('orbitAnnotation'),
+    dotsEl: $('orbitDots'),
+    prevBtn: $('orbitPrevBtn'),
+    nextBtn: $('orbitNextBtn'),
+    angleReadoutEl: $('orbitAngleReadout'),
+    items: orbitItems,
+  });
+
+  runVipPreloader($('preloader'), () => {
+    if (focusRevealCtrl) focusRevealCtrl.unlockHero();
+  });
 }
 
 // ---------------- WORKSPACE SWITCHING ----------------
@@ -1050,6 +1154,9 @@ async function bootstrapSession() {
     state.activeChannelSlug = state.channels[0].slug;
   }
   $('userDisplayName').textContent = me.user.name || me.user.email;
+  if (location.search.includes('auth_error') || location.pathname === '/') {
+    window.history.replaceState({}, '', '/app');
+  }
   showView('app');
   renderChannelBar();
   await loadChannelData();
@@ -1060,7 +1167,6 @@ async function bootstrapSession() {
   initScrollRail($('scrollRail'));
   vortexBg = createVortexBackground($('vortexBg'));
   vortexSweep = createVortexTransition($('vortexSweep'));
-  runPreloader();
   wireEvents();
   await bootstrapSession();
 })().catch((err) => {
