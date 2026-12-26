@@ -42,6 +42,48 @@ def merge_caption_tokens(raw_words):
     return merged
 
 
+def build_caption_items(lines: list[dict]) -> list[tuple]:
+    """Build 1-3 word caption items strictly within each scene/line and punctuation boundaries."""
+    sentence_end = (".", "?", "!", ":", ";", "…")
+    items = []
+    for line in lines:
+        words = merge_caption_tokens(line.get("words", []))
+        if not words:
+            continue
+        chunks = []
+        cur = []
+        for idx, w in enumerate(words):
+            cur.append(w)
+            tok = str(w.get("w", "")).strip()
+            tok_clean = tok.rstrip('"”’)]')
+            is_last = idx == len(words) - 1
+            next_gap = 0.0
+            if not is_last:
+                cur_end = float(w.get("e", float(w.get("t", 0.0)) + 0.25))
+                next_gap = float(words[idx + 1].get("t", cur_end)) - cur_end
+            if is_last or len(cur) >= 3 or tok_clean.endswith(sentence_end) or next_gap > 0.35:
+                chunks.append(cur)
+                cur = []
+
+        line_end = float(line.get("end", 0.0))
+        flat_idx = 0
+        for chunk in chunks:
+            for c_idx, w in enumerate(chunk):
+                t0 = float(w.get("t", 0.0))
+                raw_e = float(w.get("e", t0 + 0.45))
+                if flat_idx + 1 < len(words):
+                    next_t = float(words[flat_idx + 1].get("t", raw_e))
+                    t1 = min(next_t, raw_e + 0.25)
+                    t1 = max(t1, min(next_t, t0 + 0.08))
+                else:
+                    cap_end = (line_end + 0.08) if line_end > t0 else (t0 + 0.6)
+                    t1 = min(cap_end, raw_e + 0.25)
+                    t1 = max(t1, t0 + 0.08)
+                items.append((t0, t1, chunk, c_idx))
+                flat_idx += 1
+    return items
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--work", default=".", help="Directory containing timing.json")
@@ -55,17 +97,8 @@ def main():
     W, H = 1080, 1920
     font_path = find_font()
 
-    # Build 2-3 word chunks so Vietnamese phrases read naturally while active word pops yellow
-    raw_words = [w for l in timing["lines"] for w in l["words"]]
-    all_words = merge_caption_tokens(raw_words)
-    items = []
-    for i, w in enumerate(all_words):
-        t0 = float(w["t"])
-        t1 = min(float(all_words[i + 1]["t"]) if i + 1 < len(all_words) else t0 + 0.8, t0 + 1.2)
-        group_start = (i // 3) * 3
-        phrase = all_words[group_start: group_start + 3]
-        active_idx = i - group_start
-        items.append((t0, t1, phrase, active_idx))
+    # Build 1-3 word chunks strictly inside each scene and sentence boundary
+    items = build_caption_items(timing["lines"])
 
     cuts = sorted({0.0, dur, *[round(x, 3) for it in items for x in it[:2] if 0.0 <= x < dur]})
     cap_dir = work / "cap"

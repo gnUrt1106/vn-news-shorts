@@ -459,6 +459,7 @@ function drawFlowArrowsBar(ctx, W, nodes, t, accent, alpha = 1) {
   const cy = by + bh / 2;
 
   items.forEach((lbl, i) => {
+    const cleanLbl = String(lbl || '').replace(/⇄/g, ' – ').replace(/↔/g, ' – ');
     const xCenter = bx + 12 + slotW * (i + 0.5);
     const px = xCenter - pillW / 2;
     ctx.fillStyle = i === items.length - 1 ? accent : '#222b3e';
@@ -466,8 +467,8 @@ function drawFlowArrowsBar(ctx, W, nodes, t, accent, alpha = 1) {
     ctx.fill();
     ctx.fillStyle = i === items.length - 1 ? '#14151a' : '#f4f7fc';
     ctx.textAlign = 'center';
-    fitFontText(ctx, lbl, pillW - 18, 24, 16, 800);
-    ctx.fillText(lbl, xCenter, cy + 8);
+    fitFontText(ctx, cleanLbl, pillW - 14, 23, 14, 800);
+    ctx.fillText(cleanLbl, xCenter, cy + 8);
 
     // Animated traveling arrow connector between pills
     if (i < items.length - 1) {
@@ -986,7 +987,18 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, dtScene, epData, mcCfg) {
     const isBlink = baseMood !== 'grin' && baseMood !== 'sigh' && blinkCycle > 3.55 && blinkCycle < 3.67;
     updateFaceTexture(baseMood, amp, vis, isBlink);
 
-    // 4. Update 3D news board
+    // 4. Update 3D news board (scale & raise on world_map so continents/arrows shine through)
+    if (activeSetName === 'world_map') {
+      boardMesh.scale.setScalar(0.78);
+      boardFrame.scale.setScalar(0.78);
+      boardMesh.position.y = 2.74;
+      boardFrame.position.y = 2.74;
+    } else {
+      boardMesh.scale.setScalar(1.0);
+      boardFrame.scale.setScalar(1.0);
+      boardMesh.position.y = 2.48;
+      boardFrame.position.y = 2.48;
+    }
     const boardKey = `${sc.headline}|${sc.art || ''}|${sc.badge || ''}|${sc.art_credit || ''}`;
     if (boardMesh.userData.lastTitle !== boardKey) {
       boardMesh.userData.lastTitle = boardKey;
@@ -1024,21 +1036,22 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, dtScene, epData, mcCfg) {
       tgt = [0.0, 1.52, -0.45];
       fov = 45 + u * 4;
     } else if (shot === 'closeup') {
-      p = [0.12 + burst * 0.14, 1.38, 2.38 + burst * 0.55 - u * 0.16];
-      tgt = [0.12, 1.28, 0.02];
-      fov = 36 - u * 1.2;
+      p = [0.12 + burst * 0.14, 1.40, 2.62 + burst * 0.50 - u * 0.16];
+      tgt = [0.12, 1.32, 0.02];
+      fov = 38 - u * 1.2;
       tilt = sc.tilt ?? 0.055;
     } else if (shot === 'board_hero') {
       const kIn = smoothstep(0.08, 0.22, u);
       const kOut = smoothstep(0.76, 0.90, u);
       const k = kIn * (1 - kOut);
+      const targetBoardY = activeSetName === 'world_map' ? 2.74 : 2.52;
       p = [
-        lerp(baseCam[0][0], Math.sin(u * Math.PI * 2) * 0.08, k),
-        lerp(baseCam[0][1], 2.46, k),
-        lerp(baseCam[0][2], 2.35, k),
+        lerp(baseCam[0][0], Math.sin(u * Math.PI * 2) * 0.06, k),
+        lerp(baseCam[0][1], targetBoardY + 0.04, k),
+        lerp(baseCam[0][2], 1.98, k),
       ];
-      tgt = [0.0, lerp(baseCam[1][1], 2.46, k), lerp(baseCam[1][2], -1.78, k)];
-      fov = lerp(baseCam[2], 50, k);
+      tgt = [0.0, lerp(baseCam[1][1], targetBoardY, k), lerp(baseCam[1][2], -1.78, k)];
+      fov = lerp(baseCam[2], 44, k);
     } else if (shot === 'low_angle') {
       p = [-0.24, 0.88 + burst * 0.12, 3.40 - u * 0.20];
       tgt = [0.02, 1.62, -0.55];
@@ -1050,9 +1063,10 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, dtScene, epData, mcCfg) {
       tgt = [activeGuestKey ? -0.18 : 0.0, 1.48, -0.45];
       fov = 44;
     } else if (shot === 'wide_set') {
-      p = [Math.sin(t * 0.45) * 0.22, 1.68, 4.60 + burst * 0.35 - u * 0.22];
+      const baseZ = activeSetName === 'world_map' ? 4.95 : 4.60;
+      p = [Math.sin(t * 0.45) * 0.22, 1.68, baseZ + burst * 0.35 - u * 0.22];
       tgt = [0.0, 1.60, -0.75];
-      fov = 48;
+      fov = activeSetName === 'world_map' ? 50 : 48;
     } else {
       p[0] += Math.sin(t * 0.7) * 0.07;
       p[1] += Math.sin(t * 0.45) * 0.03;
@@ -1143,7 +1157,13 @@ function drawOverlayHUD(ctx, W, H, t, totalDur, sc, u, dtScene, epData, mcCfg) {
     };
     requestAnimationFrame(tick);
   } else {
-    renderAt(0);
+    const initT = Q.has('t') ? (parseFloat(Q.get('t')) || 0) : 0;
+    renderAt(initT);
+    window.addEventListener('message', (ev) => {
+      if (ev.data?.type === 'seek' && typeof ev.data.t === 'number') {
+        renderAt(ev.data.t);
+      }
+    });
   }
 })().catch((e) => {
   console.error('vn_mc boot error:', e);

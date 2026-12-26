@@ -10,11 +10,14 @@ Usage:
       [--voice "Minh Quân"] [--ref-wav path/to/sample.wav] [--whisper-model large-v3]
 """
 import argparse
+import difflib
 import gc
 import json
 import os
 import re
+import shutil
 import subprocess
+import tempfile
 import unicodedata
 from pathlib import Path
 
@@ -28,6 +31,12 @@ import numpy as np
 import soundfile as sf
 
 
+def _norm_voice_key(text: str) -> str:
+    s = unicodedata.normalize("NFD", str(text or "").lower().replace("đ", "d"))
+    s = "".join(ch for ch in s if unicodedata.category(ch) != "Mn")
+    return re.sub(r"[^a-z0-9]+", " ", s).strip()
+
+
 def resolve_voice(tts, requested_voice: str | None):
     if not hasattr(tts, "list_preset_voices"):
         return requested_voice
@@ -37,26 +46,52 @@ def resolve_voice(tts, requested_voice: str | None):
         for p in presets:
             print("  -", p)
         chosen_id = None
-        if requested_voice:
-            for p in presets:
-                if isinstance(p, (list, tuple)):
-                    if requested_voice in p:
-                        chosen_id = p[-1]
-                        break
-                elif str(p) == requested_voice:
-                    chosen_id = requested_voice
+        req_norm = _norm_voice_key(requested_voice) if requested_voice else ""
+        entries = []
+        for p in presets:
+            if isinstance(p, (list, tuple)):
+                vid = p[-1]
+                txt = " ".join(str(x) for x in p)
+            else:
+                vid = str(p)
+                txt = str(p)
+            entries.append((vid, txt, _norm_voice_key(vid), _norm_voice_key(txt)))
+
+        if req_norm:
+            # 1. Exact normalized match on id or full description
+            for vid, _, id_norm, txt_norm in entries:
+                if req_norm == id_norm or req_norm == txt_norm:
+                    chosen_id = vid
                     break
+            # 2. Substring normalized match (handles "Minh Đức" -> "minh_duc" or "Minh Đức (News)")
             if not chosen_id:
-                req_low = requested_voice.lower()
-                for p in presets:
-                    txt = " ".join(str(x) for x in p) if isinstance(p, (list, tuple)) else str(p)
-                    if req_low in txt.lower():
-                        chosen_id = p[-1] if isinstance(p, (list, tuple)) else str(p)
+                for vid, _, id_norm, txt_norm in entries:
+                    if req_norm in id_norm or req_norm in txt_norm:
+                        chosen_id = vid
                         break
-        if not chosen_id and presets:
-            first = presets[0]
-            chosen_id = first[-1] if isinstance(first, (list, tuple)) else str(first)
+            # 3. Compact alphanumeric match (handles "minhduc" vs "minh_duc")
+            if not chosen_id:
+                req_compact = req_norm.replace(" ", "")
+                for vid, _, id_norm, txt_norm in entries:
+                    if req_compact and (req_compact in id_norm.replace(" ", "") or req_compact in txt_norm.replace(" ", "")):
+                        chosen_id = vid
+                        break
+
+        # 4. Prefer a news / Minh preset before arbitrary first preset
+        if not chosen_id and entries:
+            for kw in ("news", "minh"):
+                for vid, _, id_norm, txt_norm in entries:
+                    if kw in txt_norm or kw in id_norm:
+                        chosen_id = vid
+                        print(f"Preferred fallback preset voice matching '{kw}': {chosen_id}")
+                        break
+                if chosen_id:
+                    break
+
+        if not chosen_id and entries:
+            chosen_id = entries[0][0]
             print(f"Using first available preset voice: {chosen_id}")
+
         if chosen_id and hasattr(tts, "get_preset_voice"):
             try:
                 return tts.get_preset_voice(chosen_id)
@@ -96,6 +131,24 @@ def expand_abbreviations_for_tts(text: str, glossary: dict) -> str:
     return out
 
 
+def apply_speed_atempo(wav: np.ndarray, sample_rate: int, speed: float, tmp_dir: Path) -> np.ndarray:
+    spd = max(0.75, min(1.5, float(speed)))
+    if abs(spd - 1.0) <= 0.01:
+        return wav
+    in_wav = tmp_dir / "_spd_in.wav"
+    out_wav = tmp_dir / "_spd_out.wav"
+    sf.write(str(in_wav), wav, sample_rate)
+    subprocess.run([
+        "ffmpeg", "-v", "error", "-y",
+        "-i", str(in_wav),
+        "-af", f"atempo={spd:.4f}",
+        "-ar", str(sample_rate), "-ac", "1",
+        str(out_wav),
+    ], check=True)
+    sped, _ = sf.read(str(out_wav), dtype="float32")
+    return np.asarray(sped, dtype=np.float32).squeeze()
+
+
 def synthesize_lines(
     lines,
     out_dir: Path,
@@ -104,9 +157,9 @@ def synthesize_lines(
     lead_sec: float = 0.25,
     tail_sec: float = 0.4,
     glossary: dict | None = None,
+    speed: float = 1.15,
 ):
-    import shutil
-    print(f"[1/3] Initializing VieNeu-TTS (HF_HOME={os.environ.get('HF_HOME')})...", flush=True)
+    print(f"[1/3] Initializing VieNeu-TTS (HF_HOME={os.environ.get('HF_HOME')}, speed={speed:.2f}x)...", flush=True)
     from vieneu import Vieneu
 
     try:
@@ -132,45 +185,51 @@ def synthesize_lines(
     sample_rate = int(getattr(tts, "sample_rate", 48000))
     use_clone = bool(ref_wav and os.path.exists(ref_wav))
     chosen_voice = None if use_clone else resolve_voice(tts, voice_name)
+    speed = max(0.75, min(1.5, float(speed)))
 
     chunks = []
     line_spans = []
-    gap_sec = 0.16
+    gap_sec = 0.10
 
     chunks.append(np.zeros(int(max(0.0, lead_sec) * sample_rate), dtype=np.float32))
     cursor = max(0.0, lead_sec)
 
-    for item in lines:
-        raw_vo = (item.get("vo_tts") or item["vo"]).strip()
-        spoken = expand_abbreviations_for_tts(raw_vo, glossary or {})
-        if spoken != item["vo"].strip():
-            print(f"  [{item['id']}] TTS expanded: {spoken}", flush=True)
-        kwargs = {"text": spoken}
-        if use_clone:
-            kwargs["ref_audio"] = ref_wav
-            kwargs["denoise"] = True
-        elif chosen_voice:
-            kwargs["voice"] = chosen_voice
+    with tempfile.TemporaryDirectory(prefix="vieneu_speed_") as tmp_dir_str:
+        tmp_dir = Path(tmp_dir_str)
+        for item in lines:
+            display_vo = (item.get("vo_display") or item["vo"]).strip()
+            raw_vo = (item.get("vo_tts") or item["vo"]).strip()
+            spoken = expand_abbreviations_for_tts(raw_vo, glossary or {})
+            if spoken != item["vo"].strip():
+                print(f"  [{item['id']}] TTS expanded: {spoken}", flush=True)
+            kwargs = {"text": spoken}
+            if use_clone:
+                kwargs["ref_audio"] = ref_wav
+                kwargs["denoise"] = True
+            elif chosen_voice:
+                kwargs["voice"] = chosen_voice
 
-        if hasattr(tts, "infer"):
-            wav = tts.infer(**kwargs)
-        else:
-            # Legacy SDK fallback if older version is installed
-            wav = tts.generate(text=spoken, voice=ref_wav if use_clone else chosen_voice)
+            if hasattr(tts, "infer"):
+                wav = tts.infer(**kwargs)
+            else:
+                # Legacy SDK fallback if older version is installed
+                wav = tts.generate(text=spoken, voice=ref_wav if use_clone else chosen_voice)
 
-        wav = np.asarray(wav, dtype=np.float32).squeeze()
-        dur = len(wav) / sample_rate
-        line_spans.append({
-            "id": item["id"],
-            "text": spoken,
-            "start": round(cursor, 3),
-            "end": round(cursor + dur, 3),
-            "words": [],
-        })
-        chunks.append(wav)
-        chunks.append(np.zeros(int(gap_sec * sample_rate), dtype=np.float32))
-        cursor += dur + gap_sec
-        print(f"  [{item['id']}] {dur:.2f}s")
+            wav = np.asarray(wav, dtype=np.float32).squeeze()
+            wav = apply_speed_atempo(wav, sample_rate, speed, tmp_dir)
+            dur = len(wav) / sample_rate
+            line_spans.append({
+                "id": item["id"],
+                "display_text": display_vo,
+                "text": spoken,
+                "start": round(cursor, 3),
+                "end": round(cursor + dur, 3),
+                "words": [],
+            })
+            chunks.append(wav)
+            chunks.append(np.zeros(int(gap_sec * sample_rate), dtype=np.float32))
+            cursor += dur + gap_sec
+            print(f"  [{item['id']}] {dur:.2f}s (speed={speed:.2f}x)")
 
     tail_len = int(max(0.0, tail_sec) * sample_rate)
     if tail_len > 0:
@@ -200,6 +259,137 @@ def synthesize_lines(
         pass
 
     return norm_wav, line_spans, total_dur
+
+
+def _norm_vi_phonetic(tok: str) -> str:
+    """Fold punctuation, diacritics, and common Vietnamese ASR confusions strictly for alignment."""
+    cleaned = re.sub(r"[^0-9A-Za-zÀ-ỹđĐ]", "", str(tok or "").lower())
+    if not cleaned:
+        return ""
+    cleaned = cleaned.replace("đ", "d")
+    base = "".join(
+        ch for ch in unicodedata.normalize("NFD", cleaned)
+        if unicodedata.category(ch) != "Mn"
+    )
+    if base.startswith("gi") and len(base) > 2:
+        base = "d" + base[2:]
+    elif base.startswith("tr"):
+        base = "ch" + base[2:]
+    elif base.startswith("r"):
+        base = "d" + base[1:]
+    elif base.startswith("x"):
+        base = "s" + base[1:]
+    elif base.startswith("v"):
+        base = "d" + base[1:]
+    return base
+
+
+def _distribute_weighted(tokens: list[str], t0: float, t1: float) -> list[tuple[float, float]]:
+    n = len(tokens)
+    if n == 0:
+        return []
+    t1 = max(t0 + 0.01 * n, t1)
+    weights = [max(2, len(re.sub(r"[^0-9A-Za-zÀ-ỹđĐ]", "", tok))) for tok in tokens]
+    total_w = sum(weights) or n
+    out = []
+    cur = t0
+    for w in weights:
+        dur = (t1 - t0) * (w / total_w)
+        out.append((cur, cur + dur))
+        cur += dur
+    return out
+
+
+def align_script_words_to_whisper(
+    script_text: str,
+    asr_words: list[dict],
+    span_start: float,
+    span_end: float,
+    stats: dict | None = None,
+) -> list[dict]:
+    """Lock 100% of subtitle text to original script while borrowing timestamps from Whisper."""
+    orig_tokens = str(script_text or "").split()
+    span_start = float(span_start)
+    span_end = max(span_start + 0.06 * max(1, len(orig_tokens)), float(span_end))
+    if not orig_tokens:
+        return []
+
+    local_asr = []
+    for w in asr_words:
+        wt = float(w.get("t", 0.0))
+        we = float(w.get("e", wt + 0.12))
+        if span_start - 0.15 <= wt <= span_end + 0.15:
+            ct = max(span_start, min(span_end, wt))
+            ce = max(ct + 0.02, min(span_end, we))
+            local_asr.append({"w": str(w.get("w", "")), "t": ct, "e": ce})
+    local_asr.sort(key=lambda x: x["t"])
+
+    n_orig = len(orig_tokens)
+    if not local_asr:
+        times = _distribute_weighted(orig_tokens, span_start, span_end)
+        if stats is not None:
+            stats["matched"] = 0
+            stats["total"] = n_orig
+        return [
+            {"w": tok, "t": round(a, 3), "e": round(max(a + 0.06, b), 3)}
+            for tok, (a, b) in zip(orig_tokens, times)
+        ]
+
+    norm_orig = [_norm_vi_phonetic(tok) for tok in orig_tokens]
+    norm_asr = [_norm_vi_phonetic(w["w"]) for w in local_asr]
+    sm = difflib.SequenceMatcher(None, norm_orig, norm_asr, autojunk=False)
+
+    assigned: list[list[float] | None] = [None] * n_orig
+    matched_count = 0
+    for tag, i1, i2, j1, j2 in sm.get_opcodes():
+        if tag == "equal":
+            for offset in range(i2 - i1):
+                a_item = local_asr[j1 + offset]
+                assigned[i1 + offset] = [a_item["t"], a_item["e"]]
+                matched_count += 1
+        elif tag == "replace":
+            win_t0 = local_asr[j1]["t"]
+            win_t1 = max(win_t0 + 0.06 * (i2 - i1), local_asr[j2 - 1]["e"])
+            win_t1 = min(span_end, win_t1)
+            for offset, (a, b) in enumerate(_distribute_weighted(orig_tokens[i1:i2], win_t0, win_t1)):
+                assigned[i1 + offset] = [a, b]
+        # "delete" blocks left None and interpolated smoothly below; "insert" blocks ignored
+
+    # Interpolate any remaining gaps ("delete" blocks) between neighbor anchors
+    idx = 0
+    while idx < n_orig:
+        if assigned[idx] is not None:
+            idx += 1
+            continue
+        gap_start = idx
+        while idx < n_orig and assigned[idx] is None:
+            idx += 1
+        gap_end = idx
+        prev_e = assigned[gap_start - 1][1] if gap_start > 0 and assigned[gap_start - 1] is not None else span_start
+        next_t = assigned[gap_end][0] if gap_end < n_orig and assigned[gap_end] is not None else span_end
+        if next_t <= prev_e:
+            next_t = min(span_end, prev_e + 0.06 * (gap_end - gap_start))
+        for offset, (a, b) in enumerate(_distribute_weighted(orig_tokens[gap_start:gap_end], prev_e, next_t)):
+            assigned[gap_start + offset] = [a, b]
+
+    # Enforce monotonic non-decreasing timestamps clamped inside [span_start, span_end]
+    result = []
+    prev_t = span_start
+    for tok, pair in zip(orig_tokens, assigned):
+        raw_t = pair[0] if pair else prev_t
+        raw_e = pair[1] if pair else raw_t + 0.08
+        t = max(span_start, min(span_end, max(prev_t, raw_t)))
+        e = max(t + 0.06, min(span_end, raw_e))
+        if e < t + 0.06 and span_end >= span_start + 0.06:
+            t = max(span_start, min(t, span_end - 0.06))
+            e = min(span_end, t + 0.06)
+        result.append({"w": tok, "t": round(t, 3), "e": round(e, 3)})
+        prev_t = t
+
+    if stats is not None:
+        stats["matched"] = matched_count
+        stats["total"] = n_orig
+    return result
 
 
 def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "large-v3"):
@@ -285,24 +475,20 @@ def align_words_whisper(wav_path: Path, line_spans: list, model_name: str = "lar
     if use_cuda:
         torch.cuda.empty_cache()
 
+    total_matched = 0
+    total_tokens = 0
     for span in line_spans:
-        wlist = [
-            {"w": w["w"], "t": w["t"], "e": w["e"]}
-            for w in all_words
-            if span["start"] - 0.15 <= w["t"] <= span["end"] + 0.15
-        ]
-        if not wlist:
-            orig = span["text"].split()
-            step = max(0.08, (span["end"] - span["start"]) / max(1, len(orig)))
-            wlist = [
-                {
-                    "w": tok,
-                    "t": round(span["start"] + i * step, 3),
-                    "e": round(span["start"] + i * step + step * 0.85, 3),
-                }
-                for i, tok in enumerate(orig)
-            ]
-        span["words"] = wlist
+        stats = {}
+        script_txt = span.get("display_text") or span["text"]
+        span["words"] = align_script_words_to_whisper(
+            script_txt, all_words, span["start"], span["end"], stats=stats
+        )
+        m = stats.get("matched", 0)
+        tot = stats.get("total", len(span["words"]))
+        total_matched += m
+        total_tokens += tot
+        print(f"  [{span['id']}] script-locked alignment: matched {m}/{tot} tokens", flush=True)
+    print(f"Script-locked alignment total: matched {total_matched}/{total_tokens} tokens (0% ASR typos)", flush=True)
     return line_spans
 
 
@@ -427,10 +613,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--episode", required=True, help="Path to content/YYYY-MM-DD.json")
     ap.add_argument("--out", required=True, help="Output work directory")
-    ap.add_argument("--voice", default="Adam bựa", help="Preset VieNeu speaker name (ignored if --ref-wav is set)")
+    ap.add_argument("--voice", default="Minh Đức", help="Preset VieNeu speaker name (ignored if --ref-wav is set)")
+    ap.add_argument("--speed", type=float, default=1.15, help="Speech speed factor via ffmpeg atempo (0.75-1.5, default 1.15)")
     ap.add_argument("--ref-wav", default=None, help="Optional 3-8s clean reference voice for cloning")
-    ap.add_argument("--whisper-model", default="large-v3", help="faster-whisper model size")
+    ap.add_argument("--whisper-model", default="large-v3", help="Whisper alignment model size")
     args = ap.parse_args()
+    speed = max(0.75, min(1.5, float(args.speed)))
 
     out_dir = Path(args.out)
     out_dir.mkdir(parents=True, exist_ok=True)
@@ -456,6 +644,7 @@ def main():
         lead_sec=lead_sec,
         tail_sec=tail_sec,
         glossary=glossary,
+        speed=speed,
     )
     spans = align_words_whisper(norm_wav, spans, model_name=args.whisper_model)
 

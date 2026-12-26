@@ -17,3 +17,5 @@ content/_art/
 *.mov
 .env
 .env.*
+.env.studio.json
+content/requests/

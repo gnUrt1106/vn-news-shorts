@@ -11,6 +11,8 @@
   - Never include investment advice or specific stock picks ("thông tin tham khảo, không phải lời khuyên đầu tư").
   - Keep the `điếu cày` prop strictly smoke-free and lighting-free for TikTok safety.
   - Default render spec is `1080×1920 @ 30fps` (code stays FPS-independent so `FPS=60` works via Colab toggle).
+  - Default TTS voice is **`Minh Đức`** (News style) at **`1.15x`** speed (`--speed`), with **script-locked subtitle alignment** (Whisper supplies timestamps only; displayed captions always come from the original Vietnamese script).
+  - Local News & Video Studio Dashboard: run `bash scripts/studio.sh` (`http://127.0.0.1:4321`) to review 20 daily news items, generate scripts via Gemini API or Antigravity, edit scenes/photos, preview 9:16 frames, publish to GitHub, and check Drive outputs.
   - Include branded `type: "intro"` (`~2.2s`) and `type: "outro_card"` (`~2.8s`) scenes in episodes; write short abbreviations on board `headline`/`bullets` but full Vietnamese words in `vo` (backed by `config/tts_glossary.json`).
   - Default daily briefing length is **2–3 minutes deep-dive (`140–175s`, ~`4.200–5.250 frames @ 30fps`, ~`520–620` Vietnamese words, `10–12` short scenes)** with Số liệu → Nguyên nhân → Tác động tới ví tiền người Việt.
   - Write concrete visual-metaphor `art_prompt`s for every spoken scene (no vague rooms/lobbies, no text in generated art).
