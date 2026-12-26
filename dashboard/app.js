@@ -294,7 +294,9 @@ async function refreshStatus() {
   const st = await api('/api/status');
   state.status = st;
   const git = st.git || {};
-  $('gitBadge').textContent = `${git.branch || 'main'} @ ${git.latestCommit || ''}${git.dirtyCount ? ` (${git.dirtyCount} sửa)` : ''}`;
+  $('gitBadge').textContent = git.dirtyCount
+    ? 'Kênh bản tin kinh tế 9:16 • Có thay đổi chưa đồng bộ'
+    : 'Kênh bản tin kinh tế 9:16 • Đã đồng bộ';
   $('openColabLink').href = st.colabUrl;
   $('openDriveLink').href = st.driveUrl;
 
