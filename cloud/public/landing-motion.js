@@ -519,19 +519,19 @@ export function initCascadingGallery(gridEl, lightboxEl) {
 
 // ---------- 7. Curved Fan-Out Show Arc (Lando q8()) ----------
 const FAN_PRESETS = {
-  '-2': { scale: 0.78, rot: -16, xPct: -128, yPct: 9.5, z: 1, op: 0.62 },
-  '-1': { scale: 0.89, rot: -8, xPct: -66, yPct: 2.8, z: 3, op: 0.86 },
+  '-2': { scale: 0.78, rot: -15, xPct: -112, yPct: 9.0, z: 1, op: 0.68 },
+  '-1': { scale: 0.90, rot: -7.5, xPct: -58, yPct: 2.6, z: 3, op: 0.90 },
   '0': { scale: 1.0, rot: 0, xPct: 0, yPct: 0.0, z: 10, op: 1.0 },
-  '1': { scale: 0.89, rot: 8, xPct: 66, yPct: 2.8, z: 3, op: 0.86 },
-  '2': { scale: 0.78, rot: 16, xPct: 128, yPct: 9.5, z: 1, op: 0.62 },
+  '1': { scale: 0.90, rot: 7.5, xPct: 58, yPct: 2.6, z: 3, op: 0.90 },
+  '2': { scale: 0.78, rot: 15, xPct: 112, yPct: 9.0, z: 1, op: 0.68 },
 };
 
 const FAN_PRESETS_MOBILE = {
-  '-2': { scale: 0.72, rot: -12, xPct: -78, yPct: 7.5, z: 1, op: 0.35 },
-  '-1': { scale: 0.84, rot: -6, xPct: -46, yPct: 2.6, z: 3, op: 0.76 },
+  '-2': { scale: 0.72, rot: -12, xPct: -72, yPct: 7.5, z: 1, op: 0.38 },
+  '-1': { scale: 0.85, rot: -6, xPct: -42, yPct: 2.4, z: 3, op: 0.80 },
   '0': { scale: 1.0, rot: 0, xPct: 0, yPct: 0.0, z: 10, op: 1.0 },
-  '1': { scale: 0.84, rot: 6, xPct: 46, yPct: 2.6, z: 3, op: 0.76 },
-  '2': { scale: 0.72, rot: 12, xPct: 78, yPct: 7.5, z: 1, op: 0.35 },
+  '1': { scale: 0.85, rot: 6, xPct: 42, yPct: 2.4, z: 3, op: 0.80 },
+  '2': { scale: 0.72, rot: 12, xPct: 72, yPct: 7.5, z: 1, op: 0.38 },
 };
 
 export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, prevBtn, nextBtn, items }) {
@@ -579,6 +579,7 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
 
   let activeIdx = 0;
   let fanProgress = prefersReducedMotion() ? 1 : 0;
+  let swapTimer = 0;
   let lastTs = performance.now();
   let rafId = 0;
 
@@ -595,8 +596,9 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
     dotEls.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
     if (!annotationEl) return;
 
+    clearTimeout(swapTimer);
     annotationEl.classList.add('is-swapping');
-    setTimeout(() => {
+    swapTimer = setTimeout(() => {
       annotationEl.innerHTML = `
         <div class="annot-top">
           <span class="annot-index">${item.index} / ${String(count).padStart(2, '0')}</span>
@@ -613,7 +615,7 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
         </div>
       `;
       annotationEl.classList.remove('is-swapping');
-    }, 95);
+    }, 65);
   }
 
   function applyFanLayout(prog) {
@@ -677,7 +679,83 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
   return {
     destroy() {
       cancelAnimationFrame(rafId);
+      clearTimeout(swapTimer);
       document.removeEventListener('visibilitychange', onVis);
+    },
+  };
+}
+
+// ---------- 8. Smooth Eased Anchor Navigation ----------
+function easeInOutCubic(t) {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
+
+export function initSmoothAnchors(rootEl) {
+  if (!rootEl) return { destroy() {} };
+  const links = [...rootEl.querySelectorAll('a[href^="#"]')];
+  if (!links.length) return { destroy() {} };
+
+  let rafId = 0;
+  const cancel = () => {
+    if (rafId) {
+      cancelAnimationFrame(rafId);
+      rafId = 0;
+    }
+  };
+
+  const scrollToTarget = (targetEl, hash) => {
+    const navH = rootEl.querySelector('.landing-nav')?.offsetHeight || 62;
+    const rawY = targetEl.getBoundingClientRect().top + window.scrollY - navH;
+    const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+    const destY = Math.max(0, Math.min(maxY, rawY));
+
+    window.history.replaceState({}, '', hash);
+
+    if (prefersReducedMotion()) {
+      window.scrollTo(0, destY);
+      return;
+    }
+
+    cancel();
+    const startY = window.scrollY;
+    const dist = destY - startY;
+    const dur = Math.max(520, Math.min(950, 480 + Math.abs(dist) * 0.14));
+    const t0 = performance.now();
+
+    const step = (now) => {
+      const p = clamp01((now - t0) / dur);
+      window.scrollTo({ top: startY + dist * easeInOutCubic(p), behavior: 'instant' });
+      if (p < 1) {
+        rafId = requestAnimationFrame(step);
+      } else {
+        rafId = 0;
+      }
+    };
+    rafId = requestAnimationFrame(step);
+  };
+
+  const listeners = links.map((a) => {
+    const fn = (e) => {
+      const hash = a.getAttribute('href');
+      if (!hash || hash === '#') return;
+      const target = rootEl.querySelector(hash) || document.querySelector(hash);
+      if (!target) return;
+      e.preventDefault();
+      scrollToTarget(target, hash);
+    };
+    a.addEventListener('click', fn);
+    return [a, fn];
+  });
+
+  window.addEventListener('wheel', cancel, { passive: true });
+  window.addEventListener('touchstart', cancel, { passive: true });
+
+  return {
+    destroy() {
+      cancel();
+      listeners.forEach(([a, fn]) => a.removeEventListener('click', fn));
+      window.removeEventListener('wheel', cancel);
+      window.removeEventListener('touchstart', cancel);
     },
   };
 }

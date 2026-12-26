@@ -12,6 +12,7 @@ import {
   initSplitConverge,
   initCascadingGallery,
   initFanOutShowcase,
+  initSmoothAnchors,
 } from './landing-motion.js';
 
 let landingControllers = [];
@@ -303,6 +304,7 @@ async function renderLanding() {
   const ovalCtrl = initOvalScrollReveals(root);
   landingControllers = [
     ovalCtrl,
+    initSmoothAnchors(root),
     initDirectionMarquee(root),
     initHorizontalTrack($('showcaseReel')),
     initSplitConverge(root.querySelector('[data-otot-section]')),
