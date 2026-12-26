@@ -7,6 +7,9 @@ import path from 'node:path';
 import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { fileURLToPath } from 'node:url';
+import { createJobManager, isColabCliInstalled, resolveColabBin } from './jobs.mjs';
+import { getYouTubeAuthUrl, exchangeYouTubeCode } from '../tools/publish_youtube.mjs';
+import { getTikTokAuthUrl, exchangeTikTokCode } from '../tools/publish_tiktok.mjs';
 
 const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
@@ -125,6 +128,16 @@ function loadSettings() {
     geminiModel: 'gemini-2.5-flash',
     defaultVoice: 'Minh Đức',
     defaultSpeed: 1.15,
+    ghToken: '',
+    hfToken: '',
+    youtubeClientId: '',
+    youtubeClientSecret: '',
+    youtubeRefreshToken: '',
+    tiktokClientKey: '',
+    tiktokClientSecret: '',
+    tiktokAccessToken: '',
+    tiktokRefreshToken: '',
+    tiktokOpenId: '',
   };
   try {
     if (fs.existsSync(SETTINGS_PATH)) {
@@ -308,6 +321,19 @@ async function runPipelineHealth() {
     status: agConnected || gemConfigured ? 'ok' : 'warn',
     summary: `Antigravity: ${agConnected ? 'CONNECTED' : 'Copy Mode'} • Gemini API: ${gemConfigured ? maskKey(settings.geminiApiKey || process.env.GEMINI_API_KEY) : 'Chưa đặt'}`,
     detail: `Model Gemini: ${settings.geminiModel || 'gemini-2.5-flash'} • Mặc định: ${settings.defaultVoice} @ ${settings.defaultSpeed}x`,
+  });
+
+  const colabInstalled = isColabCliInstalled();
+  const ytOk = Boolean(settings.youtubeClientId && settings.youtubeClientSecret && settings.youtubeRefreshToken);
+  const ttOk = Boolean(settings.tiktokClientKey && settings.tiktokClientSecret && settings.tiktokRefreshToken);
+  checks.push({
+    id: 'automation_connectors',
+    label: 'Colab CLI & Auto-Publish (YT/TikTok)',
+    status: colabInstalled && (ytOk || ttOk) ? 'ok' : colabInstalled ? 'warn' : 'warn',
+    summary: `Colab CLI: ${colabInstalled ? 'Đã cài (.venv)' : 'Chưa cài'} • YouTube: ${ytOk ? 'Đã kết nối' : 'Chưa OAuth'} • TikTok: ${ttOk ? 'Đã kết nối' : 'Chưa OAuth'}`,
+    detail: colabInstalled
+      ? 'Đăng nhập 1 lần: .venv/bin/colab auth • OAuth YT/TikTok trong Cài đặt.'
+      : 'Chạy pip install google-colab-cli trong .venv.',
   });
 
   checks.push({
@@ -558,6 +584,36 @@ print("Chunks:", " | ".join(chunks))
         ? `${expanded.length} dòng sẽ tự mở rộng viết tắt qua config/tts_glossary.json`
         : 'Toàn bộ lời đọc đã là tiếng Việt đầy đủ, sẵn sàng gửi thẳng VieNeu-TTS.',
       details: expanded.length ? expanded.join('\n') : `Đã kiểm tra ${ep.script?.lines?.length || 0} dòng vo với ${Object.keys(glossary).length} mục glossary.`,
+    };
+  });
+
+  // 7. Automation Publishers, Colab Runner & TikTok Chunk Math
+  await runTimed('publishers_and_chunks', 'Test Automation Runner, YouTube/TikTok Publishers & Chunk Math', async () => {
+    await execFileAsync('python3', ['-m', 'py_compile', 'pipeline/colab_render_job.py'], { cwd: PROJECT_ROOT });
+    await execFileAsync('node', ['--check', 'tools/publish_youtube.mjs'], { cwd: PROJECT_ROOT });
+    await execFileAsync('node', ['--check', 'tools/publish_tiktok.mjs'], { cwd: PROJECT_ROOT });
+    await execFileAsync('node', ['--check', 'dashboard/jobs.mjs'], { cwd: PROJECT_ROOT });
+
+    const { computeTikTokChunks } = await import('../tools/publish_tiktok.mjs');
+    const sizes = [2 * 1024 * 1024, 10 * 1024 * 1024, Math.round(242.8 * 1024 * 1024)];
+    const logs = [];
+    for (const sz of sizes) {
+      const res = computeTikTokChunks(sz);
+      let covered = 0;
+      for (let i = 0; i < res.ranges.length; i++) {
+        const r = res.ranges[i];
+        if (r.start !== covered) throw new Error(`Chunk gap at ${sz}: expected ${covered}, got ${r.start}`);
+        if (r.end - r.start + 1 !== r.length) throw new Error(`Chunk length mismatch at ${sz}`);
+        covered = r.end + 1;
+      }
+      if (covered !== sz) throw new Error(`Chunks do not cover full file: ${covered} != ${sz}`);
+      logs.push(`OK ${(sz / (1024 * 1024)).toFixed(1)} MB -> ${res.totalChunkCount} chunk(s), chunkSize=${(res.chunkSize / (1024 * 1024)).toFixed(1)} MB`);
+    }
+    logs.push(`Colab CLI (.venv): ${isColabCliInstalled() ? 'OK' : 'missing'}`);
+    return {
+      status: 'pass',
+      summary: 'Colab runner + YT/TikTok publishers sạch lỗi; chunk math khớp 3/3 biên (2MB / 10MB / 242.8MB).',
+      details: logs.join('\n'),
     };
   });
 
@@ -1101,6 +1157,19 @@ async function handleApi(req, res, urlObj) {
       geminiModel: settings.geminiModel || 'gemini-2.5-flash',
       defaultVoice: settings.defaultVoice || 'Minh Đức',
       defaultSpeed: Number(settings.defaultSpeed || 1.15),
+      colabCliInstalled: isColabCliInstalled(),
+      ghTokenReady: Boolean(settings.ghToken || process.env.GH_TOKEN),
+      ghTokenHint: maskKey(settings.ghToken || ''),
+      hfTokenReady: Boolean(settings.hfToken || process.env.HF_TOKEN),
+      hfTokenHint: maskKey(settings.hfToken || ''),
+      youtubeClientId: settings.youtubeClientId || '',
+      youtubeSecretHint: maskKey(settings.youtubeClientSecret || ''),
+      youtubeConnected: Boolean(settings.youtubeClientId && settings.youtubeClientSecret && settings.youtubeRefreshToken),
+      youtubeRedirectUri: `http://${HOST}:${PORT}/api/oauth/youtube/callback`,
+      tiktokClientKey: settings.tiktokClientKey || '',
+      tiktokSecretHint: maskKey(settings.tiktokClientSecret || ''),
+      tiktokConnected: Boolean(settings.tiktokClientKey && settings.tiktokClientSecret && settings.tiktokRefreshToken),
+      tiktokRedirectUri: `http://${HOST}:${PORT}/api/oauth/tiktok/callback`,
       voices: VOICES,
       speeds: SPEEDS,
       sets: SETS,
@@ -1118,16 +1187,20 @@ async function handleApi(req, res, urlObj) {
   if (method === 'POST' && pathname === '/api/settings') {
     const body = await readJsonBody(req);
     const cur = loadSettings();
-    if (body.clearGeminiKey === true) {
-      cur.geminiApiKey = '';
-    } else if (typeof body.geminiApiKey === 'string' && body.geminiApiKey.trim()) {
-      cur.geminiApiKey = body.geminiApiKey.trim();
+    const secretFields = [
+      'geminiApiKey', 'ghToken', 'hfToken',
+      'youtubeClientSecret', 'tiktokClientSecret',
+    ];
+    if (body.clearGeminiKey === true) cur.geminiApiKey = '';
+    if (body.clearYouTube === true) { cur.youtubeRefreshToken = ''; cur.youtubeClientSecret = ''; }
+    if (body.clearTikTok === true) { cur.tiktokRefreshToken = ''; cur.tiktokAccessToken = ''; cur.tiktokClientSecret = ''; }
+    if (body.clearColabTokens === true) { cur.ghToken = ''; cur.hfToken = ''; }
+
+    for (const f of secretFields) {
+      if (typeof body[f] === 'string' && body[f].trim()) cur[f] = body[f].trim();
     }
-    if (typeof body.geminiModel === 'string' && body.geminiModel.trim()) {
-      cur.geminiModel = body.geminiModel.trim();
-    }
-    if (typeof body.defaultVoice === 'string' && body.defaultVoice.trim()) {
-      cur.defaultVoice = body.defaultVoice.trim();
+    for (const f of ['geminiModel', 'defaultVoice', 'youtubeClientId', 'tiktokClientKey']) {
+      if (typeof body[f] === 'string' && body[f].trim()) cur[f] = body[f].trim();
     }
     if (body.defaultSpeed !== undefined) {
       const sp = Number(body.defaultSpeed);
@@ -1141,7 +1214,155 @@ async function handleApi(req, res, urlObj) {
       geminiModel: cur.geminiModel,
       defaultVoice: cur.defaultVoice,
       defaultSpeed: cur.defaultSpeed,
+      youtubeConnected: Boolean(cur.youtubeClientId && cur.youtubeClientSecret && cur.youtubeRefreshToken),
+      tiktokConnected: Boolean(cur.tiktokClientKey && cur.tiktokClientSecret && cur.tiktokRefreshToken),
     });
+  }
+
+  // Background Jobs & Automation Endpoints
+  if (method === 'GET' && pathname === '/api/jobs') {
+    return sendJson(res, 200, { ok: true, jobs: jobManager.listJobs() });
+  }
+
+  if (method === 'POST' && pathname === '/api/jobs/start') {
+    const body = await readJsonBody(req);
+    const episodeId = safeId(body.episodeId);
+    const settings = loadSettings();
+    const job = jobManager.enqueueJob(episodeId, {
+      renderColab: body.renderColab !== false,
+      gpu: ['L4', 'T4', 'A100'].includes(body.gpu) ? body.gpu : 'L4',
+      voice: body.voice || settings.defaultVoice || 'Minh Đức',
+      speed: Number(body.speed || settings.defaultSpeed || 1.15),
+      fps: Number(body.fps || 30),
+      workers: Number(body.workers || 4),
+      backupDrive: Boolean(body.backupDrive),
+      uploadYouTube: Boolean(body.uploadYouTube),
+      youtubePrivacy: body.youtubePrivacy || 'private',
+      youtubePublishAt: body.youtubePublishAt || '',
+      uploadTikTok: Boolean(body.uploadTikTok),
+      tiktokMode: body.tiktokMode === 'direct' ? 'direct' : 'inbox',
+      title: String(body.title || '').trim(),
+      description: String(body.description || '').trim(),
+      tags: Array.isArray(body.tags) ? body.tags : ['kinh te viet nam', 'vnindex', 'tin tuc', 'shorts'],
+    });
+    return sendJson(res, 200, { ok: true, job });
+  }
+
+  if (method === 'GET' && pathname.match(/^\/api\/jobs\/[^/]+\/stream$/)) {
+    const id = safeId(pathname.split('/')[3]);
+    const job = jobManager.getJob(id);
+    if (!job) return sendError(res, 404, 'Không tìm thấy job');
+    res.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache',
+      Connection: 'keep-alive',
+    });
+    res.write(`data: ${JSON.stringify({ event: 'snapshot', job })}\n\n`);
+    const unsub = jobManager.subscribeJob(id, (payload) => {
+      try { res.write(`data: ${JSON.stringify(payload)}\n\n`); } catch {}
+    });
+    req.on('close', () => unsub());
+    return;
+  }
+
+  if (method === 'POST' && pathname.match(/^\/api\/jobs\/[^/]+\/cancel$/)) {
+    const id = safeId(pathname.split('/')[3]);
+    const job = await jobManager.cancelJob(id);
+    if (!job) return sendError(res, 404, 'Không tìm thấy job');
+    return sendJson(res, 200, { ok: true, job });
+  }
+
+  if (method === 'GET' && pathname.startsWith('/api/jobs/')) {
+    const id = safeId(decodeURIComponent(pathname.slice('/api/jobs/'.length)));
+    const job = jobManager.getJob(id);
+    if (!job) return sendError(res, 404, 'Không tìm thấy job');
+    return sendJson(res, 200, { ok: true, job });
+  }
+
+  if (method === 'GET' && pathname.startsWith('/api/outputs/')) {
+    const id = safeId(decodeURIComponent(pathname.slice('/api/outputs/'.length)));
+    const dir = path.join(PROJECT_ROOT, 'outputs', id);
+    if (!fs.existsSync(dir)) return sendJson(res, 200, { ok: true, files: [] });
+    const files = fs.readdirSync(dir)
+      .filter((f) => f.endsWith('.mp4') || f.endsWith('.jpg') || f.endsWith('.png'))
+      .map((f) => {
+        const st = fs.statSync(path.join(dir, f));
+        return { name: f, size: st.size, mtime: st.mtime.toISOString(), url: `/outputs/${id}/${f}` };
+      })
+      .sort((a, b) => b.mtime.localeCompare(a.mtime));
+    return sendJson(res, 200, { ok: true, files });
+  }
+
+  if (method === 'POST' && pathname === '/api/colab/auth-status') {
+    const installed = isColabCliInstalled();
+    if (!installed) {
+      return sendJson(res, 200, { ok: true, installed: false, authenticated: false, message: 'Chưa cài google-colab-cli trong .venv.' });
+    }
+    try {
+      const { stdout, stderr } = await execFileAsync(resolveColabBin(), ['usage'], { cwd: PROJECT_ROOT, timeout: 12000 });
+      return sendJson(res, 200, { ok: true, installed: true, authenticated: true, message: (stdout || stderr || 'Đã đăng nhập Colab CLI').trim() });
+    } catch (err) {
+      return sendJson(res, 200, { ok: true, installed: true, authenticated: false, message: (err.stderr || err.stdout || err.message || 'Chưa đăng nhập Colab CLI').trim().slice(0, 240) });
+    }
+  }
+
+  // OAuth 2.0 Loops (YouTube + TikTok)
+  if (method === 'GET' && pathname === '/api/oauth/youtube/start') {
+    const s = loadSettings();
+    if (!s.youtubeClientId) return sendError(res, 400, 'Chưa nhập YouTube Client ID trong Cài đặt.');
+    const redirectUri = `http://${HOST}:${PORT}/api/oauth/youtube/callback`;
+    res.writeHead(302, { Location: getYouTubeAuthUrl({ clientId: s.youtubeClientId, redirectUri }) });
+    return res.end();
+  }
+
+  if (method === 'GET' && pathname === '/api/oauth/youtube/callback') {
+    const code = urlObj.searchParams.get('code');
+    if (!code) {
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<h3>Thiếu mã OAuth từ Google. Đóng tab này và thử lại.</h3>');
+    }
+    const s = loadSettings();
+    const redirectUri = `http://${HOST}:${PORT}/api/oauth/youtube/callback`;
+    const tok = await exchangeYouTubeCode({
+      clientId: s.youtubeClientId,
+      clientSecret: s.youtubeClientSecret,
+      redirectUri,
+      code,
+    });
+    if (tok.refresh_token) s.youtubeRefreshToken = tok.refresh_token;
+    saveSettings(s);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end('<!doctype html><meta charset="utf-8"><body style="background:#0B1120;color:#F8FAFC;font-family:system-ui;padding:40px;text-align:center;"><h2>Kết nối YouTube Shorts thành công!</h2><p>Bạn có thể đóng tab này và quay lại Dashboard.</p><script>window.opener&&window.opener.postMessage({type:"oauth-done",provider:"youtube"},"*");setTimeout(()=>window.close(),1500);</script></body>');
+  }
+
+  if (method === 'GET' && pathname === '/api/oauth/tiktok/start') {
+    const s = loadSettings();
+    if (!s.tiktokClientKey) return sendError(res, 400, 'Chưa nhập TikTok Client Key trong Cài đặt.');
+    const redirectUri = `http://${HOST}:${PORT}/api/oauth/tiktok/callback`;
+    res.writeHead(302, { Location: getTikTokAuthUrl({ clientKey: s.tiktokClientKey, redirectUri }) });
+    return res.end();
+  }
+
+  if (method === 'GET' && pathname === '/api/oauth/tiktok/callback') {
+    const code = urlObj.searchParams.get('code');
+    if (!code) {
+      res.writeHead(400, { 'Content-Type': 'text/html; charset=utf-8' });
+      return res.end('<h3>Thiếu mã OAuth từ TikTok. Đóng tab này và thử lại.</h3>');
+    }
+    const s = loadSettings();
+    const redirectUri = `http://${HOST}:${PORT}/api/oauth/tiktok/callback`;
+    const tok = await exchangeTikTokCode({
+      clientKey: s.tiktokClientKey,
+      clientSecret: s.tiktokClientSecret,
+      redirectUri,
+      code,
+    });
+    s.tiktokAccessToken = tok.access_token;
+    if (tok.refresh_token) s.tiktokRefreshToken = tok.refresh_token;
+    if (tok.open_id) s.tiktokOpenId = tok.open_id;
+    saveSettings(s);
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' });
+    return res.end('<!doctype html><meta charset="utf-8"><body style="background:#0B1120;color:#F8FAFC;font-family:system-ui;padding:40px;text-align:center;"><h2>Kết nối TikTok thành công!</h2><p>Bạn có thể đóng tab này và quay lại Dashboard.</p><script>window.opener&&window.opener.postMessage({type:"oauth-done",provider:"tiktok"},"*");setTimeout(()=>window.close(),1500);</script></body>');
   }
 
   if (method === 'POST' && pathname === '/api/collect') {
@@ -1466,17 +1687,13 @@ Trả về DUY NHẤT 1 JSON hợp lệ khớp schema episode của repo vn-news
   return sendError(res, 404, `Không tìm thấy API: ${method} ${pathname}`);
 }
 
-function serveStatic(res, reqPath) {
+function serveStatic(req, res, reqPath) {
   let targetFile = null;
   const decoded = decodeURIComponent(reqPath.split('?')[0]);
 
   if (decoded === '/' || decoded === '/index.html') {
     targetFile = path.join(DASHBOARD_DIR, 'index.html');
-  } else if (decoded.startsWith('/content/')) {
-    targetFile = path.join(PROJECT_ROOT, decoded.slice(1));
-  } else if (decoded.startsWith('/config/')) {
-    targetFile = path.join(PROJECT_ROOT, decoded.slice(1));
-  } else if (decoded.startsWith('/engine/')) {
+  } else if (decoded.startsWith('/content/') || decoded.startsWith('/config/') || decoded.startsWith('/engine/') || decoded.startsWith('/outputs/')) {
     targetFile = path.join(PROJECT_ROOT, decoded.slice(1));
   } else {
     targetFile = path.join(DASHBOARD_DIR, decoded.replace(/^\/+/, ''));
@@ -1488,12 +1705,48 @@ function serveStatic(res, reqPath) {
     return res.end('Not found');
   }
   const ext = path.extname(resolved).toLowerCase();
+  const stat = fs.statSync(resolved);
+  const contentType = ext === '.mp4' ? 'video/mp4' : (MIME_TYPES[ext] || 'application/octet-stream');
+
+  // HTTP Range support so <video controls> scrubs local MP4 smoothly
+  const range = req.headers.range;
+  if (range && ext === '.mp4') {
+    const m = range.match(/bytes=(\d+)-(\d*)/);
+    if (m) {
+      const start = parseInt(m[1], 10);
+      const end = m[2] ? Math.min(parseInt(m[2], 10), stat.size - 1) : stat.size - 1;
+      res.writeHead(206, {
+        'Content-Range': `bytes ${start}-${end}/${stat.size}`,
+        'Accept-Ranges': 'bytes',
+        'Content-Length': end - start + 1,
+        'Content-Type': contentType,
+      });
+      return fs.createReadStream(resolved, { start, end }).pipe(res);
+    }
+  }
+
   res.writeHead(200, {
-    'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
+    'Content-Type': contentType,
+    'Content-Length': stat.size,
+    'Accept-Ranges': ext === '.mp4' ? 'bytes' : 'none',
     'Cache-Control': ext === '.jpg' || ext === '.png' ? 'no-cache' : 'no-store',
   });
   fs.createReadStream(resolved).pipe(res);
 }
+
+const jobManager = createJobManager({
+  loadSettings,
+  saveSettings,
+  updateColabDefaults: updateColabNotebookDefaults,
+  getGitRemoteUrl: async () => {
+    try {
+      const { stdout } = await execFileAsync('git', ['remote', 'get-url', 'origin'], { cwd: PROJECT_ROOT });
+      return stdout.trim();
+    } catch {
+      return '';
+    }
+  },
+});
 
 const server = http.createServer(async (req, res) => {
   try {
@@ -1501,7 +1754,7 @@ const server = http.createServer(async (req, res) => {
     if (urlObj.pathname.startsWith('/api/')) {
       return await handleApi(req, res, urlObj);
     }
-    return serveStatic(res, urlObj.pathname);
+    return serveStatic(req, res, urlObj.pathname);
   } catch (err) {
     console.error('[Studio Error]', err);
     if (!res.headersSent) sendError(res, 500, err.message || 'Lỗi server nội bộ');

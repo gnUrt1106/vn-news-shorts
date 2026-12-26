@@ -15,6 +15,9 @@ const state = {
   activeTab: 'news',
   playTimer: null,
   lastFocusBeforeModal: null,
+  jobs: [],
+  activeJobId: null,
+  jobEventSource: null,
 };
 
 const $ = (id) => document.getElementById(id);
@@ -140,7 +143,11 @@ function setActiveTab(tabName) {
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tabName}`));
   $('selectionDock').classList.toggle('hidden', tabName !== 'news');
 
-  if (tabName === 'publish') renderPublishChecklist();
+  if (tabName === 'publish') {
+    renderPublishChecklist();
+    loadJobs();
+    loadLocalOutputs();
+  }
   if (tabName === 'studio') renderStudio();
   if (tabName === 'pipeline') loadPipelineHealth();
 }
@@ -190,6 +197,41 @@ async function refreshStatus() {
   agCard.innerHTML = st.antigravityConnected
     ? '<strong>Antigravity Local Server: ĐÃ KẾT NỐI</strong><br/>Bấm "Gửi sang Antigravity" sẽ mở thẳng hội thoại mới viết kịch bản và kéo ảnh.'
     : '<strong>Antigravity Local Server: Chế độ Copy Prompt</strong><br/>Bấm "Gửi sang Antigravity" sẽ lưu request JSON và hiện prompt để dán 1 chạm vào chat.';
+
+  // Automation statuses (Colab CLI, YouTube OAuth, TikTok OAuth)
+  const colabCard = $('colabCliStatusCard');
+  if (colabCard) {
+    colabCard.className = `conn-card ${st.colabCliInstalled ? 'on' : ''}`;
+    colabCard.innerHTML = st.colabCliInstalled
+      ? '<strong>Google Colab CLI: ĐÃ CÀI (.venv/bin/colab)</strong><br/>Bấm "Kiểm tra" để xem trạng thái đăng nhập &amp; compute unit Colab Pro.'
+      : '<strong>Google Colab CLI: Chưa cài</strong><br/>Cần cài google-colab-cli trong .venv.';
+  }
+  if ($('ghTokenHint')) $('ghTokenHint').textContent = st.ghTokenReady ? `Đã có GH_TOKEN (${st.ghTokenHint || 'qua env/gh'})` : 'Dùng gh auth token nếu đã login gh CLI.';
+  if ($('hfTokenHint')) $('hfTokenHint').textContent = st.hfTokenReady ? `Đã lưu HF_TOKEN (${st.hfTokenHint})` : 'Tuỳ chọn — dùng khi cần FLUX fallback trên Colab.';
+
+  if ($('ytRedirectUriInput')) $('ytRedirectUriInput').value = st.youtubeRedirectUri || '';
+  if ($('ytClientIdInput') && st.youtubeClientId) $('ytClientIdInput').value = st.youtubeClientId;
+  if ($('ytSecretHint')) $('ytSecretHint').textContent = st.youtubeSecretHint ? `Đã lưu Secret (${st.youtubeSecretHint})` : '';
+  const ytCard = $('ytConnStatusCard');
+  if (ytCard) {
+    ytCard.className = `conn-card ${st.youtubeConnected ? 'on' : ''}`;
+    ytCard.innerHTML = st.youtubeConnected
+      ? '<strong>YouTube Shorts: ĐÃ KẾT NỐI</strong> — Sẵn sàng tự đăng &amp; hẹn giờ!'
+      : '<strong>YouTube Shorts: Chưa kết nối OAuth</strong>';
+  }
+  if ($('ytConnInline')) $('ytConnInline').textContent = st.youtubeConnected ? 'Đã kết nối YouTube Shorts' : 'Chưa kết nối OAuth (vào Cài đặt)';
+
+  if ($('ttRedirectUriInput')) $('ttRedirectUriInput').value = st.tiktokRedirectUri || '';
+  if ($('ttClientKeyInput') && st.tiktokClientKey) $('ttClientKeyInput').value = st.tiktokClientKey;
+  if ($('ttSecretHint')) $('ttSecretHint').textContent = st.tiktokSecretHint ? `Đã lưu Secret (${st.tiktokSecretHint})` : '';
+  const ttCard = $('ttConnStatusCard');
+  if (ttCard) {
+    ttCard.className = `conn-card ${st.tiktokConnected ? 'on' : ''}`;
+    ttCard.innerHTML = st.tiktokConnected
+      ? '<strong>TikTok API: ĐÃ KẾT NỐI</strong> — Sẵn sàng đẩy Inbox/Draft hoặc Direct Post!'
+      : '<strong>TikTok API: Chưa kết nối OAuth</strong>';
+  }
+  if ($('ttConnInline')) $('ttConnInline').textContent = st.tiktokConnected ? 'Đã kết nối TikTok API' : 'Chưa kết nối OAuth (vào Cài đặt)';
 
   const eps = st.episodes || [];
   if (!state.episodeId && eps.length) state.episodeId = eps[0];
@@ -316,9 +358,16 @@ async function loadEpisode(id) {
   state.dirty = false;
   $('episodeSelect').value = id;
   $('commitMsgInput').value = `content(${id}): update episode via Studio`;
+  if ($('autoTitleInput')) {
+    const rawT = String(res.episode.title || `TRÀ ĐÁ KINH TẾ ${id}`).trim();
+    const trimmedT = rawT.length > 88 ? rawT.slice(0, 88).replace(/\s+\S*$/, '').trim() : rawT;
+    $('autoTitleInput').value = `${trimmedT} #Shorts`;
+  }
+  if ($('autoDescInput')) $('autoDescInput').value = `${res.episode.note || 'Bản tin sâu kinh tế Việt Nam.'}\n#kinhtevietnam #vnindex #trada #shorts`;
   updateLiveStatPill();
   renderStudio();
   renderPublishChecklist();
+  if (state.activeTab === 'publish') loadLocalOutputs();
 }
 
 function renderStudio() {
@@ -718,6 +767,152 @@ function renderPublishChecklist() {
   $('qaChecklist').innerHTML = rows.map((r) => `<li class="qa-item ${r.cls}"><span>${esc(r.label)}</span><strong>${esc(r.val)}</strong></li>`).join('');
 }
 
+// ---------- Tab 3: Automation Jobs & Local Outputs ----------
+function closeJobStream() {
+  if (state.jobEventSource) {
+    state.jobEventSource.close();
+    state.jobEventSource = null;
+  }
+}
+
+function renderActiveJob(job) {
+  const panel = $('activeJobPanel');
+  const cancelBtn = $('cancelActiveJobBtn');
+  if (!job) {
+    panel.innerHTML = '<span class="muted-text">Chưa có background job nào. Bấm <strong>Chạy Automation Trọn Gói</strong> để bắt đầu.</span>';
+    cancelBtn.classList.add('hidden');
+    return;
+  }
+  if (job.status === 'running' || job.status === 'queued') cancelBtn.classList.remove('hidden');
+  else cancelBtn.classList.add('hidden');
+
+  const stCls = job.status === 'done' ? 'pass' : job.status === 'failed' ? 'fail' : job.status === 'running' ? 'warn' : '';
+  const stepsHtml = (job.steps || []).map((s) => `
+    <div class="step-box ${esc(s.status)}">
+      <div class="step-box-label">${esc(s.label)}</div>
+      <div class="step-box-detail">${esc(s.detail || s.status)}</div>
+    </div>
+  `).join('');
+
+  const links = [];
+  if (job.outputs?.youtubeUrl) links.push(`<a class="btn btn-xs btn-primary" href="${esc(job.outputs.youtubeUrl)}" target="_blank" rel="noreferrer">Mở YouTube Shorts</a>`);
+  if (job.outputs?.tiktokPublishId) links.push(`<span class="state-badge ok">TikTok: ${esc(job.outputs.tiktokStatus || 'SENT')}</span>`);
+  const videoHtml = job.outputs?.webMp4
+    ? `<div class="job-video-wrap"><video class="job-video-player" controls preload="metadata" src="${esc(job.outputs.webMp4)}"></video><div style="display:flex;flex-direction:column;gap:8px;"><strong>Video local sẵn sàng</strong><span class="muted-text">${esc(job.outputs.webMp4)}</span><div style="display:flex;gap:8px;flex-wrap:wrap;">${links.join('')}</div></div></div>`
+    : (links.length ? `<div style="display:flex;gap:8px;margin-top:8px;">${links.join('')}</div>` : '');
+
+  const logsText = (job.logs || []).slice(-80).join('\n') || 'Đang chờ log...';
+  panel.innerHTML = `
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;">
+      <div><strong>${esc(job.id)}</strong> • Tập <code>${esc(job.episodeId)}</code> <span class="state-badge ${stCls}">${esc(job.status)}</span></div>
+      <span class="muted-text">${esc((job.updatedAt || '').replace('T', ' ').slice(0, 19))}</span>
+    </div>
+    ${job.error ? `<div class="abbr-alert" style="margin-top:8px;">${esc(job.error)}</div>` : ''}
+    <div class="stepper">${stepsHtml}</div>
+    ${videoHtml}
+    <pre class="log-box" style="margin-top:10px;">${esc(logsText)}</pre>
+  `;
+}
+
+function attachJobStream(jobId) {
+  closeJobStream();
+  const es = new EventSource(`/api/jobs/${encodeURIComponent(jobId)}/stream`);
+  state.jobEventSource = es;
+  es.onmessage = (ev) => {
+    try {
+      const msg = JSON.parse(ev.data);
+      if (msg.job) {
+        const idx = state.jobs.findIndex((j) => j.id === msg.job.id);
+        if (idx >= 0) state.jobs[idx] = msg.job;
+        else state.jobs.unshift(msg.job);
+        if (state.activeJobId === msg.job.id) renderActiveJob(msg.job);
+        if (['done', 'failed', 'cancelled'].includes(msg.job.status)) {
+          closeJobStream();
+          loadLocalOutputs();
+        }
+      }
+    } catch {}
+  };
+  es.onerror = () => { closeJobStream(); };
+}
+
+async function loadJobs() {
+  try {
+    const res = await api('/api/jobs');
+    state.jobs = res.jobs || [];
+    if (!state.activeJobId && state.jobs.length) state.activeJobId = state.jobs[0].id;
+    const active = state.jobs.find((j) => j.id === state.activeJobId) || null;
+    renderActiveJob(active);
+    if (active && (active.status === 'running' || active.status === 'queued')) {
+      attachJobStream(active.id);
+    }
+    $('jobsHistoryList').innerHTML = state.jobs.slice(0, 8).map((j) => {
+      const cls = j.status === 'done' ? 'ok' : j.status === 'failed' ? 'fail' : 'warn';
+      return `<div class="job-row ${j.id === state.activeJobId ? 'active' : ''}" data-job="${esc(j.id)}">
+        <span><strong>${esc(j.episodeId)}</strong> • <code>${esc(j.id)}</code></span>
+        <span><span class="state-badge ${cls}">${esc(j.status)}</span> <span class="muted-text">${esc((j.createdAt || '').replace('T', ' ').slice(0, 16))}</span></span>
+      </div>`;
+    }).join('');
+    $('jobsHistoryList').querySelectorAll('.job-row').forEach((row) => {
+      row.addEventListener('click', () => {
+        state.activeJobId = row.dataset.job;
+        const j = state.jobs.find((x) => x.id === state.activeJobId);
+        renderActiveJob(j);
+        if (j && (j.status === 'running' || j.status === 'queued')) attachJobStream(j.id);
+        else closeJobStream();
+      });
+    });
+  } catch {}
+}
+
+async function loadLocalOutputs() {
+  if (!state.episodeId) return;
+  try {
+    const res = await api(`/api/outputs/${encodeURIComponent(state.episodeId)}`);
+    const files = res.files || [];
+    if (!files.length) {
+      $('localOutputsArea').innerHTML = '<span class="muted-text">Chưa có video local cho tập này. Chạy <strong>Chỉ Render Ngầm</strong> để tải MP4 về máy.</span>';
+      return;
+    }
+    $('localOutputsArea').innerHTML = `<div class="drive-file-list">${files.map((f) => {
+      const mb = (f.size / (1024 * 1024)).toFixed(1);
+      return `<div class="drive-file-row"><span>${ICONS.file} <a href="${esc(f.url)}" target="_blank" style="color:var(--cyan);text-decoration:none;">${esc(f.name)}</a></span><span class="muted-text">${mb} MB • Local</span></div>`;
+    }).join('')}</div>`;
+  } catch {}
+}
+
+async function startAutomationJob(overrides = {}) {
+  if (!state.episodeId) return toast('Chọn 1 tập trước khi chạy!', 'err');
+  if (state.dirty) await saveCurrentEpisode();
+  const payload = {
+    episodeId: state.episodeId,
+    renderColab: $('autoRenderColabChk').checked,
+    gpu: $('autoGpuSelect').value,
+    voice: $('voiceSelect').value,
+    speed: Number($('speedSelect').value),
+    fps: 30,
+    workers: 4,
+    backupDrive: $('autoBackupDriveChk').checked,
+    uploadYouTube: $('autoUploadYtChk').checked,
+    youtubePrivacy: $('autoYtPrivacySelect').value,
+    youtubePublishAt: $('autoYtScheduleInput').value ? new Date($('autoYtScheduleInput').value).toISOString() : '',
+    uploadTikTok: $('autoUploadTtChk').checked,
+    tiktokMode: $('autoTtModeSelect').value,
+    title: $('autoTitleInput').value.trim(),
+    description: $('autoDescInput').value.trim(),
+    ...overrides,
+  };
+  try {
+    const res = await api('/api/jobs/start', { method: 'POST', body: JSON.stringify(payload) });
+    state.activeJobId = res.job.id;
+    toast(`Đã tạo background job ${res.job.id}!`, 'ok');
+    await loadJobs();
+    attachJobStream(res.job.id);
+  } catch (err) {
+    toast(err.message, 'err');
+  }
+}
+
 // ---------- Tab 4: Pipeline Health & Self-Test ----------
 async function loadPipelineHealth() {
   try {
@@ -1063,27 +1258,113 @@ function wireEvents() {
   $('runSelfTestBtn').addEventListener('click', runPipelineSelfTests);
   $('quickTestGeminiBtn').addEventListener('click', () => testGeminiConnection());
 
-  // Settings Modal
+  // Automation Center actions
+  $('openAutoSettingsBtn').addEventListener('click', () => { openModal('settingsModal'); switchSettingsSubtab('colab'); });
+  $('startFullAutoBtn').addEventListener('click', () => startAutomationJob());
+  $('startRenderOnlyBtn').addEventListener('click', () => startAutomationJob({ renderColab: true, uploadYouTube: false, uploadTikTok: false }));
+  $('startPublishOnlyBtn').addEventListener('click', () => startAutomationJob({ renderColab: false }));
+  $('refreshJobsBtn').addEventListener('click', loadJobs);
+  $('checkLocalOutputsBtn').addEventListener('click', loadLocalOutputs);
+  $('cancelActiveJobBtn').addEventListener('click', async () => {
+    if (!state.activeJobId) return;
+    await api(`/api/jobs/${encodeURIComponent(state.activeJobId)}/cancel`, { method: 'POST' });
+    toast('Đã gửi yêu cầu huỷ job & tắt Colab VM.', 'ok');
+    loadJobs();
+  });
+
+  // Settings Modal + 4 subtabs
+  const switchSettingsSubtab = (name) => {
+    document.querySelectorAll('.subtab').forEach((b) => {
+      const act = b.dataset.subtab === name;
+      b.classList.toggle('active', act);
+      b.setAttribute('aria-selected', String(act));
+    });
+    document.querySelectorAll('.subtab-panel').forEach((p) => p.classList.toggle('active', p.id === `subtab-${name}`));
+    if ($('clearGeminiKeyBtn')) $('clearGeminiKeyBtn').classList.toggle('hidden', name !== 'ai');
+  };
+  document.querySelectorAll('.subtab').forEach((b) => {
+    b.addEventListener('click', () => switchSettingsSubtab(b.dataset.subtab));
+  });
+
   $('openSettingsBtn').addEventListener('click', () => openModal('settingsModal'));
   $('closeSettingsBtn').addEventListener('click', () => closeModal('settingsModal'));
   $('testGeminiModalBtn').addEventListener('click', () => testGeminiConnection($('geminiKeyInput').value));
+  $('copyColabCmdBtn').addEventListener('click', async () => {
+    await navigator.clipboard.writeText($('colabAuthCmdInput').value);
+    toast('Đã copy lệnh: .venv/bin/colab auth', 'ok');
+  });
+  $('checkColabAuthBtn').addEventListener('click', async () => {
+    try {
+      const res = await api('/api/colab/auth-status', { method: 'POST' });
+      const card = $('colabCliStatusCard');
+      card.className = `conn-card ${res.authenticated ? 'on' : ''}`;
+      card.innerHTML = res.authenticated
+        ? `<strong>Colab CLI: ĐÃ ĐĂNG NHẬP</strong><br/>${esc(res.message)}`
+        : `<strong>Colab CLI: Chưa đăng nhập</strong><br/>${esc(res.message)}`;
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  $('copyYtUriBtn').addEventListener('click', async () => {
+    await navigator.clipboard.writeText($('ytRedirectUriInput').value);
+    toast('Đã copy YouTube Redirect URI', 'ok');
+  });
+  $('copyTtUriBtn').addEventListener('click', async () => {
+    await navigator.clipboard.writeText($('ttRedirectUriInput').value);
+    toast('Đã copy TikTok Redirect URI', 'ok');
+  });
+  const saveAllSettings = async () => {
+    await api('/api/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        geminiApiKey: $('geminiKeyInput').value,
+        geminiModel: $('geminiModelSelect').value,
+        defaultVoice: $('settingsVoiceSelect').value,
+        defaultSpeed: Number($('settingsSpeedSelect').value),
+        ghToken: $('ghTokenInput').value,
+        hfToken: $('hfTokenInput').value,
+        youtubeClientId: $('ytClientIdInput').value,
+        youtubeClientSecret: $('ytClientSecretInput').value,
+        tiktokClientKey: $('ttClientKeyInput').value,
+        tiktokClientSecret: $('ttClientSecretInput').value,
+      }),
+    });
+    ['geminiKeyInput', 'ghTokenInput', 'hfTokenInput', 'ytClientSecretInput', 'ttClientSecretInput'].forEach((id) => { $(id).value = ''; });
+    await refreshStatus();
+  };
   $('saveSettingsBtn').addEventListener('click', async () => {
     try {
-      await api('/api/settings', {
-        method: 'POST',
-        body: JSON.stringify({
-          geminiApiKey: $('geminiKeyInput').value,
-          geminiModel: $('geminiModelSelect').value,
-          defaultVoice: $('settingsVoiceSelect').value,
-          defaultSpeed: Number($('settingsSpeedSelect').value),
-        }),
-      });
-      $('geminiKeyInput').value = '';
+      await saveAllSettings();
       closeModal('settingsModal');
-      await refreshStatus();
-      toast('Đã lưu cài đặt AI và mặc định!', 'ok');
+      toast('Đã lưu cài đặt AI & Automation!', 'ok');
     } catch (err) {
       toast(err.message, 'err');
+    }
+  });
+  $('connectYtBtn').addEventListener('click', async () => {
+    try {
+      await saveAllSettings();
+      window.open('/api/oauth/youtube/start', '_blank', 'width=560,height=680');
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  $('disconnectYtBtn').addEventListener('click', async () => {
+    await api('/api/settings', { method: 'POST', body: JSON.stringify({ clearYouTube: true }) });
+    await refreshStatus();
+    toast('Đã ngắt kết nối YouTube.', 'ok');
+  });
+  $('connectTtBtn').addEventListener('click', async () => {
+    try {
+      await saveAllSettings();
+      window.open('/api/oauth/tiktok/start', '_blank', 'width=560,height=680');
+    } catch (err) { toast(err.message, 'err'); }
+  });
+  $('disconnectTtBtn').addEventListener('click', async () => {
+    await api('/api/settings', { method: 'POST', body: JSON.stringify({ clearTikTok: true }) });
+    await refreshStatus();
+    toast('Đã ngắt kết nối TikTok.', 'ok');
+  });
+  window.addEventListener('message', (ev) => {
+    if (ev.data?.type === 'oauth-done') {
+      toast(`Đã kết nối ${ev.data.provider === 'youtube' ? 'YouTube Shorts' : 'TikTok'} thành công!`, 'ok');
+      refreshStatus();
     }
   });
   $('clearGeminiKeyBtn').addEventListener('click', async () => {

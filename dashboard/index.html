@@ -72,7 +72,7 @@
     </button>
     <button class="tab" role="tab" id="tab-btn-publish" aria-selected="false" aria-controls="panel-publish" data-tab="publish" type="button">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
-      <span>Xuất Bản &amp; Colab Render</span>
+      <span>Xuất Bản &amp; Automation</span>
     </button>
     <button class="tab" role="tab" id="tab-btn-pipeline" aria-selected="false" aria-controls="panel-pipeline" data-tab="pipeline" type="button">
       <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
@@ -189,7 +189,7 @@
       </div>
     </section>
 
-    <!-- TAB 3: PUBLISH & COLAB RENDER -->
+    <!-- TAB 3: PUBLISH & BACKGROUND AUTOMATION CENTER -->
     <section class="tab-panel" role="tabpanel" id="panel-publish" aria-labelledby="tab-btn-publish">
       <div class="publish-grid">
         <div class="card">
@@ -198,48 +198,124 @@
             <button class="btn btn-xs btn-outline" id="jumpPipelineTestBtn" type="button">Mở Self-Test Lab</button>
           </div>
           <ul class="qa-list" id="qaChecklist"></ul>
+
+          <div class="manual-fallback-bar">
+            <span class="muted-text">Fallback thủ công:</span>
+            <button class="btn btn-xs btn-outline" id="publishGitBtn" type="button">Chỉ Push GitHub</button>
+            <a class="btn btn-xs btn-outline" id="openColabLink" href="#" target="_blank" rel="noreferrer">Mở Colab Web</a>
+            <a class="btn btn-xs btn-outline" id="openDriveLink" href="#" target="_blank" rel="noreferrer">Mở Drive</a>
+          </div>
+          <label class="checkbox-row" style="margin-bottom:6px;">
+            <input type="checkbox" id="updateColabDefaultsChk" checked />
+            <span>Tự cập nhật <code>EPISODE_ID</code>, <code>VOICE_PRESET</code> &amp; <code>SPEECH_SPEED</code> trong notebook</span>
+          </label>
+          <input type="text" id="commitMsgInput" class="input" style="width:100%;" placeholder="content(2026-12-26): update episode via Studio" aria-label="Commit message" />
+          <pre class="log-box hidden" id="publishLogBox"></pre>
         </div>
 
         <div class="card">
-          <h2>Xuất Bản Lên GitHub &amp; Render Colab Pro</h2>
-          <p class="muted-text">Tự cập nhật mặc định trong <code>colab/render_colab.ipynb</code>, commit &amp; push episode + ảnh báo lên <code>origin/main</code> để mở Colab bấm <strong>Run All</strong>.</p>
+          <div class="card-head-row">
+            <h2>Automation &amp; Auto-Publish (Chạy Ngầm)</h2>
+            <button class="btn btn-xs btn-ghost" id="openAutoSettingsBtn" type="button">Cấu hình OAuth / CLI</button>
+          </div>
 
-          <label class="checkbox-row">
-            <input type="checkbox" id="updateColabDefaultsChk" checked />
-            <span>Tự cập nhật <code>EPISODE_ID</code>, <code>VOICE_PRESET</code> &amp; <code>SPEECH_SPEED</code> trong Colab notebook trước khi push</span>
-          </label>
+          <div class="toggle-grid">
+            <label class="toggle-card">
+              <input type="checkbox" id="autoRenderColabChk" checked />
+              <div>
+                <strong>Render GPU ngầm (Colab CLI)</strong>
+                <small class="muted-text">Tự mở VM → Render → Tải MP4 → Tắt GPU</small>
+              </div>
+              <select id="autoGpuSelect" class="input compact-select" aria-label="Chọn GPU Colab">
+                <option value="L4" selected>L4</option>
+                <option value="T4">T4</option>
+                <option value="A100">A100</option>
+              </select>
+            </label>
 
-          <label class="field">
-            <span>Commit message</span>
-            <input type="text" id="commitMsgInput" class="input" placeholder="content(2026-12-26): update episode via Studio" />
+            <label class="toggle-card">
+              <input type="checkbox" id="autoBackupDriveChk" checked />
+              <div>
+                <strong>Sao lưu lên Google Drive</strong>
+                <small class="muted-text">Tự upload MP4 + contact_sheet.jpg qua gdrive CLI</small>
+              </div>
+            </label>
+
+            <label class="toggle-card">
+              <input type="checkbox" id="autoUploadYtChk" />
+              <div>
+                <strong>Tự đăng YouTube Shorts</strong>
+                <small class="muted-text" id="ytConnInline">Chưa kết nối OAuth</small>
+              </div>
+              <select id="autoYtPrivacySelect" class="input compact-select" aria-label="Chế độ riêng tư YouTube">
+                <option value="private" selected>Private</option>
+                <option value="unlisted">Unlisted</option>
+                <option value="public">Public</option>
+              </select>
+            </label>
+
+            <label class="toggle-card">
+              <input type="checkbox" id="autoUploadTtChk" />
+              <div>
+                <strong>Tự đẩy lên TikTok</strong>
+                <small class="muted-text" id="ttConnInline">Chưa kết nối OAuth</small>
+              </div>
+              <select id="autoTtModeSelect" class="input compact-select" aria-label="Chế độ đăng TikTok">
+                <option value="inbox" selected>Inbox/Draft</option>
+                <option value="direct">Direct Post</option>
+              </select>
+            </label>
+          </div>
+
+          <div class="two-col" style="margin-top:10px;">
+            <label class="field" style="margin-bottom:8px;">
+              <span>Tiêu đề video (Shorts / TikTok)</span>
+              <input type="text" id="autoTitleInput" class="input" placeholder="TRÀ ĐÁ KINH TẾ 26/12 #Shorts" />
+            </label>
+            <label class="field" style="margin-bottom:8px;">
+              <span>Hẹn giờ đăng YouTube (tuỳ chọn)</span>
+              <input type="datetime-local" id="autoYtScheduleInput" class="input" />
+            </label>
+          </div>
+
+          <label class="field" style="margin-bottom:10px;">
+            <span>Mô tả &amp; Hashtags</span>
+            <textarea id="autoDescInput" class="input" rows="2" placeholder="Bản tin sâu kinh tế Việt Nam sáng nay. Thông tin tham khảo, không phải lời khuyên đầu tư. #kinhtevietnam #vnindex #shorts"></textarea>
           </label>
 
           <div class="btn-row">
-            <button class="btn btn-primary" id="publishGitBtn" type="button">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="12" y1="19" x2="12" y2="5"/><polyline points="5 12 12 5 19 12"/></svg>
-              <span>Commit &amp; Push lên GitHub</span>
-            </button>
-            <a class="btn btn-gold" id="openColabLink" href="#" target="_blank" rel="noreferrer">
+            <button class="btn btn-primary" id="startFullAutoBtn" type="button">
               <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
-              <span>Mở Google Colab Pro</span>
-            </a>
-            <a class="btn btn-outline" id="openDriveLink" href="#" target="_blank" rel="noreferrer">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
-              <span>Mở thư mục Drive</span>
-            </a>
+              <span>Chạy Automation Trọn Gói</span>
+            </button>
+            <button class="btn btn-cyan" id="startRenderOnlyBtn" type="button">Chỉ Render Ngầm</button>
+            <button class="btn btn-emerald" id="startPublishOnlyBtn" type="button">Chỉ Đăng Video Đã Có</button>
           </div>
-          <pre class="log-box hidden" id="publishLogBox"></pre>
         </div>
 
         <div class="card full-span">
           <div class="card-head-row">
-            <h2>Kiểm tra file thành phẩm trên Google Drive</h2>
-            <button class="btn btn-cyan" id="checkDriveBtn" type="button">
-              <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
-              <span>Kiểm tra output tập hiện tại</span>
-            </button>
+            <h2>Background Jobs &amp; Live Log Monitor</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-xs btn-outline" id="refreshJobsBtn" type="button">Làm mới Jobs</button>
+              <button class="btn btn-xs btn-danger hidden" id="cancelActiveJobBtn" type="button">Huỷ Job đang chạy</button>
+            </div>
           </div>
-          <div id="driveFilesArea" class="muted-text">Bấm nút kiểm tra để xem <code>contact_sheet.jpg</code> và <code>final_*.mp4</code> đã lên Google Drive chưa.</div>
+
+          <div id="activeJobPanel" class="muted-text">Chưa có background job nào. Bấm <strong>Chạy Automation Trọn Gói</strong> để bắt đầu.</div>
+          <div id="jobsHistoryList" class="jobs-history"></div>
+        </div>
+
+        <div class="card full-span">
+          <div class="card-head-row">
+            <h2>Video Output (Local &amp; Google Drive)</h2>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button class="btn btn-xs btn-outline" id="checkLocalOutputsBtn" type="button">Quét file Local</button>
+              <button class="btn btn-xs btn-cyan" id="checkDriveBtn" type="button">Kiểm tra trên Google Drive</button>
+            </div>
+          </div>
+          <div id="localOutputsArea" class="muted-text" style="margin-bottom:10px;"></div>
+          <div id="driveFilesArea" class="muted-text">Bấm <strong>Kiểm tra trên Google Drive</strong> để xem file đã đồng bộ trên cloud.</div>
         </div>
       </div>
     </section>
@@ -249,7 +325,7 @@
       <div class="card pipeline-hero">
         <div>
           <h2>Trung tâm kiểm tra Pipeline &amp; Self-Test</h2>
-          <p class="muted-text">Quét nhanh môi trường (Node, Python, FFmpeg, Git, Drive Quota, Colab Defaults, AI Connectors) và chạy 6 bài test tự động trên tập đang mở.</p>
+          <p class="muted-text">Quét nhanh môi trường (Node, Python, FFmpeg, Git, Drive Quota, Colab CLI, YouTube/TikTok OAuth) và chạy 7 bài test tự động trên tập đang mở.</p>
         </div>
         <div class="btn-row" style="margin-top:0;">
           <button class="btn btn-outline" id="refreshHealthBtn" type="button">
@@ -296,44 +372,121 @@
     </div>
   </div>
 
-  <!-- AI SETTINGS MODAL -->
+  <!-- AI & AUTOMATION SETTINGS MODAL -->
   <div class="modal-backdrop hidden" id="settingsModal" role="dialog" aria-modal="true" aria-labelledby="settingsModalTitle">
-    <div class="modal">
+    <div class="modal modal-wide">
       <div class="modal-head">
-        <h3 id="settingsModalTitle">Cài đặt AI &amp; Mặc định Studio</h3>
+        <h3 id="settingsModalTitle">Cài đặt AI &amp; Automation</h3>
         <button class="btn btn-ghost btn-icon-only" id="closeSettingsBtn" type="button" aria-label="Đóng hộp thoại">
           <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
         </button>
       </div>
+      <div class="modal-subtabs" role="tablist" aria-label="Mục cài đặt">
+        <button class="subtab active" data-subtab="ai" type="button" role="tab" aria-selected="true">AI Biên Tập</button>
+        <button class="subtab" data-subtab="colab" type="button" role="tab" aria-selected="false">Colab CLI GPU</button>
+        <button class="subtab" data-subtab="youtube" type="button" role="tab" aria-selected="false">YouTube OAuth</button>
+        <button class="subtab" data-subtab="tiktok" type="button" role="tab" aria-selected="false">TikTok OAuth</button>
+      </div>
       <div class="modal-body">
-        <div class="conn-card" id="antigravityConnStatus"></div>
-
-        <label class="field">
-          <span>Gemini API Key <small class="muted-text">(lưu cục bộ tại <code>.env.studio.json</code>, gitignored)</small></span>
-          <input type="password" id="geminiKeyInput" class="input" placeholder="AIzaSy... (bỏ trống để giữ key cũ)" autocomplete="off" />
-          <small class="muted-text" id="geminiKeyHint"></small>
-        </label>
-
-        <div class="inline-row-between">
-          <label class="field" style="flex:1;margin-bottom:0;">
-            <span>Gemini Model</span>
-            <select id="geminiModelSelect" class="input">
-              <option value="gemini-2.5-flash">gemini-2.5-flash (nhanh, tiết kiệm)</option>
-              <option value="gemini-2.5-pro">gemini-2.5-pro (viết sâu hơn)</option>
-            </select>
+        <!-- SUBTAB: AI -->
+        <div class="subtab-panel active" id="subtab-ai">
+          <div class="conn-card" id="antigravityConnStatus"></div>
+          <label class="field">
+            <span>Gemini API Key <small class="muted-text">(lưu cục bộ tại <code>.env.studio.json</code>, gitignored)</small></span>
+            <input type="password" id="geminiKeyInput" class="input" placeholder="AIzaSy... (bỏ trống để giữ key cũ)" autocomplete="off" />
+            <small class="muted-text" id="geminiKeyHint"></small>
           </label>
-          <button class="btn btn-cyan" id="testGeminiModalBtn" type="button" style="align-self:flex-end;">Test kết nối</button>
+          <div class="inline-row-between">
+            <label class="field" style="flex:1;margin-bottom:0;">
+              <span>Gemini Model</span>
+              <select id="geminiModelSelect" class="input">
+                <option value="gemini-2.5-flash">gemini-2.5-flash (nhanh, tiết kiệm)</option>
+                <option value="gemini-2.5-pro">gemini-2.5-pro (viết sâu hơn)</option>
+              </select>
+            </label>
+            <button class="btn btn-cyan" id="testGeminiModalBtn" type="button" style="align-self:flex-end;">Test kết nối</button>
+          </div>
+          <div class="two-col" style="margin-top:12px;">
+            <label class="field">
+              <span>Giọng đọc mặc định</span>
+              <select id="settingsVoiceSelect" class="input"></select>
+            </label>
+            <label class="field">
+              <span>Tốc độ mặc định</span>
+              <select id="settingsSpeedSelect" class="input"></select>
+            </label>
+          </div>
         </div>
 
-        <div class="two-col" style="margin-top:12px;">
-          <label class="field">
-            <span>Giọng đọc mặc định</span>
-            <select id="settingsVoiceSelect" class="input"></select>
+        <!-- SUBTAB: COLAB CLI -->
+        <div class="subtab-panel" id="subtab-colab">
+          <div class="conn-card" id="colabCliStatusCard">Đang chờ kiểm tra...</div>
+          <div class="inline-fetch" style="margin-bottom:12px;">
+            <input type="text" class="input" value=".venv/bin/colab auth" readonly id="colabAuthCmdInput" aria-label="Lệnh đăng nhập Colab CLI" />
+            <button class="btn btn-outline" id="copyColabCmdBtn" type="button">Copy</button>
+            <button class="btn btn-cyan" id="checkColabAuthBtn" type="button">Kiểm tra</button>
+          </div>
+          <p class="muted-text">Chạy lệnh <code>.venv/bin/colab auth</code> đúng 1 lần trong Terminal trên Mac để liên kết 200 compute units Colab Pro.</p>
+          <label class="field" style="margin-top:10px;">
+            <span>GitHub Token (<code>GH_TOKEN</code> — tuỳ chọn nếu <code>gh auth</code> chưa login)</span>
+            <input type="password" id="ghTokenInput" class="input" placeholder="github_pat_... (bỏ trống để giữ cũ)" autocomplete="off" />
+            <small class="muted-text" id="ghTokenHint"></small>
           </label>
           <label class="field">
-            <span>Tốc độ mặc định</span>
-            <select id="settingsSpeedSelect" class="input"></select>
+            <span>Hugging Face Token (<code>HF_TOKEN</code> — cho FLUX.1-schnell fallback)</span>
+            <input type="password" id="hfTokenInput" class="input" placeholder="hf_... (bỏ trống để giữ cũ)" autocomplete="off" />
+            <small class="muted-text" id="hfTokenHint"></small>
           </label>
+        </div>
+
+        <!-- SUBTAB: YOUTUBE OAUTH -->
+        <div class="subtab-panel" id="subtab-youtube">
+          <div class="conn-card" id="ytConnStatusCard"></div>
+          <p class="muted-text" style="margin-top:0;">1. Tạo OAuth 2.0 Client (Web App) trên Google Cloud Console &amp; bật <strong>YouTube Data API v3</strong>.<br/>2. Thêm Redirect URI dưới đây vào Authorised Redirect URIs.</p>
+          <div class="inline-fetch" style="margin-bottom:10px;">
+            <input type="text" class="input" id="ytRedirectUriInput" readonly aria-label="YouTube Redirect URI" />
+            <button class="btn btn-outline" id="copyYtUriBtn" type="button">Copy URI</button>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>YouTube Client ID</span>
+              <input type="text" id="ytClientIdInput" class="input" placeholder="xxxx.apps.googleusercontent.com" />
+            </label>
+            <label class="field">
+              <span>YouTube Client Secret</span>
+              <input type="password" id="ytClientSecretInput" class="input" placeholder="GOCSPX-..." autocomplete="off" />
+              <small class="muted-text" id="ytSecretHint"></small>
+            </label>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-primary" id="connectYtBtn" type="button">Kết nối tài khoản YouTube</button>
+            <button class="btn btn-danger" id="disconnectYtBtn" type="button">Ngắt kết nối</button>
+          </div>
+        </div>
+
+        <!-- SUBTAB: TIKTOK OAUTH -->
+        <div class="subtab-panel" id="subtab-tiktok">
+          <div class="conn-card" id="ttConnStatusCard"></div>
+          <p class="muted-text" style="margin-top:0;">Tạo app trên <strong>TikTok for Developers</strong> → bật <strong>Content Posting API</strong> (<code>video.upload</code>, <code>video.publish</code>). Mặc định chế độ <strong>Inbox / Draft</strong> không cần chờ Audit; muốn Direct Post Public cần hoàn tất Client Audit của TikTok.</p>
+          <div class="inline-fetch" style="margin-bottom:10px;">
+            <input type="text" class="input" id="ttRedirectUriInput" readonly aria-label="TikTok Redirect URI" />
+            <button class="btn btn-outline" id="copyTtUriBtn" type="button">Copy URI</button>
+          </div>
+          <div class="two-col">
+            <label class="field">
+              <span>TikTok Client Key</span>
+              <input type="text" id="ttClientKeyInput" class="input" placeholder="aw..." />
+            </label>
+            <label class="field">
+              <span>TikTok Client Secret</span>
+              <input type="password" id="ttClientSecretInput" class="input" placeholder="..." autocomplete="off" />
+              <small class="muted-text" id="ttSecretHint"></small>
+            </label>
+          </div>
+          <div class="btn-row" style="margin-top:6px;">
+            <button class="btn btn-primary" id="connectTtBtn" type="button">Kết nối tài khoản TikTok</button>
+            <button class="btn btn-danger" id="disconnectTtBtn" type="button">Ngắt kết nối</button>
+          </div>
         </div>
       </div>
       <div class="modal-foot">

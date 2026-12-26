@@ -15,6 +15,7 @@ content/_art/
 *.mp3
 *.mp4
 *.mov
+.venv/
 .env
 .env.*
 .env.studio.json
