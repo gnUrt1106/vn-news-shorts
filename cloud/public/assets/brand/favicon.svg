@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="Trà Đá Studio">
+  <rect width="64" height="64" rx="14" fill="#020305"/>
+  <rect x="1.5" y="1.5" width="61" height="61" rx="12.5" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="1.5"/>
+  <!-- 9:16 viewfinder brackets -->
+  <g fill="none" stroke="#FFFFFF" stroke-width="2.4" stroke-linecap="square">
+    <path d="M16 17V10H23"/>
+    <path d="M41 10H48V17"/>
+    <path d="M48 47V54H41"/>
+    <path d="M23 54H16V47"/>
+  </g>
+  <!-- Faceted trà đá glass -->
+  <path d="M22.5 22H41.5L38.3 46.5H25.7Z" fill="none" stroke="#FFFFFF" stroke-width="2.3" stroke-linejoin="round"/>
+  <!-- Tea waterline -->
+  <line x1="23.9" y1="31.5" x2="40.1" y2="31.5" stroke="#FF3C64" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- Floating ice cube -->
+  <rect x="27.2" y="26.2" width="7.8" height="7.8" rx="1.4" transform="rotate(-18 31.1 30.1)" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="1.6"/>
+  <!-- ON-AIR crimson dot -->
+  <circle cx="43.5" cy="17.5" r="3.8" fill="#FF3C64"/>
+</svg>

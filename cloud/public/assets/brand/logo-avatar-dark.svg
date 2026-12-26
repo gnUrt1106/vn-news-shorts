@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Trà Đá Studio Avatar Dark">
+  <rect width="512" height="512" fill="#020305"/>
+  <!-- Architectural radial vortex hairlines -->
+  <g fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="1.5">
+    <circle cx="256" cy="240" r="176"/>
+    <circle cx="256" cy="240" r="218" stroke-dasharray="14 18"/>
+    <path d="M40 240H86M426 240H472" stroke="rgba(255,60,100,0.45)"/>
+  </g>
+  <!-- Emblem scaled cleanly -->
+  <g transform="translate(156 106) scale(5)">
+    <g fill="none" stroke="#FFFFFF" stroke-width="1.65" stroke-linecap="square">
+      <path d="M7 10V4.5H12.5"/>
+      <path d="M27.5 4.5H33V10"/>
+      <path d="M33 30V35.5H27.5"/>
+      <path d="M12.5 35.5H7V30"/>
+    </g>
+    <path d="M12.5 13.5H27.5L25 30.5H15Z" fill="rgba(255,255,255,0.05)" stroke="#FFFFFF" stroke-width="1.6" stroke-linejoin="round"/>
+    <line x1="13.5" y1="20.2" x2="26.5" y2="20.2" stroke="#FF3C64" stroke-width="1.45" stroke-linecap="round"/>
+    <rect x="16.2" y="16.4" width="5.4" height="5.4" rx="1" transform="rotate(-18 18.9 19.1)" fill="rgba(255,255,255,0.16)" stroke="#FFFFFF" stroke-width="1.25"/>
+    <circle cx="29.4" cy="10.2" r="2.7" fill="#FF3C64"/>
+  </g>
+  <line x1="176" y1="352" x2="336" y2="352" stroke="rgba(255,255,255,0.18)" stroke-width="1.5"/>
+  <text x="256" y="396" text-anchor="middle" fill="#FFFFFF" font-family="Georgia, 'Times New Roman', serif" font-size="38" font-weight="600" letter-spacing="3">TRÀ ĐÁ</text>
+  <text x="256" y="426" text-anchor="middle" fill="#FF3C64" font-family="Inter, Helvetica, Arial, sans-serif" font-size="14" font-weight="700" letter-spacing="8">STUDIO • 9:16</text>
+</svg>

@@ -1,6 +1,6 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
-  "name": "trada-studio",
+  "name": "vn",
   "main": "src/index.ts",
   "compatibility_date": "2026-12-26",
   "observability": {
