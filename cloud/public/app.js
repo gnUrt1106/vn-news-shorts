@@ -6,12 +6,19 @@ import {
 } from './nzn-motion.js';
 import {
   runVipPreloader,
-  initScrollFocusReveal,
-  initObliqueOrbitShowcase,
+  initOvalScrollReveals,
+  initDirectionMarquee,
+  initHorizontalTrack,
+  initSplitConverge,
+  initCascadingGallery,
+  initFanOutShowcase,
 } from './landing-motion.js';
 
-let focusRevealCtrl = null;
-let orbitCtrl = null;
+let landingControllers = [];
+function destroyLandingControllers() {
+  for (const ctrl of landingControllers) ctrl?.destroy?.();
+  landingControllers = [];
+}
 
 const $ = (id) => document.getElementById(id);
 const esc = (s) =>
@@ -146,14 +153,7 @@ function showView(name) {
   $('viewLanding').classList.toggle('hidden', name !== 'landing');
   $('viewPending').classList.toggle('hidden', name !== 'pending');
   $('viewApp').classList.toggle('hidden', name !== 'app');
-  if (name !== 'landing' && focusRevealCtrl) {
-    focusRevealCtrl.destroy();
-    focusRevealCtrl = null;
-  }
-  if (name !== 'landing' && orbitCtrl) {
-    orbitCtrl.destroy();
-    orbitCtrl = null;
-  }
+  if (name !== 'landing') destroyLandingControllers();
 }
 
 function getActiveChannel() {
@@ -168,7 +168,7 @@ const SHOWCASE_CATALOG = [
     index: '01',
     name: 'Trà Đá Kinh Tế',
     category: 'Kinh tế & Dòng tiền',
-    motif: 'econ',
+    still: '/assets/shows/02-cafe.jpg',
     accent: '#FF3C64',
     statusType: 'active',
     statusLabel: 'Đang phát sóng',
@@ -185,7 +185,7 @@ const SHOWCASE_CATALOG = [
     index: '02',
     name: 'Có Thể Bạn Chưa Biết',
     category: 'Tri thức ngắn',
-    motif: 'facts',
+    still: '/assets/shows/08-outlook.jpg',
     accent: '#38BDF8',
     statusType: 'draft',
     statusLabel: 'Sắp ra mắt',
@@ -202,7 +202,7 @@ const SHOWCASE_CATALOG = [
     index: '03',
     name: 'Nhịp Công Nghệ',
     category: 'Công nghệ & Số',
-    motif: 'tech',
+    still: '/assets/shows/03-vnindex.jpg',
     accent: '#22C55E',
     statusType: 'draft',
     statusLabel: 'Định hướng',
@@ -219,7 +219,7 @@ const SHOWCASE_CATALOG = [
     index: '04',
     name: 'Bản Đồ Thế Giới',
     category: 'Địa lý & Thương mại',
-    motif: 'world',
+    still: '/assets/shows/06-worldmap.jpg',
     accent: '#F59E0B',
     statusType: 'draft',
     statusLabel: 'Định hướng',
@@ -236,7 +236,7 @@ const SHOWCASE_CATALOG = [
     index: '05',
     name: 'Tài Chính Đời Sống',
     category: 'Chi tiêu & Tiết kiệm',
-    motif: 'life',
+    still: '/assets/shows/04-bank.jpg',
     accent: '#C7CBD4',
     statusType: 'draft',
     statusLabel: 'Định hướng',
@@ -298,23 +298,28 @@ async function renderLanding() {
     };
   });
 
-  if (focusRevealCtrl) focusRevealCtrl.destroy();
-  focusRevealCtrl = initScrollFocusReveal($('viewLanding'));
-
-  if (orbitCtrl) orbitCtrl.destroy();
-  orbitCtrl = initObliqueOrbitShowcase({
-    sectionEl: $('showcaseOrbit'),
-    stageEl: $('orbitStage'),
-    annotationEl: $('orbitAnnotation'),
-    dotsEl: $('orbitDots'),
-    prevBtn: $('orbitPrevBtn'),
-    nextBtn: $('orbitNextBtn'),
-    angleReadoutEl: $('orbitAngleReadout'),
-    items: orbitItems,
-  });
+  destroyLandingControllers();
+  const root = $('viewLanding');
+  const ovalCtrl = initOvalScrollReveals(root);
+  landingControllers = [
+    ovalCtrl,
+    initDirectionMarquee(root),
+    initHorizontalTrack($('showcaseReel')),
+    initSplitConverge(root.querySelector('[data-otot-section]')),
+    initCascadingGallery(root.querySelector('[data-helmet-grid]'), $('stillLightbox')),
+    initFanOutShowcase({
+      sectionEl: $('showcaseOrbit'),
+      wrapEl: $('fanOutStage'),
+      annotationEl: $('orbitAnnotation'),
+      dotsEl: $('orbitDots'),
+      prevBtn: $('orbitPrevBtn'),
+      nextBtn: $('orbitNextBtn'),
+      items: orbitItems,
+    }),
+  ];
 
   runVipPreloader($('preloader'), () => {
-    if (focusRevealCtrl) focusRevealCtrl.unlockHero();
+    ovalCtrl.unlockHero();
   });
 }
 

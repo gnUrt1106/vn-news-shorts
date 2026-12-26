@@ -1,21 +1,24 @@
-// landing-motion.js — Reconstructed motion primitives for Trà Đá Studio public landing page
-// Mathematical inspiration drawn from shipped artifacts of:
-//   - https://www.vvisual.biz/ (Awwwards SOTD): exponential frame-rate-independent damping `Fp(a,b,k,dt)`
-//     and staggered scroll-entry choreography `Kc`
-//   - https://nzn.co.jp/en/: optical blur sharpness transition & hairline geometric accents
+// landing-motion.js — Trà Đá Studio Landing Motion Engine
+// Reconstructed vanilla ES module adaptations of shipped artifacts from:
+//   - https://landonorris.com/ (lando-by-OFF+BRAND.05.js, lando.css):
+//       1. e0()    [data-oval-scroll]                   — elliptical clip-path + line reveal
+//       2. marquee [data-marquee-scroll-direction-target] — scroll-direction-reactive ticker
+//       3. I_()    [data-horizontal-section]            — sticky pinned horizontal reel + inner parallax
+//       4. H_()    [data-otot-section]                  — opposing split-column convergence
+//       5. ZZ()    [data-helmet-grid]                   — 4-column staggered cascading gallery
+//       6. q8()    [data-social-callout="wrap"]         — curved fan-out card arc
+//   - Mixed with Trà Đá Studio NZN dual-theme tokens & split-shutter orbital preloader.
+// ZERO continuous scroll-blur traps: every reveal is one-shot and guaranteed sharp at bottom scroll.
 
 const prefersReducedMotion = () =>
   typeof window !== 'undefined' &&
   window.matchMedia &&
   window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Exact vvisual.biz exponential damping: lerp(cur, target, 1 - exp(-lambda * dt))
+const clamp01 = (v) => Math.max(0, Math.min(1, v));
+
 export function damp(cur, target, lambda, dtSec) {
   return cur + (target - cur) * (1 - Math.exp(-lambda * Math.min(0.08, Math.max(0.001, dtSec))));
-}
-
-function clamp01(v) {
-  return Math.max(0, Math.min(1, v));
 }
 
 function easeOutExpo(t) {
@@ -51,25 +54,21 @@ export function runVipPreloader(preloaderEl, onComplete = () => {}) {
     cancelAnimationFrame(rafId);
     preloaderEl.classList.add('is-parting');
     onComplete();
-    setTimeout(() => {
-      preloaderEl.classList.add('hidden');
-    }, 560);
+    setTimeout(() => preloaderEl.classList.add('hidden'), 520);
   };
 
   if (skipBtn) skipBtn.addEventListener('click', finish, { once: true });
   preloaderEl.addEventListener('click', finish, { once: true });
 
   const t0 = performance.now();
-  const countDur = 900;
-  const laserDur = 170;
+  const countDur = 750;
+  const laserDur = 140;
 
   const tick = (now) => {
     if (finished) return;
     const elapsed = now - t0;
     const p = clamp01(elapsed / countDur);
-    const eased = easeOutExpo(p);
-    const num = Math.round(eased * 100);
-    if (countEl) countEl.textContent = String(num).padStart(2, '0');
+    if (countEl) countEl.textContent = String(Math.round(easeOutExpo(p) * 100)).padStart(2, '0');
 
     if (elapsed >= countDur && !preloaderEl.classList.contains('is-laser')) {
       preloaderEl.classList.add('is-laser');
@@ -85,81 +84,320 @@ export function runVipPreloader(preloaderEl, onComplete = () => {}) {
   rafId = requestAnimationFrame(tick);
 }
 
-// ---------- 2. Scroll-Driven Blur-to-Sharp Focus Reveal ----------
-export function initScrollFocusReveal(rootEl) {
-  if (!rootEl) return { destroy() {} };
-  const els = [...rootEl.querySelectorAll('[data-focus-reveal]')];
-  if (!els.length) return { destroy() {} };
+// ---------- 2. One-Shot Oval Mask + Slide-Up Reveals (Zero Blur Trap) ----------
+export function initOvalScrollReveals(rootEl) {
+  if (!rootEl) return { unlockHero() {}, destroy() {} };
+
+  const ovals = [...rootEl.querySelectorAll('[data-oval-scroll]')];
+  const reveals = [...rootEl.querySelectorAll('[data-reveal]')];
+  const allTargets = [...ovals, ...reveals];
+
+  const markRevealed = (el) => {
+    if (el.classList.contains('is-revealed')) return;
+    el.classList.add('is-revealed');
+    el.style.filter = 'none';
+    el.style.opacity = '1';
+    if (el.hasAttribute('data-oval-scroll')) {
+      const lines = el.querySelectorAll('.ln-oval-line');
+      lines.forEach((line, idx) => {
+        line.style.transitionDelay = `${idx * 90}ms`;
+        line.classList.add('is-open');
+        // Clear clip-path once finished so Vietnamese diacritics/descenders are never trimmed
+        setTimeout(() => {
+          line.style.clipPath = 'none';
+        }, 900 + idx * 90);
+      });
+    }
+  };
 
   if (prefersReducedMotion()) {
-    els.forEach((el) => {
-      el.style.filter = 'none';
-      el.style.opacity = '1';
-      el.style.transform = 'none';
-      el.classList.add('is-sharp');
-    });
-    return { destroy() {} };
+    allTargets.forEach(markRevealed);
+    return { unlockHero() {}, destroy() {} };
   }
 
-  const states = els.map((el) => {
-    const isHero = el.hasAttribute('data-hero-reveal');
-    const delay = Number(el.dataset.focusDelay || 0);
-    return {
-      el,
-      isHero,
-      delay,
-      cur: isHero ? 0.08 : 0,
-      target: isHero ? 0.08 : 0,
+  let heroUnlocked = false;
+  const unlockHero = () => {
+    heroUnlocked = true;
+    allTargets.forEach((el) => {
+      if (el.hasAttribute('data-hero-reveal')) markRevealed(el);
+    });
+  };
+
+  const revealIfVisible = () => {
+    const vh = Math.max(1, window.innerHeight);
+    const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+    const atBottom = window.scrollY >= maxScroll - 120;
+
+    for (const el of allTargets) {
+      if (el.classList.contains('is-revealed')) continue;
+      if (el.hasAttribute('data-hero-reveal') && !heroUnlocked) continue;
+      if (atBottom) {
+        markRevealed(el);
+        continue;
+      }
+      const r = el.getBoundingClientRect();
+      if (r.top <= vh * 0.96) markRevealed(el);
+    }
+  };
+
+  const io = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        if (entry.target.hasAttribute('data-hero-reveal') && !heroUnlocked) continue;
+        markRevealed(entry.target);
+        io.unobserve(entry.target);
+      }
+    },
+    { threshold: 0.05, rootMargin: '0px 0px -10px 0px' }
+  );
+
+  for (const el of allTargets) {
+    if (!el.hasAttribute('data-hero-reveal')) io.observe(el);
+  }
+
+  const onScroll = () => revealIfVisible();
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll, { passive: true });
+
+  // Safety fallback: ensure visible hero/above-fold elements never stay hidden
+  const fallbackTimer = setTimeout(() => {
+    unlockHero();
+    revealIfVisible();
+  }, 2400);
+
+  return {
+    unlockHero,
+    destroy() {
+      io.disconnect();
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+      clearTimeout(fallbackTimer);
+    },
+  };
+}
+
+// ---------- 3. Scroll-Direction-Reactive Marquee ----------
+export function initDirectionMarquee(rootEl) {
+  if (!rootEl) return { destroy() {} };
+  const wraps = [...rootEl.querySelectorAll('[data-marquee-scroll-direction-target]')];
+  if (!wraps.length) return { destroy() {} };
+
+  const controllers = wraps.map((wrap) => {
+    const track = wrap.querySelector('[data-marquee-scroll-target]');
+    const source = wrap.querySelector('[data-marquee-collection-target]');
+    if (!track || !source) return () => {};
+
+    // Ensure seamless duplication (3x copies total)
+    track.querySelectorAll('[data-marquee-clone="1"]').forEach((n) => n.remove());
+    for (let i = 0; i < 2; i++) {
+      const clone = source.cloneNode(true);
+      clone.setAttribute('aria-hidden', 'true');
+      clone.setAttribute('data-marquee-clone', '1');
+      track.appendChild(clone);
+    }
+
+    if (prefersReducedMotion()) return () => {};
+
+    let offsetPx = 0;
+    let direction = -1; // -1 moves left, +1 moves right
+    let velBoost = 0;
+    let lastScrollY = window.scrollY;
+    let lastTs = performance.now();
+    let rafId = 0;
+
+    const baseSpeed = Number(wrap.dataset.marqueeSpeed || 46); // px/sec
+
+    const onScroll = () => {
+      const y = window.scrollY;
+      const dy = y - lastScrollY;
+      lastScrollY = y;
+      if (Math.abs(dy) > 1) {
+        direction = dy > 0 ? -1 : 1;
+        velBoost = Math.max(-180, Math.min(180, -dy * 1.4));
+        wrap.setAttribute('data-marquee-status', direction === -1 ? 'normal' : 'inverted');
+      }
+    };
+
+    const tick = (now) => {
+      const dt = Math.min(0.06, Math.max(0.001, (now - lastTs) * 0.001));
+      lastTs = now;
+
+      const loopW = source.offsetWidth || 1000;
+      velBoost = damp(velBoost, 0, 5.5, dt);
+      offsetPx += (direction * baseSpeed + velBoost) * dt;
+
+      if (offsetPx <= -loopW) offsetPx += loopW;
+      if (offsetPx > 0) offsetPx -= loopW;
+
+      track.style.transform = `translate3d(${offsetPx.toFixed(1)}px, 0, 0)`;
+      if (!document.hidden) rafId = requestAnimationFrame(tick);
+    };
+
+    const onVis = () => {
+      if (!document.hidden) {
+        lastTs = performance.now();
+        rafId = requestAnimationFrame(tick);
+      }
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    document.addEventListener('visibilitychange', onVis);
+    rafId = requestAnimationFrame(tick);
+
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('scroll', onScroll);
+      document.removeEventListener('visibilitychange', onVis);
     };
   });
 
-  let heroUnlocked = false;
+  return { destroy: () => controllers.forEach((fn) => fn()) };
+}
+
+// ---------- 4. Sticky Pinned Horizontal Reel (Lando I_()) ----------
+export function initHorizontalTrack(sectionEl) {
+  if (!sectionEl) return { destroy() {} };
+  const track = sectionEl.querySelector('.ln-hscroll-track');
+  const barFill = sectionEl.querySelector('#reelProgressFill');
+  const counterEl = sectionEl.querySelector('#reelCounter');
+  const cards = [...sectionEl.querySelectorAll('.ln-hcard')];
+  const imgs = [...sectionEl.querySelectorAll('.ln-hcard-img')];
+
+  if (!track || !cards.length) return { destroy() {} };
+
+  let curP = 0;
+  let maxShift = 0;
+  let activeDesktop = false;
   let lastTs = performance.now();
   let rafId = 0;
 
-  const unlockHero = () => {
-    heroUnlocked = true;
+  const measure = () => {
+    activeDesktop = window.innerWidth > 900 && !prefersReducedMotion();
+    if (!activeDesktop) {
+      sectionEl.style.height = 'auto';
+      track.style.transform = 'none';
+      imgs.forEach((img) => { img.style.transform = 'none'; });
+      return;
+    }
+    const vw = window.innerWidth;
+    const vh = window.innerHeight;
+    const padTail = 64;
+    maxShift = Math.max(0, track.scrollWidth - vw + padTail);
+    const totalHeight = Math.max(vh * 1.8, Math.min(vh * 2.8, maxShift + vh));
+    sectionEl.style.height = `${Math.round(totalHeight)}px`;
   };
 
-  const updateTargets = () => {
-    const vh = Math.max(1, window.innerHeight);
-    for (const st of states) {
-      if (st.isHero) {
-        st.target = heroUnlocked ? 1 : 0.08;
-        continue;
-      }
-      const rect = st.el.getBoundingClientRect();
-      // Start sharpening as top enters bottom 94% of viewport, fully crisp by 60% of viewport
-      const raw = (vh * 0.94 - rect.top) / (vh * 0.38);
-      st.target = clamp01(raw);
+  const updateProgressUi = (p) => {
+    if (barFill) barFill.style.transform = `scaleX(${p.toFixed(4)})`;
+    if (counterEl) {
+      const idx = Math.min(cards.length, Math.max(1, Math.round(p * (cards.length - 1)) + 1));
+      counterEl.textContent = `${String(idx).padStart(2, '0')} / ${String(cards.length).padStart(2, '0')}`;
     }
   };
 
   const tick = (now) => {
     const dt = (now - lastTs) * 0.001;
     lastTs = now;
-    updateTargets();
 
-    for (const st of states) {
-      const lam = st.isHero ? 5.8 : 7.8;
-      st.cur = damp(st.cur, st.target, lam, dt);
-      const p = st.cur;
-      const blurPx = (1 - p) * (st.isHero ? 10 : 14);
-      const yPx = (1 - p) * (st.isHero ? 26 : 42);
-      const sc = 0.972 + 0.028 * p;
-      const op = 0.08 + 0.92 * p;
+    if (activeDesktop) {
+      const rect = sectionEl.getBoundingClientRect();
+      const scrollable = Math.max(1, rect.height - window.innerHeight);
+      const targetP = clamp01(-rect.top / scrollable);
+      curP = damp(curP, targetP, 9.5, dt);
 
-      if (p > 0.985 && st.target >= 0.99) {
-        st.el.style.filter = 'none';
-        st.el.style.opacity = '1';
-        st.el.style.transform = 'translate3d(0, 0, 0) scale(1)';
-        st.el.classList.add('is-sharp');
-      } else {
-        st.el.style.filter = `blur(${blurPx.toFixed(2)}px)`;
-        st.el.style.opacity = op.toFixed(3);
-        st.el.style.transform = `translate3d(0, ${yPx.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
-        st.el.classList.toggle('is-sharp', p > 0.85);
+      const x = -curP * maxShift;
+      track.style.transform = `translate3d(${x.toFixed(1)}px, 0, 0)`;
+
+      // Inner image parallax matching Lando's ±horizontal shift
+      const vw = window.innerWidth;
+      for (let i = 0; i < cards.length; i++) {
+        const img = imgs[i];
+        if (!img) continue;
+        const cr = cards[i].getBoundingClientRect();
+        const centerDist = ((cr.left + cr.width * 0.5) - vw * 0.5) / vw;
+        const shift = Math.max(-24, Math.min(24, centerDist * 28));
+        img.style.transform = `translate3d(${shift.toFixed(1)}px, 0, 0) scale(1.08)`;
       }
+
+      updateProgressUi(curP);
+    }
+
+    if (!document.hidden) rafId = requestAnimationFrame(tick);
+  };
+
+  const onMobileScroll = () => {
+    if (activeDesktop) return;
+    const maxS = Math.max(1, track.scrollWidth - track.clientWidth);
+    updateProgressUi(clamp01(track.scrollLeft / maxS));
+  };
+
+  const onResize = () => measure();
+  const onVis = () => {
+    if (!document.hidden) {
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+
+  window.addEventListener('resize', onResize, { passive: true });
+  track.addEventListener('scroll', onMobileScroll, { passive: true });
+  document.addEventListener('visibilitychange', onVis);
+
+  // Remeasure once images finish loading
+  imgs.forEach((img) => {
+    if (!img.complete) img.addEventListener('load', measure, { once: true });
+  });
+
+  measure();
+  updateProgressUi(0);
+  rafId = requestAnimationFrame(tick);
+
+  return {
+    destroy() {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('resize', onResize);
+      track.removeEventListener('scroll', onMobileScroll);
+      document.removeEventListener('visibilitychange', onVis);
+    },
+  };
+}
+
+// ---------- 5. Split Converging Dual-Column Showcase (Lando H_()) ----------
+export function initSplitConverge(sectionEl) {
+  if (!sectionEl) return { destroy() {} };
+  const leftCol = sectionEl.querySelector('.ln-otot-col.is-left');
+  const rightCol = sectionEl.querySelector('.ln-otot-col.is-right');
+  if (!leftCol || !rightCol) return { destroy() {} };
+
+  if (prefersReducedMotion()) {
+    leftCol.style.transform = 'none';
+    rightCol.style.transform = 'none';
+    return { destroy() {} };
+  }
+
+  let curP = 0;
+  let lastTs = performance.now();
+  let rafId = 0;
+
+  const tick = (now) => {
+    const dt = (now - lastTs) * 0.001;
+    lastTs = now;
+
+    if (window.innerWidth <= 900) {
+      leftCol.style.transform = 'none';
+      rightCol.style.transform = 'none';
+    } else {
+      const vh = Math.max(1, window.innerHeight);
+      const rect = sectionEl.getBoundingClientRect();
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      const atBottom = window.scrollY >= maxScroll - 100;
+      const raw = atBottom ? 1 : (vh * 0.95 - rect.top) / (vh * 0.6);
+      const targetP = clamp01(raw);
+      curP = damp(curP, targetP, 8.5, dt);
+      const offset = (1 - curP) * 44;
+      leftCol.style.transform = `translate3d(${(-offset).toFixed(1)}px, 0, 0)`;
+      rightCol.style.transform = `translate3d(${offset.toFixed(1)}px, 0, 0)`;
     }
 
     if (!document.hidden) rafId = requestAnimationFrame(tick);
@@ -175,7 +413,6 @@ export function initScrollFocusReveal(rootEl) {
   rafId = requestAnimationFrame(tick);
 
   return {
-    unlockHero,
     destroy() {
       cancelAnimationFrame(rafId);
       document.removeEventListener('visibilitychange', onVis);
@@ -183,140 +420,181 @@ export function initScrollFocusReveal(rootEl) {
   };
 }
 
-// ---------- 3. Tilted 3D Oblique Orbital Product Showcase ----------
-function buildShowArtSvg(item) {
-  const accent = item.accent || '#FF3C64';
-  const motifs = {
-    econ: `
-      <path d="M24 198 L68 158 L108 172 L152 118 L196 132 L236 74" fill="none" stroke="${accent}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
-      <path d="M24 198 L68 158 L108 172 L152 118 L196 132 L236 74 L236 226 L24 226 Z" fill="${accent}" opacity="0.14"/>
-      <circle cx="152" cy="118" r="5" fill="#fff"/>
-      <circle cx="236" cy="74" r="6" fill="${accent}"/>
-      <line x1="24" y1="226" x2="236" y2="226" stroke="currentColor" stroke-opacity="0.24" stroke-width="1"/>
-      <rect x="44" y="182" width="16" height="44" fill="currentColor" opacity="0.16"/>
-      <rect x="84" y="168" width="16" height="58" fill="currentColor" opacity="0.16"/>
-      <rect x="124" y="144" width="16" height="82" fill="currentColor" opacity="0.22"/>
-      <rect x="164" y="114" width="16" height="112" fill="${accent}" opacity="0.45"/>
-      <rect x="204" y="92" width="16" height="134" fill="${accent}" opacity="0.72"/>
-    `,
-    facts: `
-      <circle cx="130" cy="140" r="68" fill="none" stroke="${accent}" stroke-width="1.5" stroke-dasharray="5 6"/>
-      <ellipse cx="130" cy="140" rx="86" ry="30" transform="rotate(-24 130 140)" fill="none" stroke="currentColor" stroke-opacity="0.38" stroke-width="1.2"/>
-      <ellipse cx="130" cy="140" rx="86" ry="30" transform="rotate(34 130 140)" fill="none" stroke="${accent}" stroke-opacity="0.65" stroke-width="1.2"/>
-      <circle cx="130" cy="140" r="18" fill="${accent}" opacity="0.9"/>
-      <circle cx="76" cy="110" r="6" fill="#fff"/>
-      <circle cx="188" cy="166" r="5" fill="${accent}"/>
-      <circle cx="130" cy="72" r="4" fill="#fff"/>
-    `,
-    tech: `
-      <rect x="64" y="76" width="132" height="132" rx="8" fill="none" stroke="${accent}" stroke-width="2"/>
-      <rect x="92" y="104" width="76" height="76" fill="${accent}" opacity="0.18" stroke="currentColor" stroke-opacity="0.4"/>
-      <circle cx="130" cy="142" r="16" fill="${accent}"/>
-      <g stroke="currentColor" stroke-opacity="0.38" stroke-width="2">
-        <line x1="88" y1="54" x2="88" y2="76"/><line x1="130" y1="54" x2="130" y2="76"/><line x1="172" y1="54" x2="172" y2="76"/>
-        <line x1="88" y1="208" x2="88" y2="230"/><line x1="130" y1="208" x2="130" y2="230"/><line x1="172" y1="208" x2="172" y2="230"/>
-        <line x1="42" y1="104" x2="64" y2="104"/><line x1="42" y1="142" x2="64" y2="142"/><line x1="42" y1="180" x2="64" y2="180"/>
-        <line x1="196" y1="104" x2="218" y2="104"/><line x1="196" y1="142" x2="218" y2="142"/><line x1="196" y1="180" x2="218" y2="180"/>
-      </g>
-    `,
-    world: `
-      <circle cx="130" cy="142" r="76" fill="none" stroke="currentColor" stroke-opacity="0.32" stroke-width="1.3"/>
-      <ellipse cx="130" cy="142" rx="76" ry="26" fill="none" stroke="currentColor" stroke-opacity="0.24" stroke-width="1"/>
-      <ellipse cx="130" cy="142" rx="34" ry="76" fill="none" stroke="currentColor" stroke-opacity="0.24" stroke-width="1"/>
-      <path d="M68 124 Q130 58 194 134" fill="none" stroke="${accent}" stroke-width="2.5" stroke-dasharray="4 4"/>
-      <path d="M90 184 Q146 122 182 104" fill="none" stroke="#fff" stroke-opacity="0.7" stroke-width="1.8"/>
-      <circle cx="68" cy="124" r="5" fill="#fff"/>
-      <circle cx="194" cy="134" r="6" fill="${accent}"/>
-      <circle cx="182" cy="104" r="4" fill="${accent}"/>
-    `,
-    life: `
-      <circle cx="130" cy="142" r="72" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="12"/>
-      <path d="M130 70 A72 72 0 1 1 68 178" fill="none" stroke="${accent}" stroke-width="12" stroke-linecap="round"/>
-      <circle cx="130" cy="142" r="42" fill="${accent}" opacity="0.14"/>
-      <text x="130" y="150" text-anchor="middle" fill="currentColor" font-size="26" font-weight="600" font-family="Cormorant Garamond, Georgia, serif">9:16</text>
-    `,
+// ---------- 6. 4-Column Cascading Gallery + Lightbox (Lando ZZ()) ----------
+export function initCascadingGallery(gridEl, lightboxEl) {
+  if (!gridEl) return { destroy() {} };
+  const items = [...gridEl.querySelectorAll('.ln-gitem')];
+  if (!items.length) return { destroy() {} };
+
+  // Wire lightbox modal
+  const lbImg = lightboxEl?.querySelector('#lbImg');
+  const lbTitle = lightboxEl?.querySelector('#lbTitle');
+  const lbDesc = lightboxEl?.querySelector('#lbDesc');
+  const lbClose = lightboxEl?.querySelector('#lbCloseBtn');
+
+  const closeLb = () => {
+    if (!lightboxEl) return;
+    lightboxEl.classList.add('hidden');
+    document.body.style.overflow = '';
   };
-  return `<svg class="orbit-card-svg" viewBox="0 0 260 270" aria-hidden="true">${motifs[item.motif] || motifs.econ}</svg>`;
-}
 
-export function initObliqueOrbitShowcase({ sectionEl, stageEl, annotationEl, dotsEl, prevBtn, nextBtn, angleReadoutEl, items }) {
-  if (!stageEl || !items || !items.length) return { destroy() {} };
+  const openLb = (btn) => {
+    if (!lightboxEl || !lbImg) return;
+    lbImg.src = btn.dataset.fullSrc || '';
+    lbImg.alt = btn.dataset.title || '';
+    if (lbTitle) lbTitle.textContent = btn.dataset.title || '';
+    if (lbDesc) lbDesc.textContent = btn.dataset.desc || '';
+    lightboxEl.classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  };
 
-  const count = items.length;
-  const stepRad = (Math.PI * 2) / count;
-  const slantRad = (-13.5 * Math.PI) / 180; // Signature diagonal tilted ring
-
-  // Build cards DOM
-  stageEl.innerHTML = `
-    <svg class="orbit-track-svg" viewBox="0 0 1000 540" preserveAspectRatio="xMidYMid meet" aria-hidden="true">
-      <g transform="translate(500 270) rotate(-13.5)">
-        <ellipse cx="0" cy="0" rx="370" ry="126" fill="none" stroke="currentColor" stroke-opacity="0.18" stroke-width="1" stroke-dasharray="4 6"/>
-        <ellipse cx="0" cy="0" rx="398" ry="142" fill="none" stroke="currentColor" stroke-opacity="0.08" stroke-width="1"/>
-        <circle cx="-370" cy="0" r="3" fill="#FF3C64"/>
-        <circle cx="370" cy="0" r="3" fill="currentColor" fill-opacity="0.45"/>
-      </g>
-    </svg>
-    <div class="orbit-ring-layer" id="orbitRingLayer"></div>
-  `;
-
-  const layer = stageEl.querySelector('#orbitRingLayer');
-  const cardEls = items.map((item, idx) => {
-    const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'orbit-card';
-    btn.style.setProperty('--item-accent', item.accent || '#FF3C64');
-    btn.setAttribute('aria-label', `${item.index} ${item.name}`);
-    btn.innerHTML = `
-      <div class="orbit-card-top">
-        <span class="orbit-card-num">${item.index}</span>
-        <span class="orbit-card-status ${item.statusType}">${item.statusLabel}</span>
-      </div>
-      <div class="orbit-card-art">${buildShowArtSvg(item)}</div>
-      <div class="orbit-card-bottom">
-        <span class="orbit-card-cat">${item.category}</span>
-        <strong class="orbit-card-title">${item.name}</strong>
-      </div>
-    `;
-    btn.addEventListener('click', () => {
-      snapToIndex(idx);
-    });
-    layer.appendChild(btn);
-    return btn;
+  const itemClicks = items.map((item) => {
+    const fn = () => openLb(item);
+    item.addEventListener('click', fn);
+    return [item, fn];
   });
 
-  // Build index dots
-  let dotEls = [];
-  if (dotsEl) {
-    dotsEl.innerHTML = items.map((item, idx) =>
-      `<button type="button" class="orbit-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="Xem ${item.name}">${item.index}</button>`
-    ).join('');
-    dotEls = [...dotsEl.querySelectorAll('.orbit-dot')];
-    dotEls.forEach((d) => {
-      d.addEventListener('click', () => snapToIndex(Number(d.dataset.idx)));
-    });
-  }
+  const onBackdrop = (e) => {
+    if (e.target === lightboxEl) closeLb();
+  };
+  const onEsc = (e) => {
+    if (e.key === 'Escape') closeLb();
+  };
 
-  let targetAngle = 0;
-  let currentAngle = 0;
-  let activeIdx = -1;
-  let isHovered = false;
-  let isDragging = false;
-  let dragStartX = 0;
-  let dragStartAngle = 0;
-  let lastScrollProgress = 0;
-  let hasScrollInit = false;
+  if (lightboxEl) lightboxEl.addEventListener('click', onBackdrop);
+  if (lbClose) lbClose.addEventListener('click', closeLb);
+  window.addEventListener('keydown', onEsc);
+
+  let curP = 0;
   let lastTs = performance.now();
   let rafId = 0;
 
-  function updateAnnotation(idx) {
-    if (idx === activeIdx) return;
-    activeIdx = idx;
-    const item = items[idx];
+  const tick = (now) => {
+    const dt = (now - lastTs) * 0.001;
+    lastTs = now;
 
-    cardEls.forEach((el, i) => el.classList.toggle('is-active', i === idx));
-    dotEls.forEach((el, i) => el.classList.toggle('active', i === idx));
+    if (window.innerWidth <= 900 || prefersReducedMotion()) {
+      items.forEach((el) => { el.style.transform = 'none'; });
+    } else {
+      const vh = Math.max(1, window.innerHeight);
+      const rect = gridEl.getBoundingClientRect();
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      const atBottom = window.scrollY >= maxScroll - 100;
+      const raw = atBottom ? 1 : (vh * 0.95 - rect.top) / (vh * 0.72);
+      const targetP = clamp01(raw);
+      curP = damp(curP, targetP, 8.2, dt);
+      const inv = 1 - curP;
 
+      items.forEach((el, idx) => {
+        const col = idx % 4;
+        const y = col * 34 * inv;
+        el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
+      });
+    }
+
+    if (!document.hidden) rafId = requestAnimationFrame(tick);
+  };
+
+  const onVis = () => {
+    if (!document.hidden) {
+      lastTs = performance.now();
+      rafId = requestAnimationFrame(tick);
+    }
+  };
+  document.addEventListener('visibilitychange', onVis);
+  rafId = requestAnimationFrame(tick);
+
+  return {
+    destroy() {
+      cancelAnimationFrame(rafId);
+      document.removeEventListener('visibilitychange', onVis);
+      itemClicks.forEach(([el, fn]) => el.removeEventListener('click', fn));
+      if (lightboxEl) lightboxEl.removeEventListener('click', onBackdrop);
+      if (lbClose) lbClose.removeEventListener('click', closeLb);
+      window.removeEventListener('keydown', onEsc);
+      document.body.style.overflow = '';
+    },
+  };
+}
+
+// ---------- 7. Curved Fan-Out Show Arc (Lando q8()) ----------
+const FAN_PRESETS = {
+  '-2': { scale: 0.78, rot: -16, xPct: -128, yPct: 9.5, z: 1, op: 0.62 },
+  '-1': { scale: 0.89, rot: -8, xPct: -66, yPct: 2.8, z: 3, op: 0.86 },
+  '0': { scale: 1.0, rot: 0, xPct: 0, yPct: 0.0, z: 10, op: 1.0 },
+  '1': { scale: 0.89, rot: 8, xPct: 66, yPct: 2.8, z: 3, op: 0.86 },
+  '2': { scale: 0.78, rot: 16, xPct: 128, yPct: 9.5, z: 1, op: 0.62 },
+};
+
+const FAN_PRESETS_MOBILE = {
+  '-2': { scale: 0.72, rot: -12, xPct: -78, yPct: 7.5, z: 1, op: 0.35 },
+  '-1': { scale: 0.84, rot: -6, xPct: -46, yPct: 2.6, z: 3, op: 0.76 },
+  '0': { scale: 1.0, rot: 0, xPct: 0, yPct: 0.0, z: 10, op: 1.0 },
+  '1': { scale: 0.84, rot: 6, xPct: 46, yPct: 2.6, z: 3, op: 0.76 },
+  '2': { scale: 0.72, rot: 12, xPct: 78, yPct: 7.5, z: 1, op: 0.35 },
+};
+
+export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, prevBtn, nextBtn, items }) {
+  if (!wrapEl || !items || !items.length) return { destroy() {} };
+
+  const count = items.length;
+  wrapEl.innerHTML = '';
+
+  const cardEls = items.map((item, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'ln-fan-card';
+    btn.style.setProperty('--item-accent', item.accent || '#FF3C64');
+    btn.setAttribute('aria-label', `${item.index} ${item.name}`);
+    btn.innerHTML = `
+      <div class="ln-fan-media">
+        <img src="${item.still}" alt="${item.name}" loading="lazy" decoding="async" />
+        <div class="ln-fan-scrim"></div>
+      </div>
+      <div class="ln-fan-top">
+        <span class="ln-fan-num">${item.index}</span>
+        <span class="ln-fan-status ${item.statusType}">${item.statusLabel}</span>
+      </div>
+      <div class="ln-fan-bottom">
+        <span class="ln-fan-cat">${item.category}</span>
+        <strong class="ln-fan-title">${item.name}</strong>
+      </div>
+    `;
+    btn.addEventListener('click', () => setActive(idx));
+    wrapEl.appendChild(btn);
+    return btn;
+  });
+
+  let dotEls = [];
+  if (dotsEl) {
+    dotsEl.innerHTML = items
+      .map(
+        (item, idx) =>
+          `<button type="button" class="orbit-dot ${idx === 0 ? 'active' : ''}" data-idx="${idx}" aria-label="Xem ${item.name}">${item.index}</button>`
+      )
+      .join('');
+    dotEls = [...dotsEl.querySelectorAll('.orbit-dot')];
+    dotEls.forEach((d) => d.addEventListener('click', () => setActive(Number(d.dataset.idx))));
+  }
+
+  let activeIdx = 0;
+  let fanProgress = prefersReducedMotion() ? 1 : 0;
+  let lastTs = performance.now();
+  let rafId = 0;
+
+  // Cyclic signed offset in [-2, +2] for 5 items
+  const getSignedOffset = (i) => {
+    let diff = (i - activeIdx + count) % count;
+    if (diff > Math.floor(count / 2)) diff -= count;
+    return Math.max(-2, Math.min(2, diff));
+  };
+
+  function renderAnnotation() {
+    const item = items[activeIdx];
+    cardEls.forEach((el, i) => el.classList.toggle('is-active', i === activeIdx));
+    dotEls.forEach((el, i) => el.classList.toggle('active', i === activeIdx));
     if (!annotationEl) return;
+
     annotationEl.classList.add('is-swapping');
     setTimeout(() => {
       annotationEl.innerHTML = `
@@ -335,131 +613,66 @@ export function initObliqueOrbitShowcase({ sectionEl, stageEl, annotationEl, dot
         </div>
       `;
       annotationEl.classList.remove('is-swapping');
-    }, 110);
+    }, 95);
   }
 
-  function snapToIndex(idx) {
-    const desired = -idx * stepRad;
-    // Pick shortest angular path
-    const diff = ((desired - targetAngle + Math.PI * 3) % (Math.PI * 2)) - Math.PI;
-    targetAngle += diff;
+  function applyFanLayout(prog) {
+    const isNarrow = window.innerWidth <= 680;
+    const table = isNarrow ? FAN_PRESETS_MOBILE : FAN_PRESETS;
+    cardEls.forEach((el, i) => {
+      const off = getSignedOffset(i);
+      const p = table[String(off)] || table['0'];
+      const x = p.xPct * prog;
+      const y = p.yPct * prog;
+      const rot = p.rot * prog;
+      const sc = 0.88 + (p.scale - 0.88) * prog;
+      const op = off === 0 ? 1 : 0.45 + (p.op - 0.45) * prog;
+
+      el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}%, ${y.toFixed(1)}%, 0) rotate(${rot.toFixed(2)}deg) scale(${sc.toFixed(3)})`;
+      el.style.opacity = op.toFixed(3);
+      el.style.zIndex = String(p.z);
+    });
   }
 
-  function getFrontIndex(angle) {
-    let bestIdx = 0;
-    let bestZ = -Infinity;
-    for (let i = 0; i < count; i++) {
-      const z = Math.cos(angle + i * stepRad);
-      if (z > bestZ) {
-        bestZ = z;
-        bestIdx = i;
-      }
-    }
-    return bestIdx;
+  function setActive(idx) {
+    activeIdx = ((idx % count) + count) % count;
+    renderAnnotation();
+    applyFanLayout(fanProgress);
   }
 
-  if (prevBtn) prevBtn.addEventListener('click', () => { targetAngle += stepRad; });
-  if (nextBtn) nextBtn.addEventListener('click', () => { targetAngle -= stepRad; });
+  if (prevBtn) prevBtn.addEventListener('click', () => setActive(activeIdx - 1));
+  if (nextBtn) nextBtn.addEventListener('click', () => setActive(activeIdx + 1));
 
-  stageEl.addEventListener('pointerenter', () => { isHovered = true; });
-  stageEl.addEventListener('pointerleave', () => { isHovered = false; });
-  stageEl.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.orbit-card')) return;
-    isDragging = true;
-    dragStartX = e.clientX;
-    dragStartAngle = targetAngle;
-    stageEl.setPointerCapture?.(e.pointerId);
-  });
-  window.addEventListener('pointermove', (e) => {
-    if (!isDragging) return;
-    const dx = e.clientX - dragStartX;
-    targetAngle = dragStartAngle + dx * 0.0065;
-  });
-  window.addEventListener('pointerup', () => {
-    if (!isDragging) return;
-    isDragging = false;
-    // Gently snap to nearest card
-    const nearest = Math.round(-targetAngle / stepRad);
-    targetAngle = -nearest * stepRad;
-  });
-
-  const renderOrbit = (now) => {
+  const tick = (now) => {
     const dt = (now - lastTs) * 0.001;
     lastTs = now;
 
-    // Gentle scroll-linked rotation while passing through section
-    if (sectionEl && !isDragging) {
-      const rect = sectionEl.getBoundingClientRect();
+    if (prefersReducedMotion()) {
+      fanProgress = 1;
+    } else if (sectionEl) {
       const vh = Math.max(1, window.innerHeight);
-      const total = vh + rect.height;
-      const prog = clamp01((vh - rect.top) / total);
-      if (hasScrollInit && prog > 0.02 && prog < 0.98) {
-        const delta = prog - lastScrollProgress;
-        if (Math.abs(delta) > 0.0005 && Math.abs(delta) < 0.25) {
-          targetAngle -= delta * Math.PI * 1.15;
-        }
-      }
-      lastScrollProgress = prog;
-      hasScrollInit = true;
+      const rect = sectionEl.getBoundingClientRect();
+      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
+      const atBottom = window.scrollY >= maxScroll - 100;
+      const target = atBottom ? 1 : clamp01((vh * 0.96 - rect.top) / (vh * 0.48));
+      fanProgress = damp(fanProgress, target, 7.5, dt);
     }
 
-    // Subtle idle orbit drift when not interacting
-    if (!isHovered && !isDragging && !prefersReducedMotion()) {
-      targetAngle -= dt * 0.085;
-    }
-
-    currentAngle = prefersReducedMotion()
-      ? targetAngle
-      : damp(currentAngle, targetAngle, 6.5, dt);
-
-    const w = stageEl.clientWidth || 720;
-    const h = stageEl.clientHeight || 440;
-    const isNarrow = w < 520;
-    const rx = isNarrow ? w * 0.34 : Math.min(340, w * 0.39);
-    const ry = isNarrow ? 54 : Math.min(92, h * 0.20);
-    const reduced = prefersReducedMotion();
-
-    for (let i = 0; i < count; i++) {
-      const theta = currentAngle + i * stepRad;
-      const sinT = Math.sin(theta);
-      const cosT = Math.cos(theta);
-      const x = rx * sinT;
-      // Diagonal oblique plane: y combines vertical ellipse radius + slant from x
-      const y = x * Math.sin(slantRad) - cosT * ry + (isNarrow ? 12 : 18);
-      const depth = (cosT + 1) / 2; // 0 back -> 1 front
-      const scale = (isNarrow ? 0.52 : 0.56) + (isNarrow ? 0.42 : 0.48) * depth;
-      const opacity = 0.24 + 0.76 * Math.pow(depth, 1.25);
-      const blur = reduced ? 0 : Math.max(0, (1 - depth) * 5.2);
-      const rotY = reduced ? 0 : -sinT * 22;
-      const rotZ = reduced ? 0 : -4.5 + sinT * 3.8;
-
-      const el = cardEls[i];
-      el.style.transform = `translate3d(-50%, -50%, 0) translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0) scale(${scale.toFixed(3)}) rotateY(${rotY.toFixed(1)}deg) rotateZ(${rotZ.toFixed(1)}deg)`;
-      el.style.opacity = opacity.toFixed(3);
-      el.style.filter = blur > 0.25 ? `blur(${blur.toFixed(1)}px)` : 'none';
-      el.style.zIndex = String(Math.round(depth * 100));
-    }
-
-    const frontIdx = getFrontIndex(currentAngle);
-    updateAnnotation(frontIdx);
-
-    if (angleReadoutEl) {
-      const deg = Math.round((((-currentAngle * 180) / Math.PI) % 360 + 360) % 360);
-      angleReadoutEl.textContent = `${String(deg).padStart(3, '0')}°`;
-    }
-
-    if (!document.hidden) rafId = requestAnimationFrame(renderOrbit);
+    applyFanLayout(fanProgress);
+    if (!document.hidden) rafId = requestAnimationFrame(tick);
   };
 
   const onVis = () => {
     if (!document.hidden) {
       lastTs = performance.now();
-      rafId = requestAnimationFrame(renderOrbit);
+      rafId = requestAnimationFrame(tick);
     }
   };
   document.addEventListener('visibilitychange', onVis);
-  updateAnnotation(0);
-  rafId = requestAnimationFrame(renderOrbit);
+
+  renderAnnotation();
+  applyFanLayout(fanProgress);
+  rafId = requestAnimationFrame(tick);
 
   return {
     destroy() {

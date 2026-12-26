@@ -48,89 +48,337 @@
           <div class="brand-sub">Xưởng nội dung ngắn 9:16</div>
         </div>
       </div>
+      <nav class="landing-quick-links" aria-label="Điều hướng nhanh">
+        <a href="#showcaseReel">Sản phẩm</a>
+        <a href="#productGallery">Khung hình</a>
+        <a href="#showcaseOrbit">Hệ sinh thái</a>
+        <a href="#platformStrip">Nền tảng</a>
+      </nav>
       <div class="landing-nav-actions">
         <button class="btn btn-ghost" id="landingThemeBtn" type="button">Sáng</button>
         <a class="btn btn-primary" href="/auth/google/start" id="landingLoginTopBtn">Đăng nhập thành viên</a>
       </div>
     </header>
 
-    <main class="landing-main landing-editorial">
-      <!-- SECTION 1: HERO -->
-      <section class="hero-vip">
-        <div class="hero-eyebrow" data-focus-reveal data-hero-reveal>Xưởng sáng tạo nội dung ngắn • Việt Nam</div>
-        <h1 class="hero-title-vip" data-focus-reveal data-hero-reveal>Kể chuyện thời cuộc trong từng khung hình dọc</h1>
-        <p class="hero-desc-vip" data-focus-reveal data-hero-reveal>Trà Đá Studio phát triển hệ sinh thái các kênh video ngắn đa lĩnh vực, kết hợp biên tập sắc sảo, đồ hoạ chuyển động và nhịp kể gần gũi cho khán giả Việt Nam.</p>
-        <div class="hero-actions" data-focus-reveal data-hero-reveal>
-          <a class="btn btn-primary btn-lg" href="/auth/google/start" id="heroGoogleBtn">
-            <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
-            <span>Đăng nhập bằng Google</span>
-          </a>
-          <a class="btn btn-outline btn-lg" href="#showcaseOrbit" id="exploreShowsBtn">Khám phá các kênh ↓</a>
-          <button class="btn btn-outline btn-lg hidden" id="heroDevLoginBtn" type="button">Vào thử nội bộ (Local)</button>
+    <main class="ln-main">
+      <!-- 1. HERO (LANDO CORNER HUD + REAL 9:16 INTRO FRAME) -->
+      <section class="ln-hero">
+        <div class="ln-hero-hud">
+          <span>SỐ MỚI • 26/12</span>
+          <span class="ln-hud-sep" aria-hidden="true"></span>
+          <span>ĐỊNH DẠNG 9:16 • VIỆT NAM</span>
         </div>
-        <div id="landingAuthNotice" class="auth-notice hidden"></div>
+
+        <div class="ln-hero-grid">
+          <div class="ln-hero-copy">
+            <div class="hero-eyebrow" data-reveal data-hero-reveal>Xưởng sáng tạo nội dung ngắn • Việt Nam</div>
+            <h1 class="ln-hero-title" data-oval-scroll data-hero-reveal>
+              <span class="ln-oval-line">Kể chuyện thời cuộc</span>
+              <span class="ln-oval-line ln-serif-accent">trong từng khung hình</span>
+              <span class="ln-oval-line ln-bold-cap">DỌC 9:16</span>
+            </h1>
+            <p class="hero-desc-vip" data-reveal data-hero-reveal>Trà Đá Studio xây dựng hệ sinh thái video ngắn đa mảng cho khán giả Việt Nam, kết hợp biên tập sắc nét, hoạt hoạ 3D trực quan và nhịp kể gần gũi mỗi sáng.</p>
+            <div class="hero-actions" data-reveal data-hero-reveal>
+              <a class="btn btn-primary btn-lg" href="/auth/google/start" id="heroGoogleBtn">
+                <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M21.35 11.1h-9.17v2.73h6.51c-.33 3.81-3.5 5.44-6.5 5.44C8.36 19.27 5 16.25 5 12c0-4.1 3.2-7.27 7.2-7.27 3.09 0 4.9 1.97 4.9 1.97L19 4.72S16.56 2 12.1 2C6.42 2 2.03 6.8 2.03 12c0 5.05 4.13 10 10.22 10 5.35 0 9.25-3.67 9.25-9.09 0-1.15-.15-1.81-.15-1.81Z"/></svg>
+                <span>Đăng nhập bằng Google</span>
+              </a>
+              <a class="btn btn-outline btn-lg" href="#showcaseReel" id="exploreShowsBtn">Xem sản phẩm ↓</a>
+              <button class="btn btn-outline btn-lg hidden" id="heroDevLoginBtn" type="button">Vào thử nội bộ (Local)</button>
+            </div>
+            <div id="landingAuthNotice" class="auth-notice hidden"></div>
+          </div>
+
+          <div class="ln-hero-media" data-reveal data-hero-reveal>
+            <div class="ln-hero-card">
+              <img src="/assets/shows/01-intro.jpg" alt="Khung hình mở đầu Trà Đá Kinh Tế số 26/12" fetchpriority="high" />
+              <div class="ln-hero-card-badge">
+                <span class="ln-live-dot" aria-hidden="true"></span>
+                <span>Đang phát sóng</span>
+              </div>
+              <div class="ln-hero-card-foot">
+                <span>TRÀ ĐÁ KINH TẾ</span>
+                <span>TẬP 26/12 • 3:10</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
         <div class="hero-scroll-hint" aria-hidden="true">
-          <span>Cuộn xuống để xem</span>
+          <span>Cuộn xuống để khám phá</span>
           <i class="scroll-hint-line"></i>
         </div>
       </section>
 
-      <!-- SECTION 2: SCROLL-DRIVEN BLUR-TO-SHARP MANIFESTO -->
-      <section class="manifesto-section">
-        <div class="section-label" data-focus-reveal>Triết lý nội dung</div>
-        <div class="manifesto-list">
-          <article class="manifesto-row" data-focus-reveal>
-            <span class="manifesto-num">01</span>
-            <div>
-              <h2>Gần gũi nhưng sắc nét</h2>
-              <p>Chắt lọc những câu chuyện kinh tế, đời sống và tri thức phức tạp thành bản tin ngắn gọn, dễ hiểu và có chiều sâu trong 1 đến 3 phút.</p>
-            </div>
-          </article>
-          <article class="manifesto-row" data-focus-reveal>
-            <span class="manifesto-num">02</span>
-            <div>
-              <h2>Đa mảng, chung tiêu chuẩn</h2>
-              <p>Mỗi kênh mang bản sắc thị giác và giọng dẫn riêng biệt, nhưng cùng đi qua quy trình biên tập và kiểm chứng thông tin rõ ràng.</p>
-            </div>
-          </article>
-          <article class="manifesto-row" data-focus-reveal>
-            <span class="manifesto-num">03</span>
-            <div>
-              <h2>Nhịp phát sóng mỗi ngày</h2>
-              <p>Thiết kế riêng cho thói quen xem dọc trên TikTok và YouTube Shorts, giữ nhịp kể nhanh, mạch lạc và tôn trọng thời gian của người xem.</p>
-            </div>
-          </article>
+      <!-- 2. SCROLL-DIRECTION-REACTIVE PLATFORM MARQUEE -->
+      <section class="ln-marquee" data-marquee-scroll-direction-target data-marquee-speed="44" aria-label="Nền tảng phát sóng">
+        <div class="ln-marquee-track" data-marquee-scroll-target>
+          <div class="ln-marquee-group" data-marquee-collection-target>
+            <span class="ln-mq-item">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/></svg>
+              <span>TikTok</span>
+            </span>
+            <span class="ln-mq-sep">•</span>
+            <span class="ln-mq-item ln-mq-accent">TRÀ ĐÁ KINH TẾ</span>
+            <span class="ln-mq-sep">•</span>
+            <span class="ln-mq-item">
+              <svg viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path fill="currentColor" d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>
+              <span>YouTube Shorts</span>
+            </span>
+            <span class="ln-mq-sep">•</span>
+            <span class="ln-mq-item">BẢN TIN SÁNG 9:16</span>
+            <span class="ln-mq-sep">•</span>
+            <span class="ln-mq-item">
+              <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path fill="currentColor" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.42.56.22.96.48 1.38.9.42.42.68.82.9 1.38.17.43.37 1.06.42 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.42 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.43.17-1.06.37-2.23.42-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.42a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.17-.43-.37-1.06-.42-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.42-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.43-.17 1.06-.37 2.23-.42C8.42 2.17 8.8 2.16 12 2.16ZM12 6.86A5.14 5.14 0 1 0 17.14 12 5.14 5.14 0 0 0 12 6.86Zm0 8.48A3.34 3.34 0 1 1 15.34 12 3.34 3.34 0 0 1 12 15.34Zm6.54-8.68a1.2 1.2 0 1 1-1.2-1.2 1.2 1.2 0 0 1 1.2 1.2Z"/></svg>
+              <span>Instagram Reels</span>
+            </span>
+            <span class="ln-mq-sep">•</span>
+            <span class="ln-mq-item">3D CHUYỂN ĐỘNG</span>
+            <span class="ln-mq-sep">•</span>
+          </div>
         </div>
       </section>
 
-      <!-- SECTION 3: TILTED 3D ORBITAL PRODUCT SHOWCASE -->
-      <section class="orbit-section" id="showcaseOrbit">
-        <div class="orbit-head" data-focus-reveal>
-          <div>
-            <div class="section-label" style="border:none;margin-bottom:6px;padding:0;">Hệ sinh thái kênh</div>
-            <h2 class="orbit-section-title">Các mảng nội dung</h2>
+      <!-- 3. OVERSIZED EDITORIAL STATEMENT (LANDO OVAL REVEAL) -->
+      <section class="ln-statement">
+        <div class="ln-container">
+          <div class="section-label" data-reveal>Triết lý sản xuất</div>
+          <h2 class="ln-statement-text" data-oval-scroll>
+            <span class="ln-oval-line">Biến những con số khô khan</span>
+            <span class="ln-oval-line">thành câu chuyện <em class="ln-accent-em">SẮC NÉT,</em></span>
+            <span class="ln-oval-line">gần gũi và đáng xem <em class="ln-accent-em">MỖI SÁNG.</em></span>
+          </h2>
+          <div class="ln-statement-meta" data-reveal>
+            <div><strong>01</strong><span>Biên tập có chiều sâu, giữ nguyên tinh thần đời thường của quán trà đá Việt.</span></div>
+            <div><strong>02</strong><span>Mỗi chủ đề mang bối cảnh 3D riêng: sàn chứng khoán, ngân hàng, cảng biển, bản đồ thế giới.</span></div>
+            <div><strong>03</strong><span>Đa kênh, chung một chuẩn kiểm chứng thông tin và tôn trọng người xem.</span></div>
           </div>
-          <div class="orbit-head-right">
-            <span class="orbit-hint">Cuộn, kéo hoặc bấm thẻ để xoay vòng</span>
-            <span class="orbit-angle" id="orbitAngleReadout">000°</span>
-          </div>
-        </div>
-
-        <div class="orbit-grid" data-focus-reveal>
-          <div class="orbit-stage" id="orbitStage" aria-label="Vòng xoay các mảng nội dung"></div>
-          <aside class="orbit-annotation-wrap">
-            <div class="orbit-annotation" id="orbitAnnotation" aria-live="polite"></div>
-            <div class="orbit-controls">
-              <button type="button" class="btn btn-outline btn-xs" id="orbitPrevBtn">← Trước</button>
-              <div class="orbit-dots" id="orbitDots"></div>
-              <button type="button" class="btn btn-outline btn-xs" id="orbitNextBtn">Tiếp →</button>
-            </div>
-          </aside>
         </div>
       </section>
 
-      <!-- SECTION 4: MEMBER CTA & FOOTER -->
-      <footer class="landing-footer-vip" data-focus-reveal>
+      <!-- 4. STICKY PINNED HORIZONTAL PRODUCTION REEL (LANDO I_()) -->
+      <section class="ln-hscroll" id="showcaseReel" data-horizontal-section aria-label="Bản tin thực tế sáng nay">
+        <div class="ln-hscroll-sticky">
+          <div class="ln-hscroll-head">
+            <div>
+              <div class="section-label" style="border:none;margin-bottom:4px;padding:0;">Sản phẩm thực tế • 26/12</div>
+              <h2 class="ln-sec-title">Một tập phim đi qua nhiều bối cảnh</h2>
+            </div>
+            <div class="ln-reel-status">
+              <span class="ln-reel-hint">Cuộn dọc để lướt cảnh</span>
+              <span class="ln-reel-counter" id="reelCounter">01 / 06</span>
+            </div>
+          </div>
+
+          <div class="ln-hscroll-viewport">
+            <div class="ln-hscroll-track">
+              <article class="ln-hcard">
+                <div class="ln-hcard-frame">
+                  <img class="ln-hcard-img" src="/assets/shows/02-cafe.jpg" alt="Cảnh mở đầu quán trà đá" loading="lazy" />
+                </div>
+                <div class="ln-hcard-info">
+                  <span class="ln-hcard-num">CẢNH 01 • QUÁN TRÀ ĐÁ</span>
+                  <h3>Mở đầu đời thường</h3>
+                  <p>Điểm nhanh 5 chuyện nóng chạm ví tiền người Việt trong 10 giây đầu.</p>
+                </div>
+              </article>
+
+              <article class="ln-hcard">
+                <div class="ln-hcard-frame">
+                  <img class="ln-hcard-img" src="/assets/shows/03-vnindex.jpg" alt="Cảnh sàn chứng khoán VN-Index" loading="lazy" />
+                </div>
+                <div class="ln-hcard-info">
+                  <span class="ln-hcard-num">CẢNH 02 • SÀN CHỨNG KHOÁN</span>
+                  <h3>Thanh khoản &amp; khối ngoại</h3>
+                  <p>Biểu đồ nến 3D chuyển động theo nhịp mua bán trên sàn.</p>
+                </div>
+              </article>
+
+              <article class="ln-hcard">
+                <div class="ln-hcard-frame">
+                  <img class="ln-hcard-img" src="/assets/shows/04-bank.jpg" alt="Cảnh ngân hàng và dòng tiền" loading="lazy" />
+                </div>
+                <div class="ln-hcard-info">
+                  <span class="ln-hcard-num">CẢNH 03 • NGÂN HÀNG</span>
+                  <h3>Dòng tiền &amp; tín dụng</h3>
+                  <p>Giải thích chính sách tiền tệ qua hình ảnh trực quan, dễ nhớ.</p>
+                </div>
+              </article>
+
+              <article class="ln-hcard">
+                <div class="ln-hcard-frame">
+                  <img class="ln-hcard-img" src="/assets/shows/06-worldmap.jpg" alt="Cảnh bản đồ thương mại Mỹ Trung Việt" loading="lazy" />
+                </div>
+                <div class="ln-hcard-info">
+                  <span class="ln-hcard-num">CẢNH 04 • BẢN ĐỒ THẾ GIỚI</span>
+                  <h3>Đình chiến thương mại</h3>
+                  <p>Các tuyến mũi tên nối Mỹ, Trung Quốc và Việt Nam trực tiếp trên bản đồ.</p>
+                </div>
+              </article>
+
+              <article class="ln-hcard">
+                <div class="ln-hcard-frame">
+                  <img class="ln-hcard-img" src="/assets/shows/07-seaport.jpg" alt="Cảnh cảng biển xuất nhập khẩu" loading="lazy" />
+                </div>
+                <div class="ln-hcard-info">
+                  <span class="ln-hcard-num">CẢNH 05 • CẢNG BIỂN</span>
+                  <h3>Cước tàu &amp; năng lượng</h3>
+                  <p>Phân tích tác động giá dầu và chi phí vận chuyển tới doanh nghiệp Việt.</p>
+                </div>
+              </article>
+
+              <article class="ln-hcard">
+                <div class="ln-hcard-frame">
+                  <img class="ln-hcard-img" src="/assets/shows/08-outlook.jpg" alt="Cảnh toàn cảnh thành phố 2027" loading="lazy" />
+                </div>
+                <div class="ln-hcard-info">
+                  <span class="ln-hcard-num">CẢNH 06 • GÓC NHÌN 2027</span>
+                  <h3>Ba biến số lớn</h3>
+                  <p>Đặt nền bình minh cho góc nhìn năm mới, rõ ràng và khách quan.</p>
+                </div>
+              </article>
+            </div>
+          </div>
+
+          <div class="ln-reel-bar"><span id="reelProgressFill"></span></div>
+        </div>
+      </section>
+
+      <!-- 5. SPLIT CONVERGING DUAL-COLUMN SHOWCASE (LANDO H_()) -->
+      <section class="ln-otot" data-otot-section>
+        <div class="ln-container">
+          <div class="ln-otot-grid">
+            <div class="ln-otot-col is-left">
+              <div class="ln-otot-tag">01 / TRONG XƯỞNG</div>
+              <h2 class="ln-otot-title">Dữ liệu &amp; <em>Biên tập</em></h2>
+              <p>Chọn lọc tin nóng theo thang điểm rõ ràng, viết lại thành lời thoại tự nhiên không đọc tắt, kèm bảng số liệu ngắn gọn.</p>
+              <div class="ln-otot-imgwrap">
+                <img src="/assets/shows/05-rates.jpg" alt="Bảng tin lãi suất tiết kiệm trong xưởng biên tập" loading="lazy" />
+              </div>
+            </div>
+            <div class="ln-otot-col is-right">
+              <div class="ln-otot-imgwrap">
+                <img src="/assets/shows/09-outro.jpg" alt="Màn kết kêu gọi thảo luận bản tin" loading="lazy" />
+              </div>
+              <div class="ln-otot-tag">02 / LÊN SÓNG</div>
+              <h2 class="ln-otot-title">Nhịp kể <em>Đời thường</em></h2>
+              <p>Kết nối khán giả bằng câu hỏi mở ở cuối mỗi tập, để mọi người cùng bàn luận về ví tiền và thị trường mỗi sáng.</p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 6. 4-COLUMN CASCADING PRODUCT GALLERY (LANDO ZZ()) -->
+      <section class="ln-gallery" id="productGallery">
+        <div class="ln-container">
+          <div class="ln-sec-head" data-reveal>
+            <div>
+              <div class="section-label" style="border:none;margin-bottom:4px;padding:0;">Thư viện khung hình</div>
+              <h2 class="ln-sec-title">Cắt trực tiếp từ tập sáng 26/12</h2>
+            </div>
+            <span class="muted-text">Bấm vào từng ảnh để xem lớn</span>
+          </div>
+
+          <div class="ln-ggrid" data-helmet-grid>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/02-cafe.jpg" data-title="Mở đầu • Quán trà đá" data-desc="Giới thiệu 5 diễn biến lớn ảnh hưởng trực tiếp tới ví tiền người Việt sáng 26/12.">
+              <img src="/assets/shows/02-cafe.jpg" alt="Quán trà đá" loading="lazy" />
+              <div class="ln-gcap"><span>01</span><strong>Quán trà đá</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/03-vnindex.jpg" data-title="Thị trường • VN-Index" data-desc="Thanh khoản 9.126 tỷ đồng và áp lực bán ròng của khối ngoại trên sàn chứng khoán.">
+              <img src="/assets/shows/03-vnindex.jpg" alt="VN-Index" loading="lazy" />
+              <div class="ln-gcap"><span>02</span><strong>VN-Index</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/04-bank.jpg" data-title="Ngân hàng • Bơm tiền" data-desc="Thanh khoản liên ngân hàng hạ nhiệt khi tín dụng toàn nền kinh tế tiến sát 155% GDP.">
+              <img src="/assets/shows/04-bank.jpg" alt="Ngân hàng" loading="lazy" />
+              <div class="ln-gcap"><span>03</span><strong>Ngân hàng</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/05-rates.jpg" data-title="Lãi suất tiết kiệm" data-desc="Khảo sát 33 nhà băng: mức 7%/năm chỉ còn 3 nơi niêm yết cuối năm.">
+              <img src="/assets/shows/05-rates.jpg" alt="Lãi suất tiết kiệm" loading="lazy" />
+              <div class="ln-gcap"><span>04</span><strong>Lãi suất</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/06-worldmap.jpg" data-title="Bản đồ • Mỹ–Trung" data-desc="Gia hạn đình chiến thương mại 6 tháng tạo khoảng đệm cho xuất nhập khẩu Việt Nam.">
+              <img src="/assets/shows/06-worldmap.jpg" alt="Bản đồ thương mại" loading="lazy" />
+              <div class="ln-gcap"><span>05</span><strong>Mỹ–Trung</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/07-seaport.jpg" data-title="Cảng biển • Năng lượng" data-desc="Giá dầu leo thang tạo sức ép mới lên chi phí vận tải biển đầu năm.">
+              <img src="/assets/shows/07-seaport.jpg" alt="Cảng biển" loading="lazy" />
+              <div class="ln-gcap"><span>06</span><strong>Cảng biển</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/08-outlook.jpg" data-title="Góc nhìn • 2027" data-desc="Ba biến số lớn nửa đầu năm 2027: lãi suất, tỷ giá và trái phiếu doanh nghiệp.">
+              <img src="/assets/shows/08-outlook.jpg" alt="Góc nhìn 2027" loading="lazy" />
+              <div class="ln-gcap"><span>07</span><strong>Góc nhìn 2027</strong></div>
+            </button>
+            <button type="button" class="ln-gitem" data-full-src="/assets/shows/09-outro.jpg" data-title="Kết tập • Thảo luận" data-desc="Mời khán giả chia sẻ lựa chọn cuối năm: gửi tiết kiệm, vàng hay chờ chứng khoán.">
+              <img src="/assets/shows/09-outro.jpg" alt="Kết tập" loading="lazy" />
+              <div class="ln-gcap"><span>08</span><strong>Kết &amp; Hỏi đáp</strong></div>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 7. CURVED FAN-OUT SHOWCASE (LANDO q8()) -->
+      <section class="ln-fanout" id="showcaseOrbit">
+        <div class="ln-container">
+          <div class="ln-sec-head" data-reveal>
+            <div>
+              <div class="section-label" style="border:none;margin-bottom:4px;padding:0;">Hệ sinh thái kênh</div>
+              <h2 class="ln-sec-title">Các mảng nội dung</h2>
+            </div>
+            <span class="orbit-hint">Bấm thẻ hoặc nút bên dưới để xem từng mảng</span>
+          </div>
+
+          <div class="ln-fan-layout" data-reveal>
+            <div class="ln-fan-stage" data-social-callout="wrap" id="fanOutStage" aria-label="Quạt thẻ các mảng nội dung"></div>
+            <aside class="orbit-annotation-wrap">
+              <div class="orbit-annotation" id="orbitAnnotation" aria-live="polite"></div>
+              <div class="orbit-controls">
+                <button type="button" class="btn btn-outline btn-xs" id="orbitPrevBtn">← Trước</button>
+                <div class="orbit-dots" id="orbitDots"></div>
+                <button type="button" class="btn btn-outline btn-xs" id="orbitNextBtn">Tiếp →</button>
+              </div>
+            </aside>
+          </div>
+        </div>
+      </section>
+
+      <!-- 8. PLATFORM STRIP (TIKTOK / YOUTUBE SHORTS / INSTAGRAM REELS) -->
+      <section class="ln-platforms" id="platformStrip">
+        <div class="ln-container">
+          <div class="section-label" data-reveal>Phát sóng đa nền tảng</div>
+          <div class="ln-plat-grid" data-reveal>
+            <div class="ln-plat-card">
+              <div class="ln-plat-icon ln-plat-tiktok" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/></svg>
+              </div>
+              <div>
+                <strong>TikTok</strong>
+                <span>Khung dọc 9:16 • Nhịp nhanh buổi sáng</span>
+              </div>
+            </div>
+            <div class="ln-plat-card">
+              <div class="ln-plat-icon ln-plat-yt" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="30" height="30"><path fill="currentColor" d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8ZM9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/></svg>
+              </div>
+              <div>
+                <strong>YouTube Shorts</strong>
+                <span>Phụ đề vàng rõ nét • Lưu trữ dài hạn</span>
+              </div>
+            </div>
+            <div class="ln-plat-card">
+              <div class="ln-plat-icon ln-plat-ig" aria-hidden="true">
+                <svg viewBox="0 0 24 24" width="28" height="28"><path fill="currentColor" d="M12 2.16c3.2 0 3.58.01 4.85.07 1.17.05 1.8.25 2.23.42.56.22.96.48 1.38.9.42.42.68.82.9 1.38.17.43.37 1.06.42 2.23.06 1.27.07 1.65.07 4.85s-.01 3.58-.07 4.85c-.05 1.17-.25 1.8-.42 2.23a3.7 3.7 0 0 1-.9 1.38c-.42.42-.82.68-1.38.9-.43.17-1.06.37-2.23.42-1.27.06-1.65.07-4.85.07s-3.58-.01-4.85-.07c-1.17-.05-1.8-.25-2.23-.42a3.7 3.7 0 0 1-1.38-.9 3.7 3.7 0 0 1-.9-1.38c-.17-.43-.37-1.06-.42-2.23C2.17 15.58 2.16 15.2 2.16 12s.01-3.58.07-4.85c.05-1.17.25-1.8.42-2.23.22-.56.48-.96.9-1.38.42-.42.82-.68 1.38-.9.43-.17 1.06-.37 2.23-.42C8.42 2.17 8.8 2.16 12 2.16ZM12 6.86A5.14 5.14 0 1 0 17.14 12 5.14 5.14 0 0 0 12 6.86Zm0 8.48A3.34 3.34 0 1 1 15.34 12 3.34 3.34 0 0 1 12 15.34Zm6.54-8.68a1.2 1.2 0 1 1-1.2-1.2 1.2 1.2 0 0 1 1.2 1.2Z"/></svg>
+              </div>
+              <div>
+                <strong>Instagram Reels</strong>
+                <span>Hình ảnh chỉn chu • Chia sẻ gọn gàng</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 9. GUARANTEED-CRISP MEMBER CTA & FOOTER -->
+      <footer class="landing-footer-vip ln-container" data-reveal>
         <div class="footer-cta-box">
           <div>
             <div class="section-label" style="border:none;margin-bottom:6px;padding:0;">Không gian làm việc</div>
@@ -148,6 +396,18 @@
         </div>
       </footer>
     </main>
+
+    <!-- LIGHTBOX FOR PRODUCT STILLS -->
+    <div id="stillLightbox" class="ln-lightbox hidden" role="dialog" aria-modal="true" aria-label="Xem khung hình">
+      <div class="ln-lb-inner">
+        <button type="button" class="ln-lb-close" id="lbCloseBtn" aria-label="Đóng">×</button>
+        <img id="lbImg" src="" alt="" />
+        <div class="ln-lb-meta">
+          <h3 id="lbTitle"></h3>
+          <p id="lbDesc"></p>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- PENDING APPROVAL VIEW -->
