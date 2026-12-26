@@ -292,12 +292,12 @@ async function runPipelineHealth() {
   const colab = parseColabDefaults();
   checks.push({
     id: 'colab_defaults',
-    label: 'Cấu hình Colab Render Mặc Định',
+    label: 'Cấu hình dựng video Colab',
     status: colab.EPISODE_ID ? 'ok' : 'warn',
     summary: colab.EPISODE_ID
-      ? `Ep ${colab.EPISODE_ID} • ${colab.VOICE_PRESET || '?'} @ ${colab.SPEECH_SPEED || '?'}x • ${colab.RENDER_WORKERS || '?'} workers`
+      ? `Tập ${colab.EPISODE_ID} • ${colab.VOICE_PRESET || '?'} @ ${colab.SPEECH_SPEED || '?'}x • ${colab.RENDER_WORKERS || '?'} luồng`
       : 'Không đọc được Cell 1 render_colab.ipynb',
-    detail: `Whisper: ${colab.WHISPER_MODEL || '?'} • Art fallback: ${colab.BOARD_IMAGE_MODEL || '?'}`,
+    detail: `Whisper: ${colab.WHISPER_MODEL || '?'} • Ảnh dự phòng: ${colab.BOARD_IMAGE_MODEL || '?'}`,
   });
 
   const hasRig = fs.existsSync(path.join(ENGINE_DIR, 'assets', 'rigs', 'Xbot.glb'));
@@ -305,11 +305,11 @@ async function runPipelineHealth() {
   const hasFont = fs.existsSync(path.join(ENGINE_DIR, 'film', 'BeVietnamPro-ExtraBold.ttf'));
   checks.push({
     id: 'engine_3d_local',
-    label: '3D Engine Preview (Local Mac)',
+    label: 'Xem trước 3D trên máy',
     status: hasRig && hasThree && hasFont ? 'ok' : 'warn',
     summary: hasRig && hasThree
-      ? 'Sẵn sàng xem Three.js 3D thật ngay trong trình duyệt'
-      : 'Đang dùng chế độ Storyboard (render 3D chạy trên Colab)',
+      ? 'Sẵn sàng xem trước 3D ngay trong trình duyệt'
+      : 'Đang dùng chế độ kịch bản hình (dựng 3D chạy trên Colab)',
     detail: `Xbot.glb: ${hasRig ? 'OK' : 'thiếu'} • Three.js: ${hasThree ? 'OK' : 'thiếu'} • BeVietnamPro: ${hasFont ? 'OK' : 'thiếu'}`,
   });
 
@@ -317,9 +317,9 @@ async function runPipelineHealth() {
   const gemConfigured = Boolean(settings.geminiApiKey || process.env.GEMINI_API_KEY);
   checks.push({
     id: 'ai_connectors',
-    label: 'Kết nối AI Biên Tập',
+    label: 'Kết nối AI viết kịch bản',
     status: agConnected || gemConfigured ? 'ok' : 'warn',
-    summary: `Antigravity: ${agConnected ? 'CONNECTED' : 'Copy Mode'} • Gemini API: ${gemConfigured ? maskKey(settings.geminiApiKey || process.env.GEMINI_API_KEY) : 'Chưa đặt'}`,
+    summary: `Antigravity: ${agConnected ? 'Đã kết nối' : 'Copy prompt'} • Gemini API: ${gemConfigured ? maskKey(settings.geminiApiKey || process.env.GEMINI_API_KEY) : 'Chưa đặt'}`,
     detail: `Model Gemini: ${settings.geminiModel || 'gemini-2.5-flash'} • Mặc định: ${settings.defaultVoice} @ ${settings.defaultSpeed}x`,
   });
 
@@ -328,17 +328,17 @@ async function runPipelineHealth() {
   const ttOk = Boolean(settings.tiktokClientKey && settings.tiktokClientSecret && settings.tiktokRefreshToken);
   checks.push({
     id: 'automation_connectors',
-    label: 'Colab CLI & Auto-Publish (YT/TikTok)',
-    status: colabInstalled && (ytOk || ttOk) ? 'ok' : colabInstalled ? 'warn' : 'warn',
-    summary: `Colab CLI: ${colabInstalled ? 'Đã cài (.venv)' : 'Chưa cài'} • YouTube: ${ytOk ? 'Đã kết nối' : 'Chưa OAuth'} • TikTok: ${ttOk ? 'Đã kết nối' : 'Chưa OAuth'}`,
+    label: 'Dựng ngầm Colab & Đăng tự động',
+    status: colabInstalled && (ytOk || ttOk) ? 'ok' : 'warn',
+    summary: `Colab CLI: ${colabInstalled ? 'Đã cài (.venv)' : 'Chưa cài'} • YouTube: ${ytOk ? 'Đã kết nối' : 'Chưa kết nối'} • TikTok: ${ttOk ? 'Đã kết nối' : 'Chưa kết nối'}`,
     detail: colabInstalled
-      ? 'Đăng nhập 1 lần: .venv/bin/colab auth • OAuth YT/TikTok trong Cài đặt.'
-      : 'Chạy pip install google-colab-cli trong .venv.',
+      ? 'Đăng nhập một lần bằng lệnh .venv/bin/colab auth. Kết nối YouTube và TikTok trong mục Cài đặt.'
+      : 'Cần cài google-colab-cli trong .venv.',
   });
 
   checks.push({
     id: 'secret_safety',
-    label: 'Bảo mật Secret (.gitignore)',
+    label: 'Bảo mật khoá API (.gitignore)',
     status: ignoreRes.ok ? 'ok' : 'fail',
     summary: ignoreRes.ok ? '.env.studio.json đã được gitignore an toàn' : 'Cảnh báo: .env.studio.json chưa có trong .gitignore!',
     detail: 'API key chỉ lưu cục bộ trên máy, không push lên GitHub.',
@@ -558,7 +558,7 @@ print("Chunks:", " | ".join(chunks))
         okCount += 1;
         lines.push(`OK: ${sc.id}.jpg (${dim}, ${kb} KB)`);
       } else {
-        lines.push(`SIZE WARN: ${sc.id}.jpg (${dim}, ${kb} KB — chuẩn là 896x448)`);
+        lines.push(`SIZE WARN: ${sc.id}.jpg (${dim}, ${kb} KB, chuẩn là 896x448)`);
       }
     }
     return {
@@ -864,8 +864,9 @@ function buildScaffoldEpisode(date, items, voice, speed) {
     scenes.push(scObj);
     usedSets.push(preset.set);
 
-    if (it.image_url || it.url) {
-      imageTasks.push({ sceneId: sid, urls: [it.image_url, it.url].filter(Boolean) });
+    const itemUrl = String(it.link || it.url || '').trim();
+    if (it.image_url || itemUrl) {
+      imageTasks.push({ sceneId: sid, urls: [it.image_url, itemUrl].filter(Boolean) });
     }
   });
 
@@ -917,7 +918,7 @@ function buildScaffoldEpisode(date, items, voice, speed) {
     id: date,
     show_title: 'TRÀ ĐÁ KINH TẾ',
     title: `Bản tin sâu VN ${dayLabel}: ${cleanItems.map((i) => i.pillar).filter((v, i, a) => a.indexOf(v) === i).join(', ')}`,
-    note: `Tổng hợp từ ${cleanItems.length} tin ngày ${dayLabel} (${[...new Set(cleanItems.map((i) => i.source).filter(Boolean))].join(', ')}) — kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`,
+    note: `Tổng hợp từ ${cleanItems.length} tin ngày ${dayLabel} (${[...new Set(cleanItems.map((i) => i.source).filter(Boolean))].join(', ')}). Kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`,
     topic: cleanItems[0]?.pillar || 'vnindex',
     voice: voice || 'Minh Đức',
     speed: Number(speed || 1.15),
@@ -937,7 +938,7 @@ function normalizeAiEpisode(rawEp, date, items, voice, speed) {
   ep.voice = voice || ep.voice || 'Minh Đức';
   ep.speed = Number(speed || ep.speed || 1.15);
   ep.fps = 30;
-  ep.note = ep.note || `Tổng hợp sáng ${date} — kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`;
+  ep.note = ep.note || `Tổng hợp sáng ${date}. Kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`;
   if (!ep.note.toLowerCase().includes('không phải lời khuyên đầu tư')) {
     ep.note += ' Thông tin tham khảo, không phải lời khuyên đầu tư.';
   }
@@ -1084,7 +1085,7 @@ async function handleApi(req, res, urlObj) {
       id,
       show_title: 'TRÀ ĐÁ KINH TẾ',
       title,
-      note: `Tập mới tạo ${id} — kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`,
+      note: `Tập mới tạo ${id}. Kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.`,
       topic: 'vnindex',
       voice: settings.defaultVoice || 'Minh Đức',
       speed: Number(settings.defaultSpeed || 1.15),
@@ -1560,7 +1561,7 @@ Trả về DUY NHẤT 1 JSON hợp lệ khớp schema episode của repo vn-news
       pillar: it.pillar,
       title: it.title,
       summary: it.summary,
-      url: it.url,
+      url: it.link || it.url || '',
     })), null, 2)}`;
 
     const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${encodeURIComponent(apiKey)}`;
@@ -1594,8 +1595,9 @@ Trả về DUY NHẤT 1 JSON hợp lệ khớp schema episode của repo vn-news
     for (const sc of episode.scenes) {
       if (sc.type === 'intro' || sc.type === 'outro_card') continue;
       const idx = typeof sc.source_item_index === 'number' ? sc.source_item_index : -1;
-      if (idx >= 0 && items[idx] && (items[idx].image_url || items[idx].url)) {
-        imageJobs.push({ sceneId: sc.id, urls: [items[idx].image_url, items[idx].url].filter(Boolean) });
+      const srcUrl = idx >= 0 && items[idx] ? String(items[idx].link || items[idx].url || '').trim() : '';
+      if (idx >= 0 && items[idx] && (items[idx].image_url || srcUrl)) {
+        imageJobs.push({ sceneId: sc.id, urls: [items[idx].image_url, srcUrl].filter(Boolean) });
         if (!sc.art_credit || sc.art_credit === 'Ảnh minh họa') {
           sc.art_credit = `Ảnh: ${items[idx].source || 'Báo chí'}`;
         }
@@ -1762,7 +1764,7 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, HOST, () => {
-  console.log(`\n🎬 TRÀ ĐÁ KINH TẾ — Local Studio Dashboard`);
+  console.log(`\nTrà Đá Kinh Tế: Bảng điều khiển biên tập`);
   console.log(`   URL: http://${HOST}:${PORT}`);
   console.log(`   Antigravity LS: ${process.env.ANTIGRAVITY_LS_ADDRESS ? 'CONNECTED' : 'standalone (clipboard mode)'}`);
   console.log(`   Root: ${PROJECT_ROOT}\n`);

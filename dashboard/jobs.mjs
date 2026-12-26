@@ -185,7 +185,7 @@ export function createJobManager({ loadSettings, saveSettings, updateColabDefaul
           try {
             await runStreaming(job, 'git', ['commit', '-m', `content(${epId}): auto-publish before background Colab render`], { secrets });
           } catch (e) {
-            appendLog(job, 'Không có thay đổi mới cần commit — tiếp tục push.', secrets);
+            appendLog(job, 'Không có thay đổi mới cần commit, tiếp tục đẩy lên GitHub.', secrets);
           }
           await runStreaming(job, 'git', ['push', 'origin', 'main'], { secrets });
         }
@@ -276,7 +276,7 @@ export function createJobManager({ loadSettings, saveSettings, updateColabDefaul
             job.outputs.localMp4 = path.join(outDir, fallback);
             job.outputs.webMp4 = `/outputs/${epId}/${fallback}`;
           } else {
-            throw new Error(`Chưa có video local tại outputs/${epId}/ — hãy bật "Render GPU ngầm (Colab CLI)" trước.`);
+            throw new Error(`Chưa có video local tại outputs/${epId}/. Hãy bật "Dựng video bằng GPU Colab" trước.`);
           }
         } else {
           job.outputs.localMp4 = localMp4;
