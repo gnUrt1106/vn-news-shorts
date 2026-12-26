@@ -602,7 +602,10 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
         <strong class="ln-fan-title">${item.name}</strong>
       </div>
     `;
-    btn.addEventListener('click', () => setActive(idx));
+    btn.addEventListener('click', () => {
+      stopAuto();
+      setActive(idx);
+    });
     wrapEl.appendChild(btn);
     return btn;
   });
@@ -616,14 +619,29 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
       )
       .join('');
     dotEls = [...dotsEl.querySelectorAll('.orbit-dot')];
-    dotEls.forEach((d) => d.addEventListener('click', () => setActive(Number(d.dataset.idx))));
+    dotEls.forEach((d) =>
+      d.addEventListener('click', () => {
+        stopAuto();
+        setActive(Number(d.dataset.idx));
+      })
+    );
   }
 
   let activeIdx = 0;
   let fanProgress = prefersReducedMotion() ? 1 : 0;
   let swapTimer = 0;
+  let autoStopped = false;
+  let autoTimer = 0;
   let lastTs = performance.now();
   let rafId = 0;
+
+  const stopAuto = () => {
+    autoStopped = true;
+    if (autoTimer) {
+      clearInterval(autoTimer);
+      autoTimer = 0;
+    }
+  };
 
   // Cyclic signed offset in [-2, +2] for 5 items
   const getSignedOffset = (i) => {
@@ -684,8 +702,26 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
     applyFanLayout(fanProgress);
   }
 
-  if (prevBtn) prevBtn.addEventListener('click', () => setActive(activeIdx - 1));
-  if (nextBtn) nextBtn.addEventListener('click', () => setActive(activeIdx + 1));
+  if (prevBtn) {
+    prevBtn.addEventListener('click', () => {
+      stopAuto();
+      setActive(activeIdx - 1);
+    });
+  }
+  if (nextBtn) {
+    nextBtn.addEventListener('click', () => {
+      stopAuto();
+      setActive(activeIdx + 1);
+    });
+  }
+
+  // Auto-advance every 3s until user manually clicks Next / Prev / card / dot
+  if (!prefersReducedMotion() && count > 1) {
+    autoTimer = setInterval(() => {
+      if (autoStopped || document.hidden) return;
+      setActive(activeIdx + 1);
+    }, 3000);
+  }
 
   const tick = (now) => {
     const dt = (now - lastTs) * 0.001;
@@ -722,6 +758,7 @@ export function initFanOutShowcase({ sectionEl, wrapEl, annotationEl, dotsEl, pr
     destroy() {
       cancelAnimationFrame(rafId);
       clearTimeout(swapTimer);
+      stopAuto();
       document.removeEventListener('visibilitychange', onVis);
     },
   };
