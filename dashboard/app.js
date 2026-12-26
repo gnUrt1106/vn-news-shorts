@@ -1,4 +1,29 @@
-// Frontend logic for TRÀ ĐÁ KINH TẾ — Broadcast Studio & Pipeline Lab (v2.1)
+// Frontend logic for TRÀ ĐÁ KINH TẾ — Broadcast Studio & Pipeline Lab (NZN Edition)
+import {
+  initScrollRail,
+  playTextBlockEnter,
+  attachHoverTextBlock,
+  createVortexBackground,
+  createVortexTransition,
+  observeCardReveals,
+} from './nzn-motion.js';
+
+let vortexBg = null;
+let vortexSweep = null;
+
+function applyTheme(theme) {
+  const next = theme === 'light' ? 'light' : 'dark';
+  document.documentElement.dataset.theme = next;
+  localStorage.setItem('nzn-theme', next);
+  const label = document.getElementById('themeToggleLabel');
+  const sun = document.getElementById('themeIconSun');
+  const moon = document.getElementById('themeIconMoon');
+  if (label) label.textContent = next === 'light' ? 'Obsidian' : 'Light';
+  if (sun) sun.classList.toggle('hidden', next === 'light');
+  if (moon) moon.classList.toggle('hidden', next !== 'light');
+  if (vortexBg) vortexBg.setTheme(next);
+}
+
 const state = {
   status: null,
   digestDate: '',
@@ -130,6 +155,7 @@ function stopPlayback() {
 }
 
 function setActiveTab(tabName) {
+  const changed = state.activeTab !== tabName;
   state.activeTab = tabName;
   if (tabName !== 'studio') stopPlayback();
   document.querySelectorAll('.tab').forEach((b) => {
@@ -142,6 +168,11 @@ function setActiveTab(tabName) {
   });
   document.querySelectorAll('.tab-panel').forEach((p) => p.classList.toggle('active', p.id === `panel-${tabName}`));
   $('selectionDock').classList.toggle('hidden', tabName !== 'news');
+
+  if (changed && vortexSweep) vortexSweep.trigger(420);
+  const panelEl = $(`panel-${tabName}`);
+  const mastheadTitle = panelEl?.querySelector('[data-nzn-title]');
+  if (mastheadTitle) playTextBlockEnter(mastheadTitle, { maxEnterMs: 420, holdMs: 70 });
 
   if (tabName === 'publish') {
     renderPublishChecklist();
@@ -297,12 +328,13 @@ function renderNewsGrid() {
     return;
   }
 
-  grid.innerHTML = filtered.map((it) => {
+  grid.innerHTML = filtered.map((it, idx) => {
     const key = it.url || it.title;
     const isSel = state.selectedIds.has(key);
+    const idxLabel = String(idx + 1).padStart(2, '0');
     const thumb = it.image_url
-      ? `<div class="news-thumb-wrap"><img class="news-thumb" src="${esc(it.image_url)}" alt="${esc(it.title || 'Ảnh tin tức')}" loading="lazy" /></div>`
-      : `<div class="news-thumb-wrap"><div class="news-thumb-placeholder">${ICONS.img}<span>Chưa có ảnh thumbnail</span></div></div>`;
+      ? `<div class="news-thumb-wrap"><img class="news-thumb" src="${esc(it.image_url)}" alt="${esc(it.title || 'Ảnh tin tức')}" loading="lazy" /><span class="news-card-num" aria-hidden="true">${idxLabel}</span></div>`
+      : `<div class="news-thumb-wrap"><div class="news-thumb-placeholder">${ICONS.img}<span>Chưa có ảnh thumbnail</span></div><span class="news-card-num" aria-hidden="true">${idxLabel}</span></div>`;
     return `
       <article class="news-card ${isSel ? 'selected' : ''}" data-key="${esc(key)}" tabindex="0" role="checkbox" aria-checked="${isSel}">
         ${thumb}
@@ -314,7 +346,7 @@ function renderNewsGrid() {
           <div class="news-title">${esc(it.title || '')}</div>
           <div class="news-summary">${esc(it.summary || '')}</div>
           <div class="news-foot">
-            <a href="${esc(it.url || '#')}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">Đọc gốc ${ICONS.ext}</a>
+            <a class="nzn-blur-link" href="${esc(it.url || '#')}" target="_blank" rel="noreferrer" onclick="event.stopPropagation()">Đọc gốc ${ICONS.ext}</a>
             <span class="check-indicator">${isSel ? `${ICONS.check} Đã chọn` : `${ICONS.plus} Chọn tin`}</span>
           </div>
         </div>
@@ -322,12 +354,14 @@ function renderNewsGrid() {
     `;
   }).join('');
 
+  observeCardReveals(grid, '.news-card');
+
   grid.querySelectorAll('img.news-thumb').forEach((img) => {
     img.addEventListener('error', () => {
-      const wrap = img.parentElement;
-      if (wrap) {
-        wrap.innerHTML = `<div class="news-thumb-placeholder">${ICONS.img}<span>Không tải được ảnh nguồn</span></div>`;
-      }
+      const ph = document.createElement('div');
+      ph.className = 'news-thumb-placeholder';
+      ph.innerHTML = `${ICONS.img}<span>Không tải được ảnh nguồn</span>`;
+      img.replaceWith(ph);
     }, { once: true });
   });
 
@@ -367,6 +401,7 @@ async function loadEpisode(id) {
   updateLiveStatPill();
   renderStudio();
   renderPublishChecklist();
+  if (state.activeTab === 'studio') playTextBlockEnter($('studioEpTitle'), { maxEnterMs: 360, holdMs: 50 });
   if (state.activeTab === 'publish') loadLocalOutputs();
 }
 
@@ -1003,8 +1038,19 @@ async function testGeminiConnection(overrideKey = '') {
 
 // ---------- Wire Events ----------
 function wireEvents() {
+  if ($('themeToggleBtn')) {
+    $('themeToggleBtn').addEventListener('click', () => {
+      const cur = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark';
+      const next = cur === 'light' ? 'dark' : 'light';
+      applyTheme(next);
+      if (vortexSweep) vortexSweep.trigger(380);
+      toast(`Đã chuyển sang giao diện ${next === 'light' ? 'Editorial Light (NZN)' : 'Obsidian Dark (NZN)'}`, 'ok');
+    });
+  }
+
   document.querySelectorAll('.tab').forEach((btn) => {
     btn.addEventListener('click', () => setActiveTab(btn.dataset.tab));
+    attachHoverTextBlock(btn);
   });
   $('healthQuickBtn').addEventListener('click', () => setActiveTab('pipeline'));
   $('jumpPipelineTestBtn').addEventListener('click', () => { setActiveTab('pipeline'); runPipelineSelfTests(); });
@@ -1413,7 +1459,16 @@ function wireEvents() {
 }
 
 (async () => {
+  applyTheme(localStorage.getItem('nzn-theme') || 'dark');
+  initScrollRail($('nznScrollRail'));
+  vortexBg = createVortexBackground($('nznVortexBg'));
+  vortexSweep = createVortexTransition($('nznVortexSweep'));
+
   wireEvents();
+  vortexSweep.trigger(560);
+  const firstTitle = $('panel-news')?.querySelector('[data-nzn-title]');
+  if (firstTitle) playTextBlockEnter(firstTitle, { maxEnterMs: 460, holdMs: 90 });
+
   await refreshStatus();
   await loadDigest(state.digestDate);
   if (state.episodeId) await loadEpisode(state.episodeId);

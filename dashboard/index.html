@@ -6,10 +6,14 @@
   <title>TRÀ ĐÁ KINH TẾ — Broadcast Studio &amp; Pipeline Lab</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@700;800&family=Cormorant+Garamond:wght@500;600&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
   <link rel="stylesheet" href="/styles.css" />
 </head>
 <body>
+  <div id="nznScrollRail" class="nzn-scroll-rail" aria-hidden="true"></div>
+  <canvas id="nznVortexBg" class="nzn-vortex-bg" aria-hidden="true"></canvas>
+  <canvas id="nznVortexSweep" class="nzn-vortex-sweep" aria-hidden="true"></canvas>
+
   <header class="topbar" role="banner">
     <div class="brand">
       <div class="brand-mark" aria-hidden="true">
@@ -49,6 +53,12 @@
         0 từ • ~0s
       </div>
 
+      <button class="btn btn-ghost" id="themeToggleBtn" type="button" aria-label="Chuyển giao diện Obsidian Dark hoặc Editorial Light" title="Đổi giao diện Dark / Light">
+        <svg id="themeIconSun" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2"/><path d="M12 20v2"/><path d="m4.93 4.93 1.41 1.41"/><path d="m17.66 17.66 1.41 1.41"/><path d="M2 12h2"/><path d="M20 12h2"/><path d="m6.34 17.66-1.41 1.41"/><path d="m19.07 4.93-1.41 1.41"/></svg>
+        <svg id="themeIconMoon" class="hidden" viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg>
+        <span id="themeToggleLabel">Light</span>
+      </button>
+
       <button class="btn btn-ghost" id="healthQuickBtn" type="button" title="Xem trạng thái pipeline">
         <span class="status-dot" id="headerHealthDot" aria-hidden="true"></span>
         <span>Health</span>
@@ -63,20 +73,20 @@
 
   <nav class="tabs" role="tablist" aria-label="Studio Workspace">
     <button class="tab active" role="tab" id="tab-btn-news" aria-selected="true" aria-controls="panel-news" data-tab="news" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
-      <span>Duyệt Tin Sáng</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 22h16a2 2 0 0 0 2-2V4a2 2 0 0 0-2-2H8a2 2 0 0 0-2 2v16a2 2 0 0 1-2 2Zm0 0a2 2 0 0 1-2-2v-9c0-1.1.9-2 2-2h2"/><path d="M18 14h-8"/><path d="M15 18h-5"/><path d="M10 6h8v4h-8V6Z"/></svg>
+      <span data-nzn-label>Duyệt Tin Sáng</span>
     </button>
     <button class="tab" role="tab" id="tab-btn-studio" aria-selected="false" aria-controls="panel-studio" data-tab="studio" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
-      <span>Studio Kịch Bản &amp; Preview</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m10 9 5 3-5 3V9Z"/></svg>
+      <span data-nzn-label>Studio Kịch Bản &amp; Preview</span>
     </button>
     <button class="tab" role="tab" id="tab-btn-publish" aria-selected="false" aria-controls="panel-publish" data-tab="publish" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
-      <span>Xuất Bản &amp; Automation</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14.899A7 7 0 1 1 15.71 8h1.79a4.5 4.5 0 0 1 2.5 8.242"/><path d="M12 12v9"/><path d="m16 16-4-4-4 4"/></svg>
+      <span data-nzn-label>Xuất Bản &amp; Automation</span>
     </button>
     <button class="tab" role="tab" id="tab-btn-pipeline" aria-selected="false" aria-controls="panel-pipeline" data-tab="pipeline" type="button">
-      <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
-      <span>Kiểm Tra Pipeline &amp; Test</span>
+      <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M22 12h-4l-3 9L9 3l-3 9H2"/></svg>
+      <span data-nzn-label>Kiểm Tra Pipeline &amp; Test</span>
       <span class="tab-pill hidden" id="pipelineTabBadge"></span>
     </button>
   </nav>
@@ -84,6 +94,16 @@
   <main class="workspace">
     <!-- TAB 1: NEWS DESK -->
     <section class="tab-panel active" role="tabpanel" id="panel-news" aria-labelledby="tab-btn-news">
+      <div class="nzn-masthead">
+        <div class="nzn-masthead-left">
+          <span class="nzn-index-num" aria-hidden="true">01</span>
+          <div>
+            <div class="nzn-masthead-sub">Vietnam Economic News Desk</div>
+            <h2 class="nzn-masthead-title" data-nzn-title>Duyệt 20 Tin Sáng</h2>
+          </div>
+        </div>
+        <span class="nzn-masthead-sub">Modular Editorial Grid • NZN Motion</span>
+      </div>
       <div class="toolbar">
         <div class="toolbar-left">
           <label class="sr-only" for="newsDateInput">Chọn ngày bản tin</label>
@@ -118,6 +138,16 @@
 
     <!-- TAB 2: SCRIPT STUDIO & 9:16 PREVIEW -->
     <section class="tab-panel" role="tabpanel" id="panel-studio" aria-labelledby="tab-btn-studio">
+      <div class="nzn-masthead">
+        <div class="nzn-masthead-left">
+          <span class="nzn-index-num" aria-hidden="true">02</span>
+          <div>
+            <div class="nzn-masthead-sub">Script &amp; 3D Director Console</div>
+            <h2 class="nzn-masthead-title" data-nzn-title>Studio Kịch Bản &amp; Preview</h2>
+          </div>
+        </div>
+        <span class="nzn-masthead-sub">9:16 Storyboard • Live Scene Inspector</span>
+      </div>
       <div class="studio-bar">
         <div class="studio-bar-left">
           <div class="studio-title-block">
@@ -191,6 +221,16 @@
 
     <!-- TAB 3: PUBLISH & BACKGROUND AUTOMATION CENTER -->
     <section class="tab-panel" role="tabpanel" id="panel-publish" aria-labelledby="tab-btn-publish">
+      <div class="nzn-masthead">
+        <div class="nzn-masthead-left">
+          <span class="nzn-index-num" aria-hidden="true">03</span>
+          <div>
+            <div class="nzn-masthead-sub">Headless Colab GPU &amp; Social Dispatch</div>
+            <h2 class="nzn-masthead-title" data-nzn-title>Xuất Bản &amp; Automation</h2>
+          </div>
+        </div>
+        <span class="nzn-masthead-sub">YouTube Shorts • TikTok Inbox/Direct</span>
+      </div>
       <div class="publish-grid">
         <div class="card">
           <div class="card-head-row">
@@ -322,6 +362,16 @@
 
     <!-- TAB 4: PIPELINE HEALTH & SELF-TEST LAB -->
     <section class="tab-panel" role="tabpanel" id="panel-pipeline" aria-labelledby="tab-btn-pipeline">
+      <div class="nzn-masthead">
+        <div class="nzn-masthead-left">
+          <span class="nzn-index-num" aria-hidden="true">04</span>
+          <div>
+            <div class="nzn-masthead-sub">Diagnostics &amp; Automated Verification</div>
+            <h2 class="nzn-masthead-title" data-nzn-title>Kiểm Tra Pipeline &amp; Test</h2>
+          </div>
+        </div>
+        <span class="nzn-masthead-sub">7 Automated Checks • Live Health Grid</span>
+      </div>
       <div class="card pipeline-hero">
         <div>
           <h2>Trung tâm kiểm tra Pipeline &amp; Self-Test</h2>
