@@ -16,34 +16,73 @@
   <canvas id="vortexBg" class="vortex-bg" aria-hidden="true"></canvas>
   <canvas id="vortexSweep" class="vortex-sweep" aria-hidden="true"></canvas>
 
-  <!-- VIP SPLIT-SHUTTER ORBITAL PRELOADER (once per session) -->
-  <div id="preloader" class="vip-preloader hidden" aria-hidden="true">
-    <div class="vip-shutter vip-shutter-top"></div>
-    <div class="vip-shutter vip-shutter-bottom"></div>
-    <div class="vip-preloader-center">
-      <div class="vip-orbit-wrap">
-        <svg class="vip-orbit-svg vip-orbit-cw" viewBox="0 0 220 220">
-          <circle cx="110" cy="110" r="98" fill="none" stroke="currentColor" stroke-opacity="0.22" stroke-width="1" stroke-dasharray="6 8"/>
-          <circle cx="208" cy="110" r="3" fill="#FF3C64"/>
-        </svg>
-        <svg class="vip-orbit-svg vip-orbit-ccw" viewBox="0 0 220 220">
-          <ellipse cx="110" cy="110" rx="88" ry="44" transform="rotate(-18 110 110)" fill="none" stroke="#FF3C64" stroke-opacity="0.6" stroke-width="1"/>
-          <circle cx="110" cy="66" r="2.5" fill="currentColor"/>
-        </svg>
-        <div class="vip-count-block">
-          <svg class="vip-brand-logo" viewBox="0 0 40 40" width="26" height="26" aria-hidden="true">
+  <!-- FULL-BLEED 4-CELL ARCHITECTURAL PRELOADER (adapted from chandebootcamp.com REA) -->
+  <div id="preloader" class="cl-preloader hidden" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" aria-label="Đang tải Trà Đá Studio">
+    <div class="cl-backdrop" id="clBackdrop">
+      <canvas class="cl-dither" id="clDitherCanvas" aria-hidden="true"></canvas>
+    </div>
+
+    <div class="cl-bar" id="clBar">
+      <!-- Cell 1: Brand + Flipper (ĐANG TẢI % -> HÀ NỘI HH:MM GMT+7) -->
+      <div class="cl-cell cl-cell--brand" id="clBrandCell">
+        <div class="cl-brand-left">
+          <svg class="cl-brand-logo" viewBox="0 0 40 40" width="32" height="32" aria-hidden="true">
             <g fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="square"><path d="M7 10V4.5H12.5"/><path d="M27.5 4.5H33V10"/><path d="M33 30V35.5H27.5"/><path d="M12.5 35.5H7V30"/></g>
             <path d="M12.5 13.5H27.5L25 30.5H15Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
             <line x1="13.5" y1="20.2" x2="26.5" y2="20.2" stroke="#FF3C64" stroke-width="1.4" stroke-linecap="round"/>
             <rect x="16.2" y="16.4" width="5.4" height="5.4" rx="1" transform="rotate(-18 18.9 19.1)" fill="currentColor" fill-opacity="0.14" stroke="currentColor" stroke-width="1.25"/>
             <circle cx="29.4" cy="10.2" r="2.7" fill="#FF3C64"/>
           </svg>
-          <span class="vip-count" id="vipPreloaderCount">00</span>
-          <span class="vip-brand-tag">TRÀ ĐÁ STUDIO</span>
+          <div class="cl-stack">
+            <span class="cl-line" data-cl-word>TRÀ ĐÁ</span>
+            <span class="cl-line" data-cl-word>STUDIO</span>
+          </div>
+        </div>
+        <div class="cl-flip cl-flip--right">
+          <div class="cl-flip-in" data-cl-flip>
+            <div class="cl-flip-face">
+              <span class="cl-line cl-muted" data-cl-word>ĐANG TẢI</span>
+              <span class="cl-line cl-pct" id="clPct">00%</span>
+            </div>
+            <div class="cl-flip-face">
+              <span class="cl-line cl-muted">HÀ NỘI</span>
+              <span class="cl-line cl-clock" id="clClock">--:-- GMT+7</span>
+            </div>
+          </div>
         </div>
       </div>
-      <div class="vip-laser-track"><span id="vipPreloaderLaser"></span></div>
-      <button type="button" class="vip-skip-btn" id="vipPreloaderSkip">Bỏ qua</button>
+
+      <!-- Cell 2: Full-Height Crimson Progress Track -->
+      <div class="cl-cell cl-cell--track" id="clTrackCell">
+        <div class="cl-fill" id="clFill"></div>
+      </div>
+
+      <!-- Cell 3: Nav Slot 01 -->
+      <div class="cl-cell cl-cell--nav cl-cell--nav1" id="clNav1Cell">
+        <span class="cl-num">01</span>
+        <div class="cl-flip cl-flip--single">
+          <div class="cl-flip-in" data-cl-flip>
+            <div class="cl-flip-face"><span class="cl-line" data-cl-word>TIN NÓNG 9:16</span></div>
+            <div class="cl-flip-face"><span class="cl-line">SẢN PHẨM</span></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Cell 4: Nav Slot 02 -->
+      <div class="cl-cell cl-cell--nav cl-cell--nav2" id="clNav2Cell">
+        <span class="cl-num">02</span>
+        <div class="cl-flip cl-flip--single">
+          <div class="cl-flip-in" data-cl-flip>
+            <div class="cl-flip-face"><span class="cl-line" data-cl-word>TRÀ ĐÁ KINH TẾ</span></div>
+            <div class="cl-flip-face"><span class="cl-line">HỆ SINH THÁI</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="cl-footer-hint">
+      <span class="cl-hint-label">9:16 EDITORIAL • VIỆT NAM</span>
+      <button type="button" class="cl-skip-btn" id="clSkipBtn">Bỏ qua ↵</button>
     </div>
   </div>
 

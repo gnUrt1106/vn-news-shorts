@@ -25,57 +25,321 @@ function easeOutExpo(t) {
   return t === 1 ? 1 : 1 - Math.pow(2, -10 * t);
 }
 
-// ---------- 1. VIP Split-Shutter Orbital Preloader ----------
+// ---------- 1. Full-Bleed 4-Cell Architectural Preloader (chandebootcamp.com REA) ----------
+let preloaderPlayedInPage = false;
+
+const CHANDE_CURVE = [
+  [0, 0],
+  [0.14, 0.15],
+  [0.3, 0.16],
+  [0.46, 0.5],
+  [0.6, 0.53],
+  [0.8, 0.88],
+  [0.92, 0.93],
+  [1, 1],
+];
+
+function chandeCurveAt(t) {
+  if (t <= CHANDE_CURVE[0][0]) return CHANDE_CURVE[0][1];
+  for (let i = 1; i < CHANDE_CURVE.length; i++) {
+    if (t <= CHANDE_CURVE[i][0]) {
+      const [ta, pa] = CHANDE_CURVE[i - 1];
+      const [tb, pb] = CHANDE_CURVE[i];
+      const u = (t - ta) / (tb - ta || 1);
+      return pa + (pb - pa) * (u * u * (3 - 2 * u));
+    }
+  }
+  return 1;
+}
+
+function paintBayerDither(canvas) {
+  if (!canvas) return;
+  const scale = 6;
+  const w = Math.max(80, Math.ceil(window.innerWidth / scale));
+  const h = Math.max(60, Math.ceil(window.innerHeight / scale));
+  canvas.width = w;
+  canvas.height = h;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+
+  const bayer4 = [
+    0, 8, 2, 10,
+    12, 4, 14, 6,
+    3, 11, 1, 9,
+    15, 7, 13, 5,
+  ];
+  const img = ctx.createImageData(w, h);
+  const d = img.data;
+  for (let y = 0; y < h; y++) {
+    const ny = y / h;
+    for (let x = 0; x < w; x++) {
+      const nx = x / w;
+      const dx = nx - 0.5;
+      const dy = (ny - 0.5) * 1.15;
+      const dist = Math.sqrt(dx * dx + dy * dy);
+      const glow = Math.max(0, 1 - dist * 1.38);
+      const t = bayer4[(y & 3) * 4 + (x & 3)] / 16;
+      const idx = (y * w + x) * 4;
+
+      if (glow > t * 0.92) {
+        // Subtle obsidian-crimson broadcast warmth matching Trà Đá Studio
+        const isAccent = nx > 0.28 && nx < 0.72 && Math.abs(ny - 0.5) < 0.28 && glow > t * 1.05;
+        d[idx] = isAccent ? 64 : 26;
+        d[idx + 1] = isAccent ? 12 : 28;
+        d[idx + 2] = isAccent ? 28 : 34;
+      } else {
+        d[idx] = 2;
+        d[idx + 1] = 3;
+        d[idx + 2] = 5;
+      }
+      d[idx + 3] = 255;
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+}
+
+function getHanoiClockText() {
+  try {
+    const fmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: 'Asia/Ho_Chi_Minh',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    });
+    return `${fmt.format(new Date())} GMT+7`;
+  } catch {
+    return '06:00 GMT+7';
+  }
+}
+
+function wordifyPreloader(preloaderEl) {
+  const nodes = [...preloaderEl.querySelectorAll('[data-cl-word]')];
+  const created = [];
+  for (const el of nodes) {
+    if (el.dataset.wordified === '1') {
+      created.push(...el.querySelectorAll('.cl-word'));
+      continue;
+    }
+    const text = el.textContent || '';
+    if (!text.trim()) continue;
+    el.dataset.wordified = '1';
+    el.textContent = '';
+    for (const part of text.split(/(\s+)/)) {
+      if (!part) continue;
+      if (!part.trim()) {
+        el.appendChild(document.createTextNode(part));
+        continue;
+      }
+      const w = document.createElement('span');
+      w.className = 'cl-word';
+      const t = document.createElement('span');
+      t.className = 'cl-wt';
+      t.textContent = part;
+      const b = document.createElement('span');
+      b.className = 'cl-wb';
+      w.append(t, b);
+      el.appendChild(w);
+      created.push(w);
+    }
+  }
+  return created;
+}
+
 export function runVipPreloader(preloaderEl, onComplete = () => {}) {
   if (!preloaderEl) {
     onComplete();
     return;
   }
-  const alreadyPlayed = sessionStorage.getItem('trada-vip-preloaded') === '1';
-  if (alreadyPlayed || prefersReducedMotion()) {
+  if (preloaderPlayedInPage || prefersReducedMotion()) {
     preloaderEl.classList.add('hidden');
     onComplete();
     return;
   }
+  preloaderPlayedInPage = true;
 
-  sessionStorage.setItem('trada-vip-preloaded', '1');
-  preloaderEl.classList.remove('hidden', 'is-parting', 'is-laser');
+  const backdrop = preloaderEl.querySelector('#clBackdrop');
+  const ditherCanvas = preloaderEl.querySelector('#clDitherCanvas');
+  const bar = preloaderEl.querySelector('#clBar');
+  const fill = preloaderEl.querySelector('#clFill');
+  const pctEl = preloaderEl.querySelector('#clPct');
+  const clockEl = preloaderEl.querySelector('#clClock');
+  const brandCell = preloaderEl.querySelector('#clBrandCell');
+  const trackCell = preloaderEl.querySelector('#clTrackCell');
+  const nav1Cell = preloaderEl.querySelector('#clNav1Cell');
+  const nav2Cell = preloaderEl.querySelector('#clNav2Cell');
+  const flippers = [...preloaderEl.querySelectorAll('[data-cl-flip]')];
+  const skipBtn = preloaderEl.querySelector('#clSkipBtn');
 
-  const countEl = preloaderEl.querySelector('#vipPreloaderCount');
-  const laserEl = preloaderEl.querySelector('#vipPreloaderLaser');
-  const skipBtn = preloaderEl.querySelector('#vipPreloaderSkip');
+  if (clockEl) clockEl.textContent = getHanoiClockText();
+  preloaderEl.classList.remove('hidden', 'is-revealing');
+  document.documentElement.style.overflow = 'hidden';
+  paintBayerDither(ditherCanvas);
+
+  const words = wordifyPreloader(preloaderEl);
+
+  // Unified master clock timeline (ms)
+  const enterStart = 40;
+  const enterDur = 420;
+  const loadStart = 280;
+  const loadDur = 1200;
+  const holdDur = 180;
+  const dockStart = loadStart + loadDur + holdDur; // 1660
+  const dockDur = 680;
+  const revealStart = dockStart + Math.round(dockDur * 0.35); // 1898
+  const revealDur = 560;
+  const fadeStart = dockStart + dockDur - 120; // 2220
+  const fadeDur = 240;
+  const totalDur = Math.max(revealStart + revealDur, fadeStart + fadeDur) + 40; // ~2500ms
+
+  const ease = 'cubic-bezier(0.76, 0, 0.24, 1)';
+  const sweepEase = 'cubic-bezier(0.86, 0, 0.07, 1)';
+  const anims = [];
+  const step = (node, keyframes, delay, duration, easing = ease) => {
+    if (!node || typeof node.animate !== 'function') return;
+    const a = node.animate(keyframes, { delay, duration: Math.max(1, duration), easing, fill: 'both' });
+    a.pause();
+    anims.push(a);
+  };
+
+  // 1. Bar wipes open from center
+  step(bar, [{ clipPath: 'inset(0 50% 0 50%)' }, { clipPath: 'inset(0 0% 0 0%)' }], enterStart, enterDur);
+
+  // 2. Per-word crimson block-reveal sweep
+  const wIn = 210;
+  const wHold = 60;
+  const wOut = 230;
+  const wTotal = wIn + wHold + wOut;
+  const aPt = wIn / wTotal;
+  const bPt = (wIn + wHold) / wTotal;
+  words.forEach((w, i) => {
+    const at = enterStart + enterDur * 0.8 + i * 44;
+    const block = w.querySelector('.cl-wb');
+    const txt = w.querySelector('.cl-wt');
+    step(
+      block,
+      [
+        { transform: 'scaleX(0)', transformOrigin: 'left center', offset: 0, easing: sweepEase },
+        { transform: 'scaleX(1)', transformOrigin: 'left center', offset: aPt, easing: 'linear' },
+        { transform: 'scaleX(1)', transformOrigin: 'right center', offset: bPt, easing: sweepEase },
+        { transform: 'scaleX(0)', transformOrigin: 'right center', offset: 1 },
+      ],
+      at,
+      wTotal,
+      'linear'
+    );
+    step(
+      txt,
+      [
+        { opacity: 0, offset: 0 },
+        { opacity: 0, offset: aPt },
+        { opacity: 1, offset: Math.min(1, aPt + 0.001) },
+        { opacity: 1, offset: 1 },
+      ],
+      at,
+      wTotal,
+      'linear'
+    );
+  });
+
+  // 3. Dock upward from center to top edge
+  step(
+    bar,
+    [{ transform: 'translateY(calc(50vh - var(--cl-bar-h) / 2))' }, { transform: 'translateY(0)' }],
+    dockStart,
+    dockDur
+  );
+  // Subtle surface shift on dock so cells tighten onto the navbar
+  step(
+    brandCell,
+    [{ backgroundColor: 'rgba(2,3,5,0)' }, { backgroundColor: 'rgba(10,12,16,0.96)' }],
+    dockStart,
+    dockDur
+  );
+  step(
+    trackCell,
+    [{ backgroundColor: 'rgba(255,255,255,0.04)' }, { backgroundColor: 'rgba(2,3,5,0.96)' }],
+    dockStart,
+    dockDur
+  );
+  step(
+    nav1Cell,
+    [{ backgroundColor: 'rgba(2,3,5,0)' }, { backgroundColor: 'rgba(10,12,16,0.96)' }],
+    dockStart,
+    dockDur
+  );
+  step(
+    nav2Cell,
+    [{ backgroundColor: 'rgba(2,3,5,0)' }, { backgroundColor: 'rgba(17,19,24,0.96)' }],
+    dockStart,
+    dockDur
+  );
+  // Sweep crimson fill cleanly off the right edge of cell 2
+  step(fill, [{ transform: 'translateX(0)' }, { transform: 'translateX(101%)' }], dockStart, dockDur * 0.72);
+
+  // 4. Vertical text flippers roll up to live clock + section labels
+  flippers.forEach((f) => {
+    const shiftVar = f.closest('.cl-flip--single') ? 'var(--cl-single-h)' : 'var(--cl-face-h)';
+    step(
+      f,
+      [{ transform: 'translateY(0)' }, { transform: `translateY(calc(${shiftVar} * -1))` }],
+      dockStart + 110,
+      dockDur - 110
+    );
+  });
+
+  // 5. Curtain retracts downward, unveiling the Hero
+  step(backdrop, [{ clipPath: 'inset(0% 0 0 0)' }, { clipPath: 'inset(100% 0 0 0)' }], revealStart, revealDur);
+
+  // 6. Cross-fade bar smoothly into the sticky landing navbar
+  step(bar, [{ opacity: 1 }, { opacity: 0 }], fadeStart, fadeDur, 'linear');
 
   let finished = false;
+  let heroTriggered = false;
   let rafId = 0;
 
   const finish = () => {
     if (finished) return;
     finished = true;
     cancelAnimationFrame(rafId);
-    preloaderEl.classList.add('is-parting');
-    onComplete();
-    setTimeout(() => preloaderEl.classList.add('hidden'), 520);
+    anims.forEach((a) => a.cancel());
+    preloaderEl.classList.add('hidden');
+    document.documentElement.style.overflow = '';
+    window.removeEventListener('keydown', onKey);
+    if (!heroTriggered) {
+      heroTriggered = true;
+      onComplete();
+    }
   };
 
-  if (skipBtn) skipBtn.addEventListener('click', finish, { once: true });
+  const onKey = (e) => {
+    if (e.key === 'Escape' || e.key === 'Enter') finish();
+  };
+  if (skipBtn) skipBtn.addEventListener('click', (e) => { e.stopPropagation(); finish(); }, { once: true });
   preloaderEl.addEventListener('click', finish, { once: true });
+  window.addEventListener('keydown', onKey);
 
   const t0 = performance.now();
-  const countDur = 750;
-  const laserDur = 140;
-
   const tick = (now) => {
     if (finished) return;
-    const elapsed = now - t0;
-    const p = clamp01(elapsed / countDur);
-    if (countEl) countEl.textContent = String(Math.round(easeOutExpo(p) * 100)).padStart(2, '0');
+    const T = Math.min(totalDur, Math.max(0, now - t0));
+    for (let i = 0; i < anims.length; i++) anims[i].currentTime = T;
 
-    if (elapsed >= countDur && !preloaderEl.classList.contains('is-laser')) {
-      preloaderEl.classList.add('is-laser');
-      if (laserEl) laserEl.style.transform = 'scaleX(1)';
+    const prog = chandeCurveAt(clamp01((T - loadStart) / loadDur));
+    if (fill) fill.style.width = `${(prog * 100).toFixed(2)}%`;
+    const pct = Math.round(prog * 100);
+    if (pctEl) pctEl.textContent = `${String(pct).padStart(2, '0')}%`;
+    preloaderEl.setAttribute('aria-valuenow', String(pct));
+
+    if (T >= dockStart && !preloaderEl.classList.contains('is-revealing')) {
+      preloaderEl.classList.add('is-revealing');
+    }
+    if (!heroTriggered && T >= revealStart + 180) {
+      heroTriggered = true;
+      document.documentElement.style.overflow = '';
+      onComplete();
     }
 
-    if (elapsed >= countDur + laserDur) {
+    if (T >= totalDur) {
       finish();
       return;
     }
