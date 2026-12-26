@@ -1,19 +1,37 @@
 {
   "id": "2026-12-26",
   "show_title": "TRÀ ĐÁ KINH TẾ",
-  "title": "Bản tin VN 26/12: VN-Index thủng 1.600, lãi suất nóng & thỏa thuận thuế VN–Mỹ",
-  "note": "Số liệu tổng hợp từ bản tin tháng 12/2026 — kiểm tra lại số liệu chính thức từ HOSE/NHNN/BCT trước khi đăng.",
+  "title": "Bản tin VN 26/12: VN-Index hồi nhẹ 1.573, NHNN bơm tiền, vàng thủng $3.600 & Mỹ–Trung gia hạn",
+  "note": "Tổng hợp từ 20 tin sáng 26/12/2026 (Tuổi Trẻ, VnEconomy, Dân Trí, VnExpress, Thanh Niên, Vietstock) — kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.",
   "topic": "vnindex",
   "fps": 30,
-  "duration": 63,
+  "duration": 64,
   "script": {
     "lines": [
-      { "id": "hook", "vo": "Sáng 26 tháng 12, vừa ngồi xuống làm ngụm trà đá đã thấy bảng điện Việt Nam hơi căng rồi nha anh em." },
-      { "id": "vnindex", "vo": "Đầu tiên là VN-Index. Đóng cửa phiên 24 tháng 12 tụt dưới mốc tâm lý 1 nghìn 600, về quanh 1 nghìn 571 điểm. Áp lực bán dồn vô bất động sản, chứng khoán với ngân hàng." },
-      { "id": "banking", "vo": "Kế tiếp là chuyện ngân hàng với tỷ giá. Ngân hàng Nhà nước giữ lãi suất tái cấp vốn ở 4,5 phần trăm, nhưng cuối năm nhiều ngân hàng đua hút vốn, gói ưu đãi có chỗ đẩy lên 7,5 đến hơn 9 phần trăm một năm. Tỷ giá trung tâm neo quanh 25 nghìn 700, may mà kiều hối cận Tết đang đỡ phần nào." },
-      { "id": "tariffs", "vo": "Tin quốc tế đáng chú ý nhất với Việt Nam là vụ thuế quan. Việt Nam với Mỹ vừa chốt đàm phán thỏa thuận thương mại ở Miami, cam kết gỡ thuế phần lớn hàng Mỹ để tránh bị đánh thuế trừng phạt tới 35 phần trăm." },
-      { "id": "trade", "vo": "Nhờ đó đường xuất nhập khẩu tạm dễ thở. Xuất khẩu 11 tháng đã gần 565 tỷ đô la Mỹ, cả năm nhắm mốc hơn 620 tỷ. Cộng thêm Mỹ Trung gia hạn đình chiến thương mại 6 tháng tới tháng 7 năm 2027, chuỗi cung ứng qua Việt Nam đỡ rung lắc ngắn hạn." },
-      { "id": "outro", "vo": "Cuối năm rồi, anh em đang gửi tiết kiệm ăn lãi cao hay canh bắt đáy VN-Index? Bình luận cái coi, mai ngồi trà đá điểm tiếp." }
+      {
+        "id": "hook",
+        "vo": "Sáng 26 tháng 12, vừa ngồi xuống làm ngụm trà đá đã thấy đủ chuyện nóng từ sàn chứng khoán tới giá vàng rồi nha anh em."
+      },
+      {
+        "id": "vnindex",
+        "vo": "Đầu tiên là VN-Index. Phiên 25 tháng 12 lực bắt đáy giúp chỉ số hồi nhẹ lên quanh 1 nghìn 573 điểm, nhưng thanh khoản sàn Thành phố Hồ Chí Minh vẫn rất mỏng, chỉ hơn 9 nghìn 100 tỷ đồng, còn khối ngoại vẫn bán ròng hơn 480 tỷ."
+      },
+      {
+        "id": "banking",
+        "vo": "Kế tiếp là chuyện ngân hàng với lãi suất. Ngân hàng Nhà nước vừa bơm tiền qua thị trường mở giúp lãi suất liên ngân hàng hạ nhiệt. Dù vậy, tỷ lệ tín dụng trên tổng sản phẩm quốc nội năm nay dự kiến lên 155 phần trăm, còn lãi suất tiết kiệm 12 tháng tại nhóm ngân hàng lớn vẫn quanh 6,8 phần trăm một năm."
+      },
+      {
+        "id": "gold",
+        "vo": "Chuyển qua giá vàng. Vàng thế giới vừa thủng mốc 3 nghìn 600 đô la Mỹ một ao, lùi về quanh 3 nghìn 580 đô la Mỹ, thấp nhất 3 tuần, do lạm phát Mỹ vẫn neo 3,8 phần trăm làm lợi suất trái phiếu Mỹ tăng."
+      },
+      {
+        "id": "geopolitics",
+        "vo": "Tin quốc tế đáng chú ý nhất với xuất nhập khẩu Việt Nam là Mỹ với Trung Quốc vừa gia hạn thêm 6 tháng thỏa thuận đình chiến thương mại về đất hiếm, khoáng sản và giảm thuế nhập khẩu, giúp chuỗi cung ứng khu vực tạm đỡ rung lắc ngắn hạn."
+      },
+      {
+        "id": "outro",
+        "vo": "Cuối năm rồi, anh em đang gửi tiết kiệm ăn lãi gần 7 phần trăm, canh mua vàng giảm hay chờ thanh khoản chứng khoán quay lại? Bình luận cái coi, mai ngồi trà đá điểm tiếp."
+      }
     ]
   },
   "scenes": [
@@ -24,87 +42,89 @@
       "mood": "grin",
       "clip": "agree",
       "badge": "BẢN TIN VIỆT NAM • 26/12",
-      "headline": "KINH TẾ VIỆT NAM HÔM NAY",
-      "bullets": ["VN-Index", "Lãi suất & Tỷ giá", "Thuế VN–Mỹ"],
+      "headline": "KINH TẾ VIỆT NAM SÁNG NAY",
+      "bullets": ["VN-Index 1.573", "NHNN & Lãi suất", "Vàng & Mỹ–Trung"],
       "accent": "#ffd400",
       "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
     },
     {
       "id": "hook",
       "start": 0,
-      "end": 6.5,
+      "end": 7.0,
       "mood": "smug",
       "clip": "agree",
       "badge": "BẢN TIN VN 26/12",
       "headline": "KINH TẾ VIỆT NAM CÓ GÌ NÓNG?",
-      "bullets": ["VN-Index • Bank • Tỷ giá", "Thuế quan VN–Mỹ • XNK"],
+      "bullets": ["VN-Index hồi nhẹ • NHNN bơm tiền", "Vàng thủng $3.600 • Mỹ–Trung gia hạn"],
       "accent": "#ffd400",
+      "art_credit": "Ảnh minh họa",
       "art_prompt": "Vibrant Vietnamese morning sidewalk iced-tea glass with fresh lime and folded newspaper on a wooden stool, glowing golden sunrise over Ho Chi Minh City skyscrapers skyline",
       "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
     },
     {
       "id": "vnindex",
-      "start": 6.5,
-      "end": 16.5,
-      "mood": "shock",
+      "start": 7.0,
+      "end": 18.0,
+      "mood": "suspicious",
       "clip": "headShake",
-      "badge": "VN-INDEX",
-      "headline": "THỦNG 1.600 → ~1.571 ĐIỂM",
-      "bullets": ["Áp lực bán BĐS, CK, Bank", "Chốt phiên 24/12/2026"],
+      "badge": "VN-INDEX • 25/12",
+      "headline": "HỒI NHẸ 1.573 • THANH KHOẢN MỎNG",
+      "bullets": ["Khớp lệnh HoSE chỉ 9.126 tỷ", "Khối ngoại bán ròng hơn 482 tỷ"],
       "accent": "#ff5b4d",
-      "art_prompt": "Dramatic glowing red stock market arrow crashing downward through a cracked glass floor platform surrounded by miniature red falling candlestick bars",
+      "art_credit": "Ảnh: Tuổi Trẻ",
       "cam": [[-0.28, 1.42, 3.72], [0.02, 1.50, -0.45], 44]
     },
     {
       "id": "banking",
-      "start": 16.5,
-      "end": 28.5,
-      "mood": "suspicious",
-      "clip": "idle",
-      "badge": "BANK & TỶ GIÁ",
-      "headline": "LÃI SUẤT ĐUA NÓNG • USD ~25.700",
-      "bullets": ["Tái cấp vốn NHNN: 4.5%", "Ưu đãi huy động: 7.5%–9.1%/năm"],
+      "start": 18.0,
+      "end": 31.0,
+      "mood": "talk",
+      "clip": "agree",
+      "badge": "BANK & LÃI SUẤT",
+      "headline": "NHNN BƠM TIỀN • TÍN DỤNG/GDP 155%",
+      "bullets": ["Lãi liên ngân hàng hạ nhiệt", "Gửi 12T nhóm Big 3 giữ 6,8%/năm"],
       "accent": "#4dc3ff",
-      "art_prompt": "Shiny golden brass balance scale weighing thick stacks of green dollar bills against gold coins and red rising thermometer pressure gauge, clean bright background",
+      "art_credit": "Ảnh: VnEconomy",
       "cam": [[0.30, 1.54, 3.68], [-0.02, 1.52, -0.45], 44]
     },
     {
-      "id": "tariffs",
-      "start": 28.5,
-      "end": 38.5,
-      "mood": "talk",
-      "clip": "agree",
-      "badge": "THUẾ QUAN VN–MỸ",
-      "headline": "CHỐT ĐÀM PHÁN THỎA THUẬN ART",
-      "bullets": ["Né rủi ro thuế trừng phạt 35%", "Lấy ý kiến dự kiến tháng 1/2027"],
+      "id": "gold",
+      "start": 31.0,
+      "end": 42.0,
+      "mood": "shock",
+      "clip": "headShake",
+      "badge": "GIÁ VÀNG & FED",
+      "headline": "VÀNG THỦNG $3.600 → ~$3.580/OZ",
+      "bullets": ["Thấp nhất 3 tuần gần đây", "Lạm phát PCE Mỹ neo 3,8%"],
       "accent": "#ffd400",
-      "art_prompt": "Container ship gliding smoothly through an open giant golden customs archway gate between stylized Vietnam and United States flag ribbons over bright blue ocean",
+      "art_credit": "Ảnh: Dân Trí",
       "cam": [[-0.24, 1.70, 3.78], [0.0, 1.50, -0.45], 44]
     },
     {
-      "id": "trade",
-      "start": 38.5,
-      "end": 50.5,
-      "mood": "sigh",
-      "clip": "idle",
-      "badge": "XUẤT NHẬP KHẨU",
-      "headline": "XUẤT KHẨU 11T GẦN $565 TỶ",
-      "bullets": ["Cả năm nhắm mốc ~$623–625 tỷ", "Mỹ–Trung đình chiến tới 07/2027"],
+      "id": "geopolitics",
+      "start": 42.0,
+      "end": 53.0,
+      "mood": "smug",
+      "clip": "agree",
+      "badge": "MỸ–TRUNG • XNK VN",
+      "headline": "GIA HẠN ĐÌNH CHIẾN THƯƠNG MẠI 6 THÁNG",
+      "bullets": ["Giữ giảm thuế & đất hiếm, khoáng sản", "Chuỗi cung ứng VN đỡ rung lắc ngắn hạn"],
       "accent": "#7cf29c",
-      "art_prompt": "Sunlit panoramic Vietnamese deep-sea container port filled with colorful stacked shipping containers, tall yellow gantry cranes and a giant cargo vessel sailing outward",
+      "art_credit": "Ảnh: VnExpress",
       "cam": [[0.22, 1.40, 3.58], [0.0, 1.48, -0.45], 43]
     },
     {
       "id": "outro",
-      "start": 50.5,
-      "end": 58.0,
+      "start": 53.0,
+      "end": 61.2,
       "mood": "grin",
       "clip": "agree",
       "badge": "HẸN SÁNG MAI",
-      "headline": "GỬI BANK HAY BẮT ĐÁY?",
+      "headline": "GỬI BANK, MUA VÀNG HAY CHỜ CHỨNG?",
       "bullets": ["Bình luận bên dưới nhé!", "Follow nghe điểm tin VN mỗi sáng"],
       "accent": "#ffd400",
-      "art_prompt": "Split visual metaphor showing a glossy golden piggy bank bank vault on the left side and a rising green glowing stock candlestick rocket chart on the right side",
+      "art_credit": "Ảnh minh họa",
+      "art_prompt": "Split visual metaphor showing a glossy golden piggy bank vault on the left, gleaming gold bars in the middle, and a rising emerald green stock candlestick arrow on the right",
       "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
     },
     {
@@ -114,7 +134,7 @@
       "mood": "grin",
       "clip": "agree",
       "badge": "TRÀ ĐÁ KINH TẾ",
-      "headline": "GỬI BANK HAY CANH BẮT ĐÁY?",
+      "headline": "GỬI BANK, VÀNG HAY CHỜ CHỨNG?",
       "bullets": ["Bình luận quan điểm của bạn bên dưới", "Follow nghe tin kinh tế VN mỗi sáng"],
       "accent": "#ffd400",
       "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
