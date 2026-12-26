@@ -273,7 +273,7 @@
         </div>
       </section>
 
-      <!-- 6. 4-COLUMN CASCADING PRODUCT GALLERY (LANDO ZZ()) -->
+      <!-- 6. SINGLE-ROW 4-CARD BUTTON-CONTROLLED GALLERY SLIDER -->
       <section class="ln-gallery" id="productGallery">
         <div class="ln-container">
           <div class="ln-sec-head" data-reveal>
@@ -281,10 +281,15 @@
               <div class="section-label" style="border:none;margin-bottom:4px;padding:0;">Sản phẩm nổi bật</div>
               <h2 class="ln-sec-title">Các khung hình sản phẩm</h2>
             </div>
-            <span class="muted-text">Bấm vào từng ảnh để xem lớn</span>
+            <div class="ln-gal-controls">
+              <button type="button" class="btn btn-outline btn-xs" id="galPrevBtn" aria-label="Xem ảnh trước">← Trước</button>
+              <span class="ln-gal-counter" id="galCounter">01 – 04 / 08</span>
+              <button type="button" class="btn btn-outline btn-xs" id="galNextBtn" aria-label="Xem ảnh tiếp">Tiếp →</button>
+            </div>
           </div>
 
-          <div class="ln-ggrid" data-helmet-grid>
+          <div class="ln-gal-viewport">
+            <div class="ln-ggrid" data-helmet-grid>
             <button type="button" class="ln-gitem" data-full-src="/assets/shows/02-cafe.jpg" data-title="Mở đầu • Quán trà đá" data-desc="Giới thiệu 5 diễn biến lớn ảnh hưởng trực tiếp tới ví tiền người Việt sáng 26/12.">
               <img src="/assets/shows/02-cafe.jpg" alt="Quán trà đá" loading="lazy" />
               <div class="ln-gcap"><span>01</span><strong>Quán trà đá</strong></div>
@@ -317,6 +322,7 @@
               <img src="/assets/shows/09-outro.jpg" alt="Kết tập" loading="lazy" />
               <div class="ln-gcap"><span>08</span><strong>Kết &amp; Hỏi đáp</strong></div>
             </button>
+            </div>
           </div>
         </div>
       </section>
@@ -346,57 +352,57 @@
         </div>
       </section>
 
-      <!-- 8. PLATFORM STRIP (TIKTOK / YOUTUBE SHORTS / INSTAGRAM REELS / FACEBOOK REELS) -->
-      <section class="ln-platforms" id="platformStrip">
+      <!-- 8. EDITORIAL HORIZONTAL LOGO RIBBON (NO BOXES, SERIF TYPE MATCHING SITE) -->
+      <section class="ln-platforms" id="platformStrip" aria-label="Phát sóng đa nền tảng">
         <div class="ln-container">
-          <div class="section-label" data-reveal>Phát sóng đa nền tảng</div>
-          <div class="ln-plat-grid" data-reveal>
-            <div class="ln-plat-card">
-              <div class="ln-plat-icon ln-plat-tiktok" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="28" height="28">
-                  <path fill="#25F4EE" transform="translate(-0.9 -0.6)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/>
-                  <path fill="#FE2C55" transform="translate(0.9 0.6)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/>
+          <div class="section-label ln-plat-eyebrow" data-reveal>Phát sóng đa nền tảng</div>
+        </div>
+        <div class="ln-plat-ribbon" data-marquee-scroll-direction-target data-marquee-speed="26" data-marquee-hover-pause>
+          <div class="ln-marquee-track" data-marquee-scroll-target>
+            <div class="ln-ribbon-group" data-marquee-collection-target>
+              <span class="ln-ribbon-item">
+                <svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
+                  <path fill="#25F4EE" transform="translate(-0.85 -0.55)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/>
+                  <path fill="#FE2C55" transform="translate(0.85 0.55)" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/>
                   <path fill="currentColor" d="M19.59 6.69a4.83 4.83 0 0 1-3.77-4.25V2h-3.45v13.67a2.89 2.89 0 0 1-5.2 1.74 2.89 2.89 0 0 1 2.31-4.64c.29 0 .58.04.86.12V9.4a6.33 6.33 0 0 0-.86-.06A6.34 6.34 0 0 0 3.14 15.7a6.34 6.34 0 0 0 10.82 4.48 6.3 6.3 0 0 0 1.86-4.49V8.74a8.26 8.26 0 0 0 4.77 1.52V6.81a4.82 4.82 0 0 1-1-.12Z"/>
                 </svg>
-              </div>
-              <strong>TikTok</strong>
-            </div>
-            <div class="ln-plat-card">
-              <div class="ln-plat-icon ln-plat-yt" aria-hidden="true">
-                <svg viewBox="0 0 24 24" width="32" height="32">
-                  <path fill="#FF0000" d="M23.5 6.2a3.02 3.02 0 0 0-2.12-2.14C19.5 3.55 12 3.55 12 3.55s-7.5 0-9.38.51A3.02 3.02 0 0 0 .5 6.2 31.3 31.3 0 0 0 0 12a31.3 31.3 0 0 0 .5 5.8 3.02 3.02 0 0 0 2.12 2.14c1.88.51 9.38.51 9.38.51s7.5 0 9.38-.51a3.02 3.02 0 0 0 2.12-2.14A31.3 31.3 0 0 0 24 12a31.3 31.3 0 0 0-.5-5.8Z"/>
-                  <path fill="#FFFFFF" d="M9.6 15.6V8.4l6.2 3.6-6.2 3.6Z"/>
+                <span>TikTok</span>
+              </span>
+              <span class="ln-ribbon-sep" aria-hidden="true">/</span>
+              <span class="ln-ribbon-item">
+                <svg viewBox="0 0 28 20" width="28" height="20" aria-hidden="true">
+                  <path fill="#FF0000" d="M27.4 3.1A3.5 3.5 0 0 0 24.9.6C22.7 0 14 0 14 0S5.3 0 3.1.6A3.5 3.5 0 0 0 .6 3.1C0 5.3 0 10 0 10s0 4.7.6 6.9a3.5 3.5 0 0 0 2.5 2.5C5.3 20 14 20 14 20s8.7 0 10.9-.6a3.5 3.5 0 0 0 2.5-2.5C28 14.7 28 10 28 10s0-4.7-.6-6.9Z"/>
+                  <path fill="#FFFFFF" d="M11.2 14.3V5.7L18.5 10l-7.3 4.3Z"/>
                 </svg>
-              </div>
-              <strong>YouTube Shorts</strong>
-            </div>
-            <div class="ln-plat-card">
-              <div class="ln-plat-icon ln-plat-ig" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="34" height="34">
+                <span>YouTube Shorts</span>
+              </span>
+              <span class="ln-ribbon-sep" aria-hidden="true">/</span>
+              <span class="ln-ribbon-item">
+                <svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
                   <defs>
-                    <linearGradient id="igBrandGrad" x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
+                    <linearGradient id="igRibbonGrad" x1="6" y1="42" x2="42" y2="6" gradientUnits="userSpaceOnUse">
                       <stop offset="0%" stop-color="#F58529"/>
                       <stop offset="35%" stop-color="#DD2A7B"/>
                       <stop offset="70%" stop-color="#8134AF"/>
                       <stop offset="100%" stop-color="#515BD4"/>
                     </linearGradient>
                   </defs>
-                  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#igBrandGrad)"/>
+                  <rect x="2" y="2" width="44" height="44" rx="12" fill="url(#igRibbonGrad)"/>
                   <rect x="11" y="11" width="26" height="26" rx="7.5" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
                   <circle cx="24" cy="24" r="6.2" fill="none" stroke="#FFFFFF" stroke-width="3.2"/>
                   <circle cx="32.4" cy="15.6" r="2.1" fill="#FFFFFF"/>
                 </svg>
-              </div>
-              <strong>Instagram Reels</strong>
-            </div>
-            <div class="ln-plat-card">
-              <div class="ln-plat-icon ln-plat-fb" aria-hidden="true">
-                <svg viewBox="0 0 48 48" width="34" height="34">
+                <span>Instagram Reels</span>
+              </span>
+              <span class="ln-ribbon-sep" aria-hidden="true">/</span>
+              <span class="ln-ribbon-item">
+                <svg viewBox="0 0 48 48" width="26" height="26" aria-hidden="true">
                   <circle cx="24" cy="24" r="22" fill="#1877F2"/>
                   <path fill="#FFFFFF" d="M29.4 25.4l.9-5.9h-5.6v-3.8c0-1.6.8-3.2 3.3-3.2h2.6V7.5s-2.3-.4-4.6-.4c-4.7 0-7.7 2.8-7.7 8v4.4h-5.2v5.9h5.2v14.2a22.1 22.1 0 0 0 6.4 0V25.4h4.7Z"/>
                 </svg>
-              </div>
-              <strong>Facebook Reels</strong>
+                <span>Facebook Reels</span>
+              </span>
+              <span class="ln-ribbon-sep" aria-hidden="true">/</span>
             </div>
           </div>
         </div>
@@ -420,7 +426,14 @@
         <button type="button" class="ln-lb-close" id="lbCloseBtn" aria-label="Đóng">×</button>
         <img id="lbImg" src="" alt="" />
         <div class="ln-lb-meta">
-          <h3 id="lbTitle"></h3>
+          <div class="ln-lb-head">
+            <h3 id="lbTitle"></h3>
+            <div class="ln-lb-nav">
+              <button type="button" class="btn btn-outline btn-xs" id="lbPrevBtn" aria-label="Ảnh trước">←</button>
+              <span class="ln-gal-counter" id="lbCounter">01 / 08</span>
+              <button type="button" class="btn btn-outline btn-xs" id="lbNextBtn" aria-label="Ảnh tiếp">→</button>
+            </div>
+          </div>
           <p id="lbDesc"></p>
         </div>
       </div>

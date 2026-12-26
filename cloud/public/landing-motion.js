@@ -207,6 +207,14 @@ export function initDirectionMarquee(rootEl) {
     let rafId = 0;
 
     const baseSpeed = Number(wrap.dataset.marqueeSpeed || 46); // px/sec
+    const hoverPause = wrap.hasAttribute('data-marquee-hover-pause');
+    let speedMul = 1;
+    let isHovered = false;
+
+    const onEnter = () => { if (hoverPause) isHovered = true; };
+    const onLeave = () => { if (hoverPause) isHovered = false; };
+    wrap.addEventListener('pointerenter', onEnter);
+    wrap.addEventListener('pointerleave', onLeave);
 
     const onScroll = () => {
       const y = window.scrollY;
@@ -224,8 +232,9 @@ export function initDirectionMarquee(rootEl) {
       lastTs = now;
 
       const loopW = source.offsetWidth || 1000;
+      speedMul = damp(speedMul, isHovered ? 0 : 1, 7.0, dt);
       velBoost = damp(velBoost, 0, 5.5, dt);
-      offsetPx += (direction * baseSpeed + velBoost) * dt;
+      offsetPx += (direction * baseSpeed * speedMul + velBoost * speedMul) * dt;
 
       if (offsetPx <= -loopW) offsetPx += loopW;
       if (offsetPx > 0) offsetPx -= loopW;
@@ -247,6 +256,8 @@ export function initDirectionMarquee(rootEl) {
 
     return () => {
       cancelAnimationFrame(rafId);
+      wrap.removeEventListener('pointerenter', onEnter);
+      wrap.removeEventListener('pointerleave', onLeave);
       window.removeEventListener('scroll', onScroll);
       document.removeEventListener('visibilitychange', onVis);
     };
@@ -420,36 +431,94 @@ export function initSplitConverge(sectionEl) {
   };
 }
 
-// ---------- 6. 4-Column Cascading Gallery + Lightbox (Lando ZZ()) ----------
+// ---------- 6. Single-Row 4-Card Button-Controlled Gallery Slider + Lightbox ----------
 export function initCascadingGallery(gridEl, lightboxEl) {
   if (!gridEl) return { destroy() {} };
   const items = [...gridEl.querySelectorAll('.ln-gitem')];
   if (!items.length) return { destroy() {} };
 
-  // Wire lightbox modal
+  const section = gridEl.closest('section') || document;
+  const prevBtn = section.querySelector('#galPrevBtn');
+  const nextBtn = section.querySelector('#galNextBtn');
+  const counterEl = section.querySelector('#galCounter');
+
+  const getPerView = () => (window.innerWidth <= 1120 ? 2 : 4);
+  let offset = 0;
+
+  const updateSlider = () => {
+    const perView = getPerView();
+    const maxOffset = Math.max(0, items.length - perView);
+    if (offset > maxOffset) offset = maxOffset;
+    if (offset < 0) offset = 0;
+
+    const firstRect = items[0].getBoundingClientRect();
+    const gap = parseFloat(getComputedStyle(gridEl).gap || '18') || 18;
+    const stepPx = firstRect.width + gap;
+    gridEl.style.transform = `translate3d(${(-offset * stepPx).toFixed(1)}px, 0, 0)`;
+
+    if (counterEl) {
+      const start = String(offset + 1).padStart(2, '0');
+      const end = String(Math.min(items.length, offset + perView)).padStart(2, '0');
+      const total = String(items.length).padStart(2, '0');
+      counterEl.textContent = `${start} – ${end} / ${total}`;
+    }
+  };
+
+  const stepSlider = (dir) => {
+    const perView = getPerView();
+    const maxOffset = Math.max(0, items.length - perView);
+    if (maxOffset === 0) return;
+    offset = offset + dir;
+    if (offset > maxOffset) offset = 0;
+    if (offset < 0) offset = maxOffset;
+    updateSlider();
+  };
+
+  const onPrev = () => stepSlider(-1);
+  const onNext = () => stepSlider(1);
+  if (prevBtn) prevBtn.addEventListener('click', onPrev);
+  if (nextBtn) nextBtn.addEventListener('click', onNext);
+
+  // Lightbox with Prev/Next & ArrowLeft/ArrowRight
   const lbImg = lightboxEl?.querySelector('#lbImg');
   const lbTitle = lightboxEl?.querySelector('#lbTitle');
   const lbDesc = lightboxEl?.querySelector('#lbDesc');
+  const lbCounter = lightboxEl?.querySelector('#lbCounter');
+  const lbPrev = lightboxEl?.querySelector('#lbPrevBtn');
+  const lbNext = lightboxEl?.querySelector('#lbNextBtn');
   const lbClose = lightboxEl?.querySelector('#lbCloseBtn');
+  let activeLbIdx = -1;
 
-  const closeLb = () => {
-    if (!lightboxEl) return;
-    lightboxEl.classList.add('hidden');
-    document.body.style.overflow = '';
-  };
-
-  const openLb = (btn) => {
-    if (!lightboxEl || !lbImg) return;
+  const renderLb = (idx) => {
+    activeLbIdx = ((idx % items.length) + items.length) % items.length;
+    const btn = items[activeLbIdx];
+    if (!lightboxEl || !lbImg || !btn) return;
     lbImg.src = btn.dataset.fullSrc || '';
     lbImg.alt = btn.dataset.title || '';
     if (lbTitle) lbTitle.textContent = btn.dataset.title || '';
     if (lbDesc) lbDesc.textContent = btn.dataset.desc || '';
-    lightboxEl.classList.remove('hidden');
+    if (lbCounter) {
+      lbCounter.textContent = `${String(activeLbIdx + 1).padStart(2, '0')} / ${String(items.length).padStart(2, '0')}`;
+    }
+  };
+
+  const openLb = (idx) => {
+    renderLb(idx);
+    if (lightboxEl) lightboxEl.classList.remove('hidden');
     document.body.style.overflow = 'hidden';
   };
 
-  const itemClicks = items.map((item) => {
-    const fn = () => openLb(item);
+  const closeLb = () => {
+    activeLbIdx = -1;
+    if (lightboxEl) lightboxEl.classList.add('hidden');
+    document.body.style.overflow = '';
+  };
+
+  const onLbPrev = () => { if (activeLbIdx >= 0) renderLb(activeLbIdx - 1); };
+  const onLbNext = () => { if (activeLbIdx >= 0) renderLb(activeLbIdx + 1); };
+
+  const itemClicks = items.map((item, idx) => {
+    const fn = () => openLb(idx);
     item.addEventListener('click', fn);
     return [item, fn];
   });
@@ -457,61 +526,34 @@ export function initCascadingGallery(gridEl, lightboxEl) {
   const onBackdrop = (e) => {
     if (e.target === lightboxEl) closeLb();
   };
-  const onEsc = (e) => {
+  const onKey = (e) => {
+    if (activeLbIdx < 0) return;
     if (e.key === 'Escape') closeLb();
+    else if (e.key === 'ArrowLeft') renderLb(activeLbIdx - 1);
+    else if (e.key === 'ArrowRight') renderLb(activeLbIdx + 1);
   };
 
   if (lightboxEl) lightboxEl.addEventListener('click', onBackdrop);
   if (lbClose) lbClose.addEventListener('click', closeLb);
-  window.addEventListener('keydown', onEsc);
+  if (lbPrev) lbPrev.addEventListener('click', onLbPrev);
+  if (lbNext) lbNext.addEventListener('click', onLbNext);
+  window.addEventListener('keydown', onKey);
+  window.addEventListener('resize', updateSlider, { passive: true });
 
-  let curP = 0;
-  let lastTs = performance.now();
-  let rafId = 0;
-
-  const tick = (now) => {
-    const dt = (now - lastTs) * 0.001;
-    lastTs = now;
-
-    if (window.innerWidth <= 900 || prefersReducedMotion()) {
-      items.forEach((el) => { el.style.transform = 'none'; });
-    } else {
-      const vh = Math.max(1, window.innerHeight);
-      const rect = gridEl.getBoundingClientRect();
-      const maxScroll = Math.max(0, document.documentElement.scrollHeight - vh);
-      const atBottom = window.scrollY >= maxScroll - 100;
-      const raw = atBottom ? 1 : (vh * 0.95 - rect.top) / (vh * 0.72);
-      const targetP = clamp01(raw);
-      curP = damp(curP, targetP, 8.2, dt);
-      const inv = 1 - curP;
-
-      items.forEach((el, idx) => {
-        const col = idx % 4;
-        const y = col * 34 * inv;
-        el.style.transform = `translate3d(0, ${y.toFixed(1)}px, 0)`;
-      });
-    }
-
-    if (!document.hidden) rafId = requestAnimationFrame(tick);
-  };
-
-  const onVis = () => {
-    if (!document.hidden) {
-      lastTs = performance.now();
-      rafId = requestAnimationFrame(tick);
-    }
-  };
-  document.addEventListener('visibilitychange', onVis);
-  rafId = requestAnimationFrame(tick);
+  // Initial layout
+  requestAnimationFrame(updateSlider);
 
   return {
     destroy() {
-      cancelAnimationFrame(rafId);
-      document.removeEventListener('visibilitychange', onVis);
+      if (prevBtn) prevBtn.removeEventListener('click', onPrev);
+      if (nextBtn) nextBtn.removeEventListener('click', onNext);
       itemClicks.forEach(([el, fn]) => el.removeEventListener('click', fn));
       if (lightboxEl) lightboxEl.removeEventListener('click', onBackdrop);
       if (lbClose) lbClose.removeEventListener('click', closeLb);
-      window.removeEventListener('keydown', onEsc);
+      if (lbPrev) lbPrev.removeEventListener('click', onLbPrev);
+      if (lbNext) lbNext.removeEventListener('click', onLbNext);
+      window.removeEventListener('keydown', onKey);
+      window.removeEventListener('resize', updateSlider);
       document.body.style.overflow = '';
     },
   };
