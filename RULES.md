@@ -37,10 +37,13 @@ Tổng hợp từ 3 workflow viral (Version Six `LESSONS.md`, Goretska AI `three
   - Trên bảng tin 3D (`headline` / `bullets`): được dùng từ viết tắt gọn gàng (`NHTW`, `NHNN`, `XNK`, `BĐS`, `CK`, `FDI`, `USD`, `VND`).
   - Trong lời thoại đọc (`vo`): **luôn viết đầy đủ bằng tiếng Việt** (vd: *"Ngân hàng Trung ương"*, *"Ngân hàng Nhà nước"*, *"xuất nhập khẩu"*, *"bất động sản"*). Pipeline tự động mở rộng thêm qua [config/tts_glossary.json](config/tts_glossary.json) khi sinh TTS.
 - **Cấm câu mở đầu sáo rỗng:** *"Trong bối cảnh hiện nay..."*, *"Hôm nay chúng ta cùng điểm qua..."*, *"Hãy cùng tìm hiểu..."*.
-- **Công thức 45–75 giây (~3.7–4 từ/giây):**
-  1. **Hook (0–5s):** Phản ứng đời thường + 1 con số VN gây chú ý (*"Vừa ngồi xuống làm ngụm trà đá..."*).
-  2. **Thân (3–4 nhịp):** Mỗi nhịp 10–14s, câu ngắn, gần gũi "lất cất", dịch mọi khái niệm vĩ mô sang ví tiền người Việt.
-  3. **Outro (cuối):** Câu hỏi mở kéo bình luận (*"Gửi bank hay canh bắt đáy?"*).
+- **Thời lượng mặc định bản tin sâu (`morning` / `weekend_wrap`): 2–3 phút (`140–175s`, ~`4.200–5.250 frame @ 30fps`, ~`520–620 từ tiếng Việt`).**
+  - Chia thành **`10–12` cảnh ngắn (`10–16s`/cảnh)** để đổi góc máy + ảnh thật liên tục, không bao giờ giữ 1 ảnh nhàm chán lâu quá 16 giây.
+  - Mỗi tin phải đủ 3 lớp: **Số liệu cụ thể → Nguyên nhân → Tác động trực tiếp tới ví tiền người Việt**.
+  - Các tuyến ngắn như `myth_bust` vẫn có thể làm gọn `60s` khi cần.
+  1. **Hook (0–8s):** Phản ứng đời thường + điểm mặt 4–5 tin lớn đụng thẳng ví tiền.
+  2. **Thân (9–10 nhịp sâu):** Đi sâu từng mảng (`VN-Index`, `Ngân hàng/Lãi suất`, `Vàng/FED`, `Địa chính trị/XNK`, `Góc nhìn tuần/năm tới`).
+  3. **Outro (cuối):** Câu hỏi mở kéo bình luận + end-card CTA.
 - **Tuân thủ an toàn tài chính:** luôn giữ vai trò dịch tin tham khảo; **không** phím mã cổ phiếu cụ thể, **không** kêu gọi tất tay/mua bán. Luôn gắn caption nhỏ: *"Thông tin tham khảo, không phải lời khuyên đầu tư."*
 - **Luôn xác minh số liệu** từ nguồn chính thống (HOSE, NHNN, Tổng cục Hải quan/BCT, báo lớn) trước khi bấm render final.
 

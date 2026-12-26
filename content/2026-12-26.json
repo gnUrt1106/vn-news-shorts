@@ -1,36 +1,56 @@
 {
   "id": "2026-12-26",
   "show_title": "TRÀ ĐÁ KINH TẾ",
-  "title": "Bản tin VN 26/12: VN-Index hồi nhẹ 1.573, NHNN bơm tiền, vàng thủng $3.600 & Mỹ–Trung gia hạn",
+  "title": "Bản tin sâu VN 26/12: VN-Index hồi 1.573, NHNN bơm tiền, lãi suất, vàng thủng $3.600 & 3 biến số 2027",
   "note": "Tổng hợp từ 20 tin sáng 26/12/2026 (Tuổi Trẻ, VnEconomy, Dân Trí, VnExpress, Thanh Niên, Vietstock) — kiểm tra lại số liệu trước khi đăng. Thông tin tham khảo, không phải lời khuyên đầu tư.",
   "topic": "vnindex",
   "fps": 30,
-  "duration": 64,
+  "duration": 164,
   "script": {
     "lines": [
       {
         "id": "hook",
-        "vo": "Sáng 26 tháng 12, vừa ngồi xuống làm ngụm trà đá đã thấy đủ chuyện nóng từ sàn chứng khoán tới giá vàng rồi nha anh em."
+        "vo": "Sáng 26 tháng 12, rót ly trà đá nghe kỹ chút nha anh em, vì cuối năm đang có 5 diễn biến lớn đụng thẳng ví tiền người Việt."
       },
       {
-        "id": "vnindex",
-        "vo": "Đầu tiên là VN-Index. Phiên 25 tháng 12 lực bắt đáy giúp chỉ số hồi nhẹ lên quanh 1 nghìn 573 điểm, nhưng thanh khoản sàn Thành phố Hồ Chí Minh vẫn rất mỏng, chỉ hơn 9 nghìn 100 tỷ đồng, còn khối ngoại vẫn bán ròng hơn 480 tỷ."
+        "id": "vnindex_rebound",
+        "vo": "Đầu tiên là VN-Index. Phiên 24 tháng 12 áp lực bán tháo đẩy chỉ số xuống thấp nhất 17 tháng, hơn 43 phần trăm mã sàn Thành phố Hồ Chí Minh giảm quá 2 phần trăm. Chiều 25 tháng 12 lực bắt đáy mới kéo hồi nhẹ lên 1 nghìn 573 điểm nhờ nhóm công nghệ và thép."
       },
       {
-        "id": "banking",
-        "vo": "Kế tiếp là chuyện ngân hàng với lãi suất. Ngân hàng Nhà nước vừa bơm tiền qua thị trường mở giúp lãi suất liên ngân hàng hạ nhiệt. Dù vậy, tỷ lệ tín dụng trên tổng sản phẩm quốc nội năm nay dự kiến lên 155 phần trăm, còn lãi suất tiết kiệm 12 tháng tại nhóm ngân hàng lớn vẫn quanh 6,8 phần trăm một năm."
+        "id": "vnindex_liquidity",
+        "vo": "Nhưng đừng vội mừng, thanh khoản vẫn cực mỏng. Cả phiên 25 tháng 12 khớp lệnh sàn Thành phố Hồ Chí Minh chỉ đạt 9 nghìn 126 tỷ đồng. Khối ngoại xả ròng hơn 482 tỷ vào nhóm ngân hàng và vốn hóa lớn, còn tự doanh cũng bán ròng. Nhiều mã chứng khoán đã giảm 50 tới 60 phần trăm từ đỉnh nên tâm lý còn dè chừng."
       },
       {
-        "id": "gold",
-        "vo": "Chuyển qua giá vàng. Vàng thế giới vừa thủng mốc 3 nghìn 600 đô la Mỹ một ao, lùi về quanh 3 nghìn 580 đô la Mỹ, thấp nhất 3 tuần, do lạm phát Mỹ vẫn neo 3,8 phần trăm làm lợi suất trái phiếu Mỹ tăng."
+        "id": "banking_liquidity",
+        "vo": "Gốc rễ dòng tiền nằm ở ngân hàng. Ngân hàng Nhà nước vừa bơm tiền qua thị trường mở, giúp lãi suất liên ngân hàng hạ nhiệt nhanh. Nhưng tại họp báo 23 tháng 12, tỷ lệ tín dụng trên tổng sản phẩm quốc nội dự kiến lên 155 phần trăm năm 2026, chênh lệch cho vay với huy động vẫn quanh 1 triệu tỷ đồng."
       },
       {
-        "id": "geopolitics",
-        "vo": "Tin quốc tế đáng chú ý nhất với xuất nhập khẩu Việt Nam là Mỹ với Trung Quốc vừa gia hạn thêm 6 tháng thỏa thuận đình chiến thương mại về đất hiếm, khoáng sản và giảm thuế nhập khẩu, giúp chuỗi cung ứng khu vực tạm đỡ rung lắc ngắn hạn."
+        "id": "banking_rates",
+        "vo": "Áp lực vốn đó làm lãi tiết kiệm cuối năm khá hay. Khảo sát 33 ngân hàng có 6 nơi hạ nhẹ kỳ hạn 6 đến 12 tháng. Mức 7 phần trăm một năm giờ chỉ còn 3 ngân hàng niêm yết, còn nhóm lớn như BIDV, Vietcombank và VietinBank vẫn giữ 6,8 phần trăm. Tiền gửi an toàn, lợi suất tốt nên khó ồ ạt chảy ra."
+      },
+      {
+        "id": "gold_drop",
+        "vo": "Qua giá vàng nha. Vàng thế giới vừa giảm 3 phiên liên tiếp, thủng mốc 3 nghìn 600 đô la Mỹ một ao, về quanh 3 nghìn 580 đô la Mỹ, thấp nhất 3 tuần. Ai định mua vàng trong nước cần lưu ý nhịp chỉnh này để tránh mua đuổi lúc chênh lệch cao."
+      },
+      {
+        "id": "gold_fed",
+        "vo": "Vì sao vàng giảm? Dữ liệu Mỹ tháng 11 khá trái chiều: đơn hàng lâu bền giảm sâu 1,6 phần trăm, nhưng lạm phát mà Cục Dự trữ Liên bang Mỹ theo dõi vẫn neo 3,8 phần trăm. Cộng thêm dầu tăng, thị trường lo lãi suất cao kéo dài, đẩy lợi suất trái phiếu Mỹ lên và đè giá vàng."
+      },
+      {
+        "id": "geopolitics_truce",
+        "vo": "Bù lại, thương mại quốc tế vừa có tin tốt cho xuất nhập khẩu Việt Nam. Mỹ và Trung Quốc tiếp tục gia hạn 6 tháng đình chiến thương mại về đất hiếm, khoáng sản và giảm thuế nhập khẩu. Điều này giúp doanh nghiệp xuất khẩu Việt Nam có thêm khoảng đệm ổn định để chốt đơn hàng nửa đầu năm 2027."
+      },
+      {
+        "id": "global_chips_oil",
+        "vo": "Nhưng công nghệ và năng lượng chưa yên. Chứng khoán Mỹ đứt chuỗi 4 phiên tăng vì cổ phiếu chip bị xả mạnh do lo Mỹ siết xuất khẩu bán dẫn, còn giá dầu leo thang. Nếu dầu neo cao lâu, chi phí vận tải biển và logistics của doanh nghiệp Việt Nam đầu năm mới sẽ chịu sức ép rõ."
+      },
+      {
+        "id": "outlook_2027",
+        "vo": "Nhìn sang 2027, nửa đầu năm thị trường còn 3 biến số lớn: lãi suất, tỷ giá và trái phiếu doanh nghiệp đáo hạn. Nhiều báo cáo kỳ vọng sáng hơn từ giữa năm, có nơi đặt mục tiêu tham khảo VN-Index quanh 1 nghìn 900 điểm. Nhớ nha, đó chỉ là dự báo tham khảo, không phải lời khuyên đầu tư."
       },
       {
         "id": "outro",
-        "vo": "Cuối năm rồi, anh em đang gửi tiết kiệm ăn lãi gần 7 phần trăm, canh mua vàng giảm hay chờ thanh khoản chứng khoán quay lại? Bình luận cái coi, mai ngồi trà đá điểm tiếp."
+        "vo": "Cuối năm rồi, anh em chọn gửi tiết kiệm gần 7 phần trăm, canh vàng giảm hay chờ chứng khoán sang 2027? Bình luận góc nhìn bên dưới nha, sáng mai ngồi trà đá bàn tiếp!"
       }
     ]
   },
@@ -41,87 +61,152 @@
       "duration": 2.2,
       "mood": "grin",
       "clip": "agree",
-      "badge": "BẢN TIN VIỆT NAM • 26/12",
-      "headline": "KINH TẾ VIỆT NAM SÁNG NAY",
-      "bullets": ["VN-Index 1.573", "NHNN & Lãi suất", "Vàng & Mỹ–Trung"],
+      "badge": "BẢN TIN SÂU VN • 26/12",
+      "headline": "KINH TẾ VIỆT NAM TOÀN CẢNH",
+      "bullets": ["VN-Index & Dòng tiền", "NHNN & Lãi suất", "Vàng • Mỹ–Trung • 2027"],
       "accent": "#ffd400",
       "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
     },
     {
       "id": "hook",
       "start": 0,
-      "end": 7.0,
+      "end": 12.0,
       "mood": "smug",
       "clip": "agree",
-      "badge": "BẢN TIN VN 26/12",
-      "headline": "KINH TẾ VIỆT NAM CÓ GÌ NÓNG?",
-      "bullets": ["VN-Index hồi nhẹ • NHNN bơm tiền", "Vàng thủng $3.600 • Mỹ–Trung gia hạn"],
+      "badge": "BẢN TIN SÂU 26/12",
+      "headline": "5 CHUYỆN NÓNG KINH TẾ VIỆT NAM",
+      "bullets": ["VN-Index 1.573 • Tín dụng/GDP 155%", "Vàng thủng $3.600 • 3 biến số 2027"],
       "accent": "#ffd400",
       "art_credit": "Ảnh minh họa",
       "art_prompt": "Vibrant Vietnamese morning sidewalk iced-tea glass with fresh lime and folded newspaper on a wooden stool, glowing golden sunrise over Ho Chi Minh City skyscrapers skyline",
       "cam": [[0.0, 1.62, 4.05], [0.0, 1.52, -0.45], 45]
     },
     {
-      "id": "vnindex",
-      "start": 7.0,
-      "end": 18.0,
-      "mood": "suspicious",
-      "clip": "headShake",
-      "badge": "VN-INDEX • 25/12",
-      "headline": "HỒI NHẸ 1.573 • THANH KHOẢN MỎNG",
-      "bullets": ["Khớp lệnh HoSE chỉ 9.126 tỷ", "Khối ngoại bán ròng hơn 482 tỷ"],
-      "accent": "#ff5b4d",
-      "art_credit": "Ảnh: Tuổi Trẻ",
-      "cam": [[-0.28, 1.42, 3.72], [0.02, 1.50, -0.45], 44]
-    },
-    {
-      "id": "banking",
-      "start": 18.0,
-      "end": 31.0,
-      "mood": "talk",
-      "clip": "agree",
-      "badge": "BANK & LÃI SUẤT",
-      "headline": "NHNN BƠM TIỀN • TÍN DỤNG/GDP 155%",
-      "bullets": ["Lãi liên ngân hàng hạ nhiệt", "Gửi 12T nhóm Big 3 giữ 6,8%/năm"],
-      "accent": "#4dc3ff",
-      "art_credit": "Ảnh: VnEconomy",
-      "cam": [[0.30, 1.54, 3.68], [-0.02, 1.52, -0.45], 44]
-    },
-    {
-      "id": "gold",
-      "start": 31.0,
-      "end": 42.0,
+      "id": "vnindex_rebound",
+      "start": 12.0,
+      "end": 27.0,
       "mood": "shock",
       "clip": "headShake",
-      "badge": "GIÁ VÀNG & FED",
-      "headline": "VÀNG THỦNG $3.600 → ~$3.580/OZ",
-      "bullets": ["Thấp nhất 3 tuần gần đây", "Lạm phát PCE Mỹ neo 3,8%"],
-      "accent": "#ffd400",
-      "art_credit": "Ảnh: Dân Trí",
-      "cam": [[-0.24, 1.70, 3.78], [0.0, 1.50, -0.45], 44]
+      "badge": "VN-INDEX • NHỊP HỒI 25/12",
+      "headline": "HỒI LÊN 1.573 SAU ĐÁY 17 THÁNG",
+      "bullets": ["Phiên 24/12: 43% mã HoSE giảm >2%", "Chiều 25/12: lực bắt đáy kéo xanh nhẹ"],
+      "accent": "#ff5b4d",
+      "art_credit": "Ảnh: Tuổi Trẻ",
+      "cam": [[-0.28, 1.44, 3.74], [0.02, 1.50, -0.45], 44]
     },
     {
-      "id": "geopolitics",
-      "start": 42.0,
-      "end": 53.0,
+      "id": "vnindex_liquidity",
+      "start": 27.0,
+      "end": 44.0,
+      "mood": "suspicious",
+      "clip": "idle",
+      "badge": "DÒNG TIỀN & KHỐI NGOẠI",
+      "headline": "THANH KHOẢN 9.126 TỶ • NGOẠI XẢ 482 TỶ",
+      "bullets": ["Khối ngoại & tự doanh cùng bán ròng", "Nhiều mã CK giảm 50–60% từ đỉnh"],
+      "accent": "#ff5b4d",
+      "art_credit": "Ảnh: VnEconomy",
+      "cam": [[0.26, 1.56, 3.68], [-0.02, 1.52, -0.45], 44]
+    },
+    {
+      "id": "banking_liquidity",
+      "start": 44.0,
+      "end": 60.0,
+      "mood": "talk",
+      "clip": "agree",
+      "badge": "NHNN • HỌP BÁO 23/12",
+      "headline": "BƠM TIỀN OMO • TÍN DỤNG/GDP 155%",
+      "bullets": ["Lãi liên ngân hàng hạ nhiệt rõ", "Chênh tín dụng – huy động ~1 triệu tỷ"],
+      "accent": "#4dc3ff",
+      "art_credit": "Ảnh: VnEconomy",
+      "cam": [[-0.22, 1.66, 3.78], [0.0, 1.50, -0.45], 44]
+    },
+    {
+      "id": "banking_rates",
+      "start": 60.0,
+      "end": 75.0,
       "mood": "smug",
       "clip": "agree",
-      "badge": "MỸ–TRUNG • XNK VN",
+      "badge": "LÃI SUẤT TIẾT KIỆM 12/2026",
+      "headline": "CHỈ CÒN 3 BANK NIÊM YẾT 7%/NĂM",
+      "bullets": ["6/33 nhà băng hạ nhẹ kỳ hạn 6–12T", "BIDV, VCB, VietinBank giữ 6,8%/năm"],
+      "accent": "#4dc3ff",
+      "art_credit": "Ảnh: VnEconomy",
+      "cam": [[0.28, 1.44, 3.62], [0.0, 1.48, -0.45], 43]
+    },
+    {
+      "id": "gold_drop",
+      "start": 75.0,
+      "end": 88.0,
+      "mood": "shock",
+      "clip": "headShake",
+      "badge": "GIÁ VÀNG THẾ GIỚI",
+      "headline": "THỦNG $3.600 → ~$3.580/OZ (ĐÁY 3 TUẦN)",
+      "bullets": ["Giảm 3 phiên liên tiếp trên sàn quốc tế", "Cẩn trọng tâm lý mua đuổi khi chênh cao"],
+      "accent": "#ffd400",
+      "art_credit": "Ảnh: Dân Trí",
+      "cam": [[-0.26, 1.52, 3.70], [0.02, 1.52, -0.45], 44]
+    },
+    {
+      "id": "gold_fed",
+      "start": 88.0,
+      "end": 104.0,
+      "mood": "deadpan",
+      "clip": "idle",
+      "badge": "FED & LẠM PHÁT MỸ",
+      "headline": "PCE NEO 3,8% • LỢI SUẤT TRÁI PHIẾU TĂNG",
+      "bullets": ["Đơn hàng lâu bền Mỹ giảm sâu 1,6%", "Áp lực lãi suất cao đè ngắn hạn lên vàng"],
+      "accent": "#ffd400",
+      "art_credit": "Ảnh: VnEconomy",
+      "cam": [[0.24, 1.64, 3.76], [0.0, 1.50, -0.45], 44]
+    },
+    {
+      "id": "geopolitics_truce",
+      "start": 104.0,
+      "end": 120.0,
+      "mood": "smug",
+      "clip": "agree",
+      "badge": "MỸ–TRUNG • XNK VIỆT NAM",
       "headline": "GIA HẠN ĐÌNH CHIẾN THƯƠNG MẠI 6 THÁNG",
-      "bullets": ["Giữ giảm thuế & đất hiếm, khoáng sản", "Chuỗi cung ứng VN đỡ rung lắc ngắn hạn"],
+      "bullets": ["Giữ giảm thuế, đất hiếm & khoáng sản", "Doanh nghiệp XNK VN thêm đệm đơn hàng"],
       "accent": "#7cf29c",
       "art_credit": "Ảnh: VnExpress",
-      "cam": [[0.22, 1.40, 3.58], [0.0, 1.48, -0.45], 43]
+      "cam": [[-0.20, 1.42, 3.60], [0.0, 1.48, -0.45], 43]
+    },
+    {
+      "id": "global_chips_oil",
+      "start": 120.0,
+      "end": 134.0,
+      "mood": "sigh",
+      "clip": "headShake",
+      "badge": "CHIP BÁN DẪN & GIÁ DẦU",
+      "headline": "CỔ PHIẾU CHIP BỊ XẢ • DẦU LEO THANG",
+      "bullets": ["Mỹ lo siết thêm xuất khẩu bán dẫn", "Giá dầu tăng tác động cước & logistics VN"],
+      "accent": "#ff8a4d",
+      "art_credit": "Ảnh: VnEconomy",
+      "cam": [[0.28, 1.58, 3.74], [-0.02, 1.52, -0.45], 44]
+    },
+    {
+      "id": "outlook_2027",
+      "start": 134.0,
+      "end": 150.0,
+      "mood": "talk",
+      "clip": "agree",
+      "badge": "GÓC NHÌN 2027",
+      "headline": "3 BIẾN SỐ LỚN NỬA ĐẦU NĂM 2027",
+      "bullets": ["Lãi suất • Tỷ giá • Trái phiếu đáo hạn", "Kịch bản tham khảo: sáng hơn từ giữa năm"],
+      "accent": "#ffd400",
+      "art_credit": "Ảnh: Tuổi Trẻ",
+      "cam": [[-0.24, 1.50, 3.68], [0.02, 1.50, -0.45], 44]
     },
     {
       "id": "outro",
-      "start": 53.0,
-      "end": 61.2,
+      "start": 150.0,
+      "end": 162.2,
       "mood": "grin",
       "clip": "agree",
-      "badge": "HẸN SÁNG MAI",
-      "headline": "GỬI BANK, MUA VÀNG HAY CHỜ CHỨNG?",
-      "bullets": ["Bình luận bên dưới nhé!", "Follow nghe điểm tin VN mỗi sáng"],
+      "badge": "TRÀ ĐÁ BÌNH LUẬN",
+      "headline": "BẠN CHỌN BANK, VÀNG HAY CHỜ 2027?",
+      "bullets": ["Bình luận góc nhìn của bạn bên dưới", "Follow nghe bản tin sâu VN mỗi sáng"],
       "accent": "#ffd400",
       "art_credit": "Ảnh minh họa",
       "art_prompt": "Split visual metaphor showing a glossy golden piggy bank vault on the left, gleaming gold bars in the middle, and a rising emerald green stock candlestick arrow on the right",
@@ -134,8 +219,8 @@
       "mood": "grin",
       "clip": "agree",
       "badge": "TRÀ ĐÁ KINH TẾ",
-      "headline": "GỬI BANK, VÀNG HAY CHỜ CHỨNG?",
-      "bullets": ["Bình luận quan điểm của bạn bên dưới", "Follow nghe tin kinh tế VN mỗi sáng"],
+      "headline": "BANK, VÀNG HAY CHỜ 2027?",
+      "bullets": ["Bình luận góc nhìn của bạn bên dưới", "Follow nghe bản tin sâu VN mỗi sáng"],
       "accent": "#ffd400",
       "cam": [[0.0, 1.58, 4.08], [0.0, 1.52, -0.45], 45]
     }
